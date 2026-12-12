@@ -357,6 +357,15 @@ export async function restoreBackup(
         errors: [{ table, error: error instanceof Error ? error.message : "Could not validate backup columns" }],
       }
     }
+    if (allowedSet.size === 0) {
+      return {
+        status: "failed",
+        before_counts: {},
+        after_counts: {},
+        tables_restored: [],
+        errors: [{ table, error: "Could not validate any columns for this table" }],
+      }
+    }
     for (const row of rows) {
       for (const column of Object.keys(row)) {
         if (!isSafeIdentifier(column)) {
@@ -368,7 +377,7 @@ export async function restoreBackup(
             errors: [{ table, error: `Unsafe column name in the backup file: ${JSON.stringify(column)}` }],
           }
         }
-        if (allowedSet.size > 0 && !allowedSet.has(column) && column !== "user_id" && column !== "id") {
+        if (!allowedSet.has(column)) {
           return {
             status: "failed",
             before_counts: {},
