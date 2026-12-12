@@ -642,7 +642,7 @@ drop policy if exists property_management_arrangements_select_access on public.p
 create policy property_management_arrangements_select_access
 on public.property_management_arrangements for select to authenticated
 using (
-  public.is_company_member(company_id, private.current_bower_user_id())
+  public.company_role(company_id, private.current_bower_user_id()) in ('admin','manager','accountant')
   or exists (
     select 1 from public.properties p
     where p.id = property_id and p.user_id = private.current_bower_user_id()
