@@ -34,7 +34,7 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
     if (!FREQUENCIES.includes(fields.billing_frequency)) throw new HttpError("Invalid billing frequency", 400)
     update.billing_frequency = fields.billing_frequency
   }
-  if (fields.effective_from !== undefined) update.effective_from = blankToNull(fields.effective_from)
+  if (fields.effective_from !== undefined) { const date = blankToNull(fields.effective_from); if (!date) throw new HttpError("An agreement start date is required", 400); update.effective_from = date }
   if (fields.effective_to !== undefined) update.effective_to = blankToNull(fields.effective_to)
   if (fields.status !== undefined) {
     if (!STATUSES.includes(fields.status)) throw new HttpError("Invalid agreement status", 400)
