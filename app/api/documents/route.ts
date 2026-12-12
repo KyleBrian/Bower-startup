@@ -167,7 +167,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const { data, error } = await supabase
     .from("documents")
     .insert([insert])
-    .select("*, properties(name, address), tenants(full_name)")
+    .select("*, properties(name, address), tenants(full_name), property_units(unit_code, name)")
     .single()
 
   if (error) return dbError("app/api/documents/route.ts", error, 500)
