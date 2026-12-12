@@ -1,3 +1,4 @@
+# Historical plan snapshot from before the Supabase-only consolidation. Not current implementation guidance.
 version: 1
 plan:
   name: 'PropDesk Africa — hardening round 2 (M-Pesa, storage/infra, encryption core)'
@@ -13,7 +14,7 @@ tasks:
     prompt: |
       You are fixing confirmed HIGH severity payment-integrity bugs in the PropDesk
       Africa repo at /workspace/propdesk (Next.js 16 App Router, TypeScript strict,
-      Safaricom Daraja M-Pesa, Supabase auth, Neon Postgres, vitest).
+      Safaricom Daraja M-Pesa, Supabase auth, retired_sql_provider Postgres, vitest).
 
       READ FIRST:
       - /workspace/propdesk/audit/ENVIRONMENT.md  (environment setup, the 54 pre-existing
@@ -416,7 +417,7 @@ tasks:
       - accept --dry-run (the DEFAULT is no writes) and --table=<name>
       - print a summary (rows scanned / rows encrypted / rows skipped)
       - NEVER log a PII value — only counts and ids
-      - use the repo's existing Neon access pattern (getDb() from @/lib/db/neon and the
+      - use the repo's existing retired_sql_provider access pattern (getDb() from @/lib/db/retired_sql_provider and the
         `sql.unsafe(text, params)` bound-parameter style used in lib/backup.ts) — bind
         values as parameters, never interpolate them
       - exit non-zero on error, and exit cleanly (0) with a clear message when no
@@ -424,7 +425,7 @@ tasks:
       Run `npx tsx scripts/backfill-encryption.ts --dry-run` and show the real output.
 
       ### 5. db/migrations/005-encryption.sql
-      Idempotent, additive-only, plain-Postgres (Neon-compatible) — same style as
+      Idempotent, additive-only, plain-Postgres (retired_sql_provider-compatible) — same style as
       db/migrations/001-core.sql. It must add the blind-index columns and indexes that
       the per-column plan needs, e.g.
         ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS email_blind_index text;
