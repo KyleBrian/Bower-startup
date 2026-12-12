@@ -1043,23 +1043,22 @@ person is back under their ceiling. Whole portfolios move. Splitting
 one landlord between two people is representable, and nobody wants to
 explain that to a landlord.
 
-## D48 — The company platform stays on the Supabase path
+## D48 — Supabase is the only application database
 
-`db/README.md` says the application tables live in Postgres (Neon in
-the current deployment), while the company workspace was written
-against Supabase alone — a path with row-level security, and a Neon
-path without it. `db/migrations/001–005` create no `companies`,
-`team_members` or `managed_landlords` at all.
+Supabase Postgres is the single source of truth for Bower application data.
+Firebase Authentication supplies user identity; Supabase validates Firebase
+tokens through its third-party auth integration. All application queries,
+mutations, storage access and row-level authorization are built around the
+Supabase project configured in the deployed Vercel environment.
 
-Moving the company platform to Neon means rewriting thirteen routes,
-the directory loader and the permission model, because there is no
-RLS there to back it up. It is a project, not a patch.
+The former standalone Postgres/Neon path was an obsolete parallel design. It
+created a second schema, a second authorization model and conditional runtime
+branches. That path is being removed. New work must not add a standalone SQL
+driver, `DATABASE_URL`/ `POSTGRES_URL` fallback, or a second migration system.
 
-For now the company platform stays on Supabase: the code, the RLS and
-the tests already target it, and the patch runner can install it
-without a database console. The Neon path is left alone rather than
-migrated in the same pass — two schema paths in one release is how
-the last one got broken.
+The live Supabase schema is authoritative. Before adding constraints or
+backfilling data, inspect existing records and preserve unknown or legacy
+relationships as explicitly unverified rather than fabricating business facts.
 
 ## D49 — The metric row is a strip, and there is one accent
 
