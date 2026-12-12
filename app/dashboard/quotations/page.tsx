@@ -11,7 +11,7 @@ import { formatDate, formatKenyaCurrency } from "@/lib/utils"
 import { createClient } from "@/lib/supabase/server"
 
 export const metadata: Metadata = {
-  title: "Quotations — Bower",
+  title: { absolute: "Bower" },
   description: "Track contractor quotes side by side. Approve, convert to invoices, pay.",
 }
 
