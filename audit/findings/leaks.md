@@ -38,7 +38,7 @@ Searched the whole tree (excluding `node_modules/`, `.git/`, `.next/`) for: hard
 | Variable | Read at | Exposure | Verdict |
 |---|---|---|---|
 | `SUPABASE_SERVICE_ROLE_KEY` | `lib/supabase/service.ts:17`, `app/api/mpesa/callback/route.ts:63`, `app/api/mpesa/c2b/confirmation/route.ts`, `app/api/stripe/webhook/route.ts:19`, `app/api/subscription/{checkout,checkout-status,stripe-checkout}/route.ts`, `app/api/properties/[id]/photos/route.ts:60`, `lib/storage.ts` | **server only** | OK — never `NEXT_PUBLIC_`, never sent to a client, never logged |
-| `legacy database URL variable` / `legacy database URL variable` / `legacy database URL variable` | `retired database client module:26`, `retired migration runner:31` | server only | OK |
+| `retired connection setting` / `retired connection setting` / `retired connection setting` | `retired database client module:26`, `retired migration runner:31` | server only | OK |
 | `STRIPE_SECRET_KEY` | `lib/stripe.ts:7` | server only | OK |
 | `STRIPE_WEBHOOK_SECRET` | `app/api/stripe/webhook/route.ts:7` | server only | OK |
 | `MPESA_CONSUMER_KEY` / `MPESA_CONSUMER_SECRET` / `MPESA_PASSKEY` / `MPESA_SHORTCODE` / `MPESA_SECURITY_CREDENTIAL` / `MPESA_INITIATOR_NAME` | `lib/mpesa/daraja.ts:51-54, 225-226, 503-504` | server only | OK — sent only to `api.safaricom.co.ke`; the derived STK `Password` is never logged or returned |
@@ -397,7 +397,7 @@ export function sanitiseRow(row: Record<string, unknown>): SanitisedRow {
 // lib/api/with-db-auth.ts:81-87
     if (!legacyDatabaseConfigured()) {
       return jsonError(
-        "legacy database URL variable is not configured. Add it to .env.local (retired SQL provider) " +
+        "retired connection setting is not configured. Add it to .env.local (retired SQL provider) " +
           "or remove withDbAuth to fall back to the Supabase path.",
         500,
       )
@@ -1115,7 +1115,7 @@ Separately and positively: **`@vercel/analytics` is installed (`package.json:57`
 | LEAK-006 | MEDIUM | pii-in-response | `app/api/tenants/route.ts:29-33` | Tenant list returns `national_id`, emergency contact and notes for every row |
 | LEAK-007 | MEDIUM | pii-in-response | `app/api/export/route.ts:21-23` | Export/backup include national ID; the redaction list only covers secret-shaped columns |
 | LEAK-008 | MEDIUM | pii-in-response | `app/api/documents/route.ts:26-30` | Document list hands out the public `file_url` and free-text notes |
-| LEAK-009 | MEDIUM | verbose-error | `lib/api/with-db-auth.ts:81-87, 104-108` | Raw exception text + "legacy database URL variable is not configured…" to the client |
+| LEAK-009 | MEDIUM | verbose-error | `lib/api/with-db-auth.ts:81-87, 104-108` | Raw exception text + "retired connection setting is not configured…" to the client |
 | LEAK-010 | MEDIUM | verbose-error | 41 sites (e.g. `app/api/tenants/route.ts:39`) | `errorResponse(error.message, 500)` leaks schema/constraint names |
 | LEAK-011 | MEDIUM | verbose-error | `app/api/mpesa/stkpush/route.ts:58,85` | Upstream Daraja error text and `raw_response` returned to the browser |
 | LEAK-012 | MEDIUM | verbose-error | `components/system-info.tsx:101,160` | SQL error text rendered in the dashboard UI |
