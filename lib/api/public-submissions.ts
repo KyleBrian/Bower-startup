@@ -20,7 +20,6 @@
  * Storage priority: Neon (the primary database) first, then the Supabase
  * Postgres fallback, matching lib/db/neon.ts and lib/backup.ts.
  */
-import { neonConfigured, getDb } from "@/lib/db/neon"
 import { createServiceClient } from "@/lib/supabase/service"
 
 /**
@@ -107,23 +106,16 @@ export async function insertSubmission(
   const placeholders = entries.map((_, i) => `$${i + 1}`).join(", ")
   const values = entries.map(([, v]) => v)
 
-  if (neonConfigured()) {
-    const sql = getDb()
-    const conflict = options.ignoreConflict ? " on conflict do nothing" : ""
-    const rows = (await (sql as any).unsafe(
-      `insert into public.${table} (${columns}) values (${placeholders})${conflict} returning id`,
-      values,
-    )) as Array<{ id?: string }>
-    return { id: rows?.[0]?.id ?? null }
-  }
+  // Public endpoints use the server-only service-role client; the key never
+  // leaves the server.
 
-  // Supabase fallback — the service-role client bypasses RLS, which is what a
+  const supabase = createServiceClient() — the service-role client bypasses RLS, which is what a
   // PUBLIC endpoint needs: the caller is anonymous, so the anon client would
   // be (correctly) refused. The service key is never sent to the browser.
   const supabase = createServiceClient()
   if (!supabase) {
     throw new SubmissionStoreError(
-      "No database is configured for public submissions (DATABASE_URL and SUPABASE_SERVICE_ROLE_KEY are both missing).",
+      "Supabase service access is not configured for public submissions.",
     )
   }
   const payload: Record<string, unknown> = {}
@@ -158,19 +150,10 @@ export async function readCount(
   }
   const clause = entries.map(([k], i) => `${k} = $${i + 1}`).join(" and ")
 
-  if (neonConfigured()) {
-    const sql = getDb()
-    const rows = (await (sql as any).unsafe(
-      `select count(*)::int as n from public.${table} where ${clause}`,
-      entries.map(([, v]) => v),
-    )) as Array<{ n?: number }>
-    return rows?.[0]?.n ?? 0
-  }
-
   const supabase = createServiceClient()
   if (!supabase) {
     throw new SubmissionStoreError(
-      "No database is configured to read submission counts (DATABASE_URL and SUPABASE_SERVICE_ROLE_KEY are both missing).",
+      "Supabase service access is not configured to read submission counts.",
     )
   }
   let query = supabase.from(table).select("*", { count: "exact", head: true })
@@ -192,19 +175,10 @@ export async function listSubmissions(
   assertSafeIdentifier(table, "table name")
   const limit = Math.min(Math.max(options.limit ?? 100, 1), 500)
 
-  if (neonConfigured()) {
-    const sql = getDb()
-    const rows = (await (sql as any).unsafe(
-      `select * from public.${table} order by created_at desc limit $1`,
-      [limit],
-    )) as Array<Record<string, unknown>>
-    return rows ?? []
-  }
-
   const supabase = createServiceClient()
   if (!supabase) {
     throw new SubmissionStoreError(
-      "No database is configured to list submissions (DATABASE_URL and SUPABASE_SERVICE_ROLE_KEY are both missing).",
+      "Supabase service access is not configured to list submissions.",
     )
   }
   const { data, error } = await supabase
