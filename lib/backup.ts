@@ -398,7 +398,7 @@ export async function restoreBackup(
     }
     if (rows.length === 0) continue
 
-    const sanitized: SanitisedRow[] = (options.tables?.length ? rows.filter((row) => options.tables?.includes(table)) : rows).map(sanitiseRow)
+    const sanitized: SanitisedRow[] = rows.map(sanitiseRow)
     beforeCounts[table] = await db.count(table, userId)
     if (options.dry_run) {
       afterCounts[table] = beforeCounts[table] + sanitized.length
@@ -415,7 +415,7 @@ export async function restoreBackup(
   }
 
   const status: RestoreResult["status"] =
-    errors.length === 0 ? "success" : errors.length === tablesRestored.length ? "failed" : "partial"
+    errors.length === 0 ? "success" : tablesRestored.length === 0 ? "failed" : "partial"
 
   return { status, before_counts: beforeCounts, after_counts: afterCounts, tables_restored: tablesRestored, errors }
 }
