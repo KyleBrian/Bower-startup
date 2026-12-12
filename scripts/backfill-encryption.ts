@@ -1,46 +1,25 @@
 /**
- * scripts/backfill-encryption.ts
- *
- * Backfills the PII columns that are still in plaintext with an encrypted
- * envelope (AES-256-GCM, `v1:<iv>:<tag>:<ciphertext>`).
+ * Backfill PII columns in the configured Supabase project with encrypted
+ * envelopes (AES-256-GCM, v1:<iv>:<tag>:<ciphertext>).
  *
  * Run with:
- *   npx tsx scripts/backfill-encryption.ts --dry-run     # default: no writes
- *   npx tsx scripts/backfill-encryption.ts --apply        # writes
+ *   npx tsx scripts/backfill-encryption.ts --dry-run
+ *   npx tsx scripts/backfill-encryption.ts --apply
  *   npx tsx scripts/backfill-encryption.ts --apply --table=tenants
- *   npm run db:encrypt-backfill -- --dry-run
  *
- * PROPERTIES
- *   * DRY RUN BY DEFAULT. Nothing is written unless `--apply` (alias
- *     `--write`) is passed. `--dry-run` states the default explicitly.
- *   * IDEMPOTENT. A value that is already an envelope is skipped, so the
- *     script can be run as many times as you like — including after a partial
- *     run or after a key rotation.
- *   * SAFE WITH RESPECT TO PII. The script never prints a PII value. It
- *     prints counts, table names, column names and row ids only.
- *   * SAFE WITH RESPECT TO SQL. Every value is bound as a parameter through
- *     `sql.query(text, params)` — the bound-parameter style of the Supabase HTTP
- *     driver (the same shape lib/backup.ts intends to use). Table and column
- *     names are interpolated, so they are validated against the plan
- *     (allowlist) and a strict identifier pattern before they reach the
- *     query.
- *   * FAILS CLOSED. A missing or malformed key is an error, not a silent
- *     no-op. The exit code is non-zero on any failure.
+ * Safety:
+ *   - Dry-run is the default; writes require --apply.
+ *   - Existing encrypted envelopes are skipped, so interrupted runs are safe
+ *     to resume.
+ *   - PII values are never printed; output contains counts and row IDs only.
+ *   - Table and column names come from the explicit PII plan and are checked
+ *     against the live Supabase schema before they are used.
+ *   - A Supabase service-role key is required; the script is intended for
+ *     controlled server-side maintenance, never browser execution.
  *
- * NOTE ON THE DRIVER API
- *   `sql.unsafe(text, params)` is NOT a bound-parameter call in
- *   @Supabasedatabase/serverless v1: `unsafe()` takes a single raw-SQL string and
- *   returns an interpolation marker (UnsafeRawSql) for use inside a tagged
- *   template. `sql.query(text, params)` is the API that takes numbered
- *   placeholders ($1, $2, …) and a parameter array. This script uses
- *   `sql.query()` for every statement. (lib/backup.ts:90,225,238,283,298 use
- *   `sql.unsafe(text, params)` — that call returns a marker object, not rows,
- *   and is a pre-existing defect in a file this change set does not touch.)
- *
- * The plan it walks is lib/crypto/pii-columns.ts (PII_COLUMNS) — the same
- * plan the application uses on the read and write paths.
+ * The plan is lib/crypto/pii-columns.ts (PII_COLUMNS), shared with the
+ * application's encryption/decryption helpers.
  */
-
 import { createClient } from "@supabase/supabase-js"
 import {
   PII_COLUMNS,
