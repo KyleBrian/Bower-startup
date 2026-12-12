@@ -40,7 +40,7 @@ function buildArrangement(fields: Record<string, any>, createdBy?: string) {
     per_unit_fee_amount: toNumberOrNull(fields.per_unit_fee_amount),
     currency: String(fields.currency || "KES").toUpperCase(),
     billing_frequency: billingFrequency,
-    effective_from: blankToNull(fields.effective_from),
+    effective_from: blankToNull(fields.effective_from) || new Date().toISOString().slice(0, 10),
     effective_to: blankToNull(fields.effective_to),
     status,
     lead_member_id: blankToNull(fields.lead_member_id),
