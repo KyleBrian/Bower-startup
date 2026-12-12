@@ -17,10 +17,10 @@ export default function SignUpPage() {
   return (
     <main className="auth-page grid min-h-screen bg-white lg:grid-cols-2">
       <section className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-20">
-        <div className="mx-auto w-full max-w-md">
+        <div className="mx-auto w-full max-w-2xl">
           <BrandWordmark href="/" size="lg" />
-          <h1 className="mt-10 text-3xl font-semibold tracking-tight text-foreground">Create your account</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">Your account and property data are kept secure.</p>
+          <h1 className="mt-10 text-3xl font-semibold tracking-tight text-[#151b17]">Create your account</h1>
+          <p className="mt-2 text-base leading-6 text-[#151b17]">Create your Bower account to manage your properties, tenants and payments.</p>
           <div className="mt-8">
             <FirebaseSignUp />
           </div>
