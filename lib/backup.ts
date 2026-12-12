@@ -1,10 +1,9 @@
 /**
- * Backup + restore runtime. Talks to Neon (preferred) or Supabase
- * to read / write user data. Pure functions for the SQL building
- * blocks; route handlers wrap the auth + HTTP edge.
+ * Backup + restore runtime. Supabase is the single database layer.
+ * Route handlers enforce the authenticated user boundary; this module
+ * keeps table allowlists, payload validation and row ownership stamping.
  */
 
-import { neonConfigured, getDb } from "@/lib/db/neon"
 import { createClient } from "@/lib/supabase/server"
 import { APP_VERSION, BACKUP_TABLES, CURRENT_SCHEMA_VERSION, type BackupPayload, type RestoreOptions, type RestoreResult, type SanitisedRow, sanitiseRow, BackupPayloadSchema, RestoreOptionsSchema } from "@/lib/system"
 import { uploadBackup, getBackupSignedUrl, BACKUP_SIZE_LIMIT } from "@/lib/storage"
@@ -77,33 +76,6 @@ export function ownerColumnFor(table: string): string {
  * from information_schema. Cached so the restore path does not query the
  * catalogue for every row.
  */
-const columnCache = new Map<string, Promise<ReadonlySet<string>>>()
-
-export async function loadAllowedColumns(
-  sql: ReturnType<typeof getDb>,
-  table: string,
-): Promise<ReadonlySet<string>> {
-  const cached = columnCache.get(table)
-  if (cached) return cached
-
-  const pending = (async () => {
-    const rows = (await (sql as any).unsafe(
-      `select column_name from information_schema.columns
-        where table_schema = 'public' and table_name = $1`,
-      [table],
-    )) as Array<{ column_name?: string }>
-    return new Set((rows ?? []).map((r) => String(r.column_name)))
-  })()
-
-  columnCache.set(table, pending)
-  return pending
-}
-
-/** Drop the cached column lists. Used by tests and after a schema change. */
-export function resetBackupColumnCache(): void {
-  columnCache.clear()
-}
-
 export type RestoreMode = "skip" | "replace" | "merge"
 
 export interface BuiltStatement {
@@ -213,95 +185,6 @@ type Db = {
   deleteForUser: (table: string, userId: string) => Promise<void>
 }
 
-const neonDb: Db = {
-  async select(table, userId) {
-    const sql = getDb()
-    // The table name is an SQL identifier — it must be allowlisted before it
-    // reaches the statement. Throws BackupValidationError for a bad table.
-    assertAllowedBackupTable(table)
-    const keyCol = ownerColumnFor(table)
-    const statement = buildExportSelect(table, keyCol)
-    try {
-      const rows = await (sql as any).unsafe(statement, [userId]) as any[]
-      return rows.map(sanitiseRow)
-    } catch (err) {
-      console.warn(`[backup] neon select failed for ${table}`, err)
-      return []
-    }
-  },
-  async count(table, userId) {
-    const sql = getDb()
-    assertAllowedBackupTable(table)
-    const keyCol = ownerColumnFor(table)
-    const statement = buildExportCount(table, keyCol)
-    try {
-      const rows = await (sql as any).unsafe(statement, [userId]) as any[]
-      return rows[0]?.n ?? 0
-    } catch {
-      return 0
-    }
-  },
-  async insert(table, userId, rows, onConflict) {
-    if (rows.length === 0) return { inserted: 0, updated: 0, skipped: 0 }
-    const sql = getDb()
-    let inserted = 0, updated = 0, skipped = 0
-    // The table's REAL column set, read once per process from the catalogue.
-    // Every row's keys are checked against it before any SQL is built, so an
-    // attacker-controlled column name can never reach an identifier position.
-    let allowedColumns: ReadonlySet<string>
-    try {
-      allowedColumns = await loadAllowedColumns(sql, table)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "unknown"
-      console.warn(`[backup] could not read the column list for ${table}`, message)
-      return { inserted: 0, updated: 0, skipped: rows.length, error: `Could not read the column list for ${table}` }
-    }
-    if (allowedColumns.size === 0) {
-      return { inserted: 0, updated: 0, skipped: rows.length, error: `Unknown table ${table}` }
-    }
-
-    for (const row of rows) {
-      // Re-stamp ownership on every row while preserving stable record IDs.
-      // Profiles use their user ID as the primary key; all other records use user_id.
-      const safe = table === "user_profiles" ? { ...row, id: userId, user_id: userId } : { ...row, user_id: userId }
-      try {
-        // Build the statement through the validated builder. It throws before
-        // producing any SQL when a column name is unsafe or unknown.
-        const conflictColumns = onConflict === "skip" ? [] : ["id"]
-        if (conflictColumns.length > 0 && !("id" in safe)) {
-          skipped++
-          console.warn(`[backup] row skipped for ${table}: the "${onConflict}" mode needs an id column`)
-          continue
-        }
-        const statement = buildRestoreInsert(
-          table,
-          safe,
-          [...allowedColumns],
-          onConflict,
-          conflictColumns,
-        )
-        const result = await (sql as any).unsafe(statement.sql, statement.values) as any
-        if (onConflict === "skip") inserted += result?.length ?? 1
-        else updated += result?.length ?? 1
-      } catch (err) {
-        skipped++
-        const message = err instanceof Error ? err.message : "unknown"
-        console.warn(`[backup] row insert rejected for ${table}`, message)
-      }
-    }
-    return { inserted, updated, skipped }
-  },
-  async deleteForUser(table, userId) {
-    const sql = getDb()
-    const keyCol = table === "user_profiles" ? "id" : "user_id"
-    try {
-      await (sql as any).unsafe(`delete from public.${table} where ${keyCol} = $1`, [userId])
-    } catch (err) {
-      console.warn(`[backup] delete failed for ${table}`, err)
-    }
-  },
-}
-
 const supabaseDb: Db = {
   async select(table, userId) {
     const supa = await createClient()
@@ -328,7 +211,8 @@ const supabaseDb: Db = {
     const supa = await createClient()
     let inserted = 0, updated = 0, skipped = 0
     for (const row of rows) {
-      const safe = { ...row, user_id: userId }
+      const keyColumn = table === "user_profiles" ? "id" : "user_id"
+      const safe = { ...row, [keyColumn]: userId }
       try {
         if (onConflict === "skip") {
           const { error } = await supa.from(table).insert(safe)
@@ -363,7 +247,7 @@ const supabaseDb: Db = {
 }
 
 function getDbLayer(): Db {
-  return neonConfigured() ? neonDb : supabaseDb
+  return supabaseDb
 }
 
 // ====================================================================
@@ -402,6 +286,23 @@ export async function exportBackup(
   }
 }
 
+async function loadAllowedColumns(
+  supabase: any,
+  table: string,
+  candidateColumns: string[],
+): Promise<ReadonlySet<string>> {
+  const columns = Array.from(new Set(candidateColumns)).filter(isSafeIdentifier)
+  const checks = await Promise.all(columns.map(async (column) => {
+    const { error } = await supabase.from(table).select(column).limit(0)
+    if (!error) return [column, true] as const
+    if (error.code === "42703" || error.code === "PGRST204" || /column .* does not exist/i.test(error.message)) {
+      return [column, false] as const
+    }
+    throw new Error(`Could not validate ${table}.${column}: ${error.message}`)
+  }))
+  return new Set(checks.filter(([, exists]) => exists).map(([column]) => column))
+}
+
 // ====================================================================
 // Restore
 // ====================================================================
@@ -434,22 +335,28 @@ export async function restoreBackup(
   // A restore that contains an unsafe or unknown column is rejected outright
   // rather than partially applied, so the database can never end up half
   // restored.
-  const dbLayer = db as unknown as { preflight?: (table: string) => Promise<string[]> }
+  const supabase = await createClient()
   for (const [table, rows] of Object.entries(parse.data.data)) {
     if (!BACKUP_TABLES.includes(table as any)) {
       errors.push({ table, error: "Unknown table — skipped" })
       continue
     }
+    if (options.tables?.length && !options.tables.includes(table)) continue
     if (rows.length === 0) continue
-    let allowed: ReadonlySet<string>
+    let allowedSet: ReadonlySet<string>
     try {
-      allowed = await loadAllowedColumns(getDb(), table)
-    } catch {
-      // The catalogue is unavailable — fall back to the identifier check only
-      // and let the per-row builder apply the real column allowlist.
-      allowed = new Set<string>()
+      const candidateColumns = rows.flatMap((row) => Object.keys(row))
+      candidateColumns.push(table === "user_profiles" ? "id" : "user_id")
+      allowedSet = await loadAllowedColumns(supabase, table, candidateColumns)
+    } catch (error) {
+      return {
+        status: "failed",
+        before_counts: {},
+        after_counts: {},
+        tables_restored: [],
+        errors: [{ table, error: error instanceof Error ? error.message : "Could not validate backup columns" }],
+      }
     }
-    const allowedSet = new Set(allowed)
     for (const row of rows) {
       for (const column of Object.keys(row)) {
         if (!isSafeIdentifier(column)) {
@@ -475,6 +382,7 @@ export async function restoreBackup(
   }
 
   for (const [table, rows] of Object.entries(parse.data.data)) {
+    if (options.tables?.length && !options.tables.includes(table)) continue
     if (!BACKUP_TABLES.includes(table as any)) {
       errors.push({ table, error: "Unknown table — skipped" })
       continue
