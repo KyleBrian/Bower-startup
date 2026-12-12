@@ -3,6 +3,8 @@ import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNu
 const PAYMENT_FIELDS = [
   "tenant_id",
   "property_id",
+  "unit_id",
+  "management_arrangement_id",
   "amount",
   "due_date",
   "paid_date",
@@ -14,19 +16,18 @@ const PAYMENT_FIELDS = [
   "notes",
 ] as const
 
-export const GET = withAuth(async (_req, { supabase, userId }, params) => {
+export const GET = withAuth(async (_req, { supabase }, params) => {
   const { data, error } = await supabase
     .from("rent_payments")
-    .select("*, tenants(full_name, email), properties(name, address)")
+    .select("*, tenants(full_name, email), properties(name, address), property_units(unit_code, name)")
     .eq("id", params.id)
-    .eq("user_id", userId)
     .single()
 
   if (error) return errorResponse("Payment not found", 404)
   return successResponse(data)
 })
 
-export const PUT = withAuth(async (req, { supabase, userId }, params) => {
+export const PUT = withAuth(async (req, { supabase }, params) => {
   const body = await req.json().catch(() => null)
   const fields = pickFields<Record<string, any>>(body, PAYMENT_FIELDS)
 
@@ -46,8 +47,7 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
     .from("rent_payments")
     .update(update)
     .eq("id", params.id)
-    .eq("user_id", userId)
-    .select("*, tenants(full_name, email), properties(name, address)")
+    .select("*, tenants(full_name, email), properties(name, address), property_units(unit_code, name)")
     .single()
 
   if (error) return dbError("payments/[id]", error, 500)
@@ -59,8 +59,7 @@ export const DELETE = withAuth(async (_req, { supabase, userId }, params) => {
   const { error, count } = await supabase
     .from("rent_payments")
     .delete({ count: "exact" })
-    .eq("id", params.id)
-    .eq("user_id", userId)
+     .eq("id", params.id)
 
   if (error) return dbError("payments/[id]", error, 500)
   if (!count) return errorResponse("Payment not found", 404)
