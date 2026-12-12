@@ -1,6 +1,5 @@
 import { withAuth, successResponse, pickFields, blankToNull, toNumberOrNull, HttpError, isMissingTableError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
-import { listCompanyContexts } from "@/lib/company/auth"
 
 const PROPERTY_FIELDS = [
   "name",
@@ -32,8 +31,6 @@ const PROPERTY_FIELDS = [
 
 export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const { searchParams } = new URL(req.url)
-  const contexts = await listCompanyContexts(supabase, userId)
-  const companyIds = contexts.map(({ company }) => company.id)
   const status = searchParams.get("status")
   const type = searchParams.get("type")
 
@@ -41,8 +38,6 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
     .from("properties")
     .select("*")
     .order("created_at", { ascending: false })
-  if (companyIds.length) query = query.or(`user_id.eq.${userId},company_id.in.(${companyIds.join(",")})`)
-  else query = query.eq("user_id", userId)
 
   if (status) query = query.eq("status", status)
   if (type) query = query.eq("type", type)
