@@ -25,10 +25,13 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [properties, setProperties] = useState<any[]>([])
-  const [tenants, setTenants] = useState<any[]>([])\n  const [availableUnits, setAvailableUnits] = useState<any[]>([])\n  const [loadingUnits, setLoadingUnits] = useState(false)
+  const [tenants, setTenants] = useState<any[]>([])
+  const [availableUnits, setAvailableUnits] = useState<any[]>([])
+  const [loadingUnits, setLoadingUnits] = useState(false)
   const [formData, setFormData] = useState({
     property_id: maintenanceRequest?.property_id || "",
-    tenant_id: maintenanceRequest?.tenant_id || "",\n    unit_id: maintenanceRequest?.unit_id || "",
+    tenant_id: maintenanceRequest?.tenant_id || "",
+    unit_id: maintenanceRequest?.unit_id || "",
     title: maintenanceRequest?.title || "",
     description: maintenanceRequest?.description || "",
     priority: maintenanceRequest?.priority || "medium",
@@ -77,7 +80,7 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
       .catch(() => { if (active) setAvailableUnits([]) })
       .finally(() => { if (active) setLoadingUnits(false) })
     return () => { active = false }
-  }, [formData.property_id])
+  }, [formData.property_id, formData.unit_id])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -89,7 +92,8 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
         title: formData.title,
         description: formData.description,
         property_id: formData.property_id || null,
-        tenant_id: formData.tenant_id && formData.tenant_id !== "no_tenant" ? formData.tenant_id : null,\n        unit_id: formData.unit_id || null,
+        tenant_id: formData.tenant_id && formData.tenant_id !== "no_tenant" ? formData.tenant_id : null,
+        unit_id: formData.unit_id || null,
         priority: formData.priority,
         status: formData.status,
         category: formData.category,
