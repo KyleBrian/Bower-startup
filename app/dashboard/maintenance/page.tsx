@@ -358,7 +358,7 @@ export default function MaintenancePage() {
                   <EmptyBlock
                     icon={Wrench}
                     title="No maintenance requests yet"
-                    description="Log the first fault and it will show up here with its priority, status and property."
+                    description="Maintenance requests."
                     actionHref="/dashboard/maintenance/new"
                     actionLabel="Create first request"
                   />
