@@ -414,10 +414,6 @@ end;
 $$;
 
 drop trigger if exists tenants_unit_property_guard on public.tenants;
-drop trigger if exists zz_tenants_management_arrangement_assign on public.tenants;
-create trigger zz_tenants_management_arrangement_assign
-before insert or update of property_id, unit_id, management_arrangement_id on public.tenants
-for each row execute function public.assign_management_arrangement_to_record();
 create trigger tenants_unit_property_guard
 before insert or update of property_id, unit_id on public.tenants
 for each row execute function public.validate_unit_property_link();
@@ -432,10 +428,6 @@ create trigger rent_payments_unit_property_guard
 before insert or update of property_id, unit_id on public.rent_payments
 for each row execute function public.validate_unit_property_link();
 
-drop trigger if exists zz_rent_payments_management_arrangement_assign on public.rent_payments;
-create trigger zz_rent_payments_management_arrangement_assign
-before insert or update of tenant_id, property_id, unit_id, management_arrangement_id on public.rent_payments
-for each row execute function public.assign_management_arrangement_to_record();
 
 drop trigger if exists maintenance_requests_tenant_unit_sync on public.maintenance_requests;
 create trigger maintenance_requests_tenant_unit_sync
@@ -447,10 +439,6 @@ create trigger maintenance_requests_unit_property_guard
 before insert or update of property_id, unit_id on public.maintenance_requests
 for each row execute function public.validate_unit_property_link();
 
-drop trigger if exists zz_maintenance_requests_management_arrangement_assign on public.maintenance_requests;
-create trigger zz_maintenance_requests_management_arrangement_assign
-before insert or update of tenant_id, property_id, unit_id, management_arrangement_id on public.maintenance_requests
-for each row execute function public.assign_management_arrangement_to_record();
 
 drop trigger if exists damages_tenant_unit_sync on public.damages;
 create trigger damages_tenant_unit_sync
@@ -462,10 +450,6 @@ create trigger damages_unit_property_guard
 before insert or update of property_id, unit_id on public.damages
 for each row execute function public.validate_unit_property_link();
 
-drop trigger if exists zz_damages_management_arrangement_assign on public.damages;
-create trigger zz_damages_management_arrangement_assign
-before insert or update of tenant_id, property_id, unit_id, management_arrangement_id on public.damages
-for each row execute function public.assign_management_arrangement_to_record();
 
 drop trigger if exists documents_tenant_unit_sync on public.documents;
 create trigger documents_tenant_unit_sync
@@ -477,20 +461,12 @@ create trigger documents_unit_property_guard
 before insert or update of property_id, unit_id on public.documents
 for each row execute function public.validate_unit_property_link();
 
-drop trigger if exists zz_documents_management_arrangement_assign on public.documents;
-create trigger zz_documents_management_arrangement_assign
-before insert or update of tenant_id, property_id, unit_id, management_arrangement_id on public.documents
-for each row execute function public.assign_management_arrangement_to_record();
 
 drop trigger if exists expenses_unit_property_guard on public.expenses;
 create trigger expenses_unit_property_guard
 before insert or update of property_id, unit_id on public.expenses
 for each row execute function public.validate_unit_property_link();
 
-drop trigger if exists zz_expenses_management_arrangement_assign on public.expenses;
-create trigger zz_expenses_management_arrangement_assign
-before insert or update of property_id, unit_id, management_arrangement_id on public.expenses
-for each row execute function public.assign_management_arrangement_to_record();
 
 -- Attach each operational record to the active agreement that owns its
 -- unit/service scope. A caller may specify an agreement explicitly; otherwise
@@ -580,6 +556,36 @@ begin
   return new;
 end;
 $function$;
+
+drop trigger if exists zz_tenants_management_arrangement_assign on public.tenants;
+create trigger zz_tenants_management_arrangement_assign
+before insert or update of property_id, unit_id, management_arrangement_id on public.tenants
+for each row execute function public.assign_management_arrangement_to_record();
+
+drop trigger if exists zz_rent_payments_management_arrangement_assign on public.rent_payments;
+create trigger zz_rent_payments_management_arrangement_assign
+before insert or update of tenant_id, property_id, unit_id, management_arrangement_id on public.rent_payments
+for each row execute function public.assign_management_arrangement_to_record();
+
+drop trigger if exists zz_maintenance_requests_management_arrangement_assign on public.maintenance_requests;
+create trigger zz_maintenance_requests_management_arrangement_assign
+before insert or update of tenant_id, property_id, unit_id, management_arrangement_id on public.maintenance_requests
+for each row execute function public.assign_management_arrangement_to_record();
+
+drop trigger if exists zz_damages_management_arrangement_assign on public.damages;
+create trigger zz_damages_management_arrangement_assign
+before insert or update of tenant_id, property_id, unit_id, management_arrangement_id on public.damages
+for each row execute function public.assign_management_arrangement_to_record();
+
+drop trigger if exists zz_documents_management_arrangement_assign on public.documents;
+create trigger zz_documents_management_arrangement_assign
+before insert or update of tenant_id, property_id, unit_id, management_arrangement_id on public.documents
+for each row execute function public.assign_management_arrangement_to_record();
+
+drop trigger if exists zz_expenses_management_arrangement_assign on public.expenses;
+create trigger zz_expenses_management_arrangement_assign
+before insert or update of property_id, unit_id, management_arrangement_id on public.expenses
+for each row execute function public.assign_management_arrangement_to_record();
 
 revoke all on function public.assign_management_arrangement_to_record() from public, anon, authenticated;
 
