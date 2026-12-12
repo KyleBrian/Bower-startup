@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/server"
 import { formatKenyaCurrency } from "@/lib/utils"
 
 export const metadata: Metadata = {
-  title: "Properties map — Bower",
+  title: { absolute: "Bower" },
   description: "Every property pinned. Click for details.",
 }
 
