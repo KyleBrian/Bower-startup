@@ -17,7 +17,7 @@ const Schema = z.object({
 async function checkSecret(request: NextRequest) {
   const expected = process.env.MIGRATION_SECRET
   const got = request.headers.get("x-migration-secret")
-    ?? request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "")
+    ?? request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
 
   if (expected && timingSafeEqualString(got, expected)) return null
   if (process.env.NODE_ENV === "production") {
