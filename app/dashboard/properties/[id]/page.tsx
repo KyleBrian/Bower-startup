@@ -132,10 +132,10 @@ export default function PropertyPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-medium text-foreground">Legal ownership</p>
-                <p className="text-xs text-muted-foreground">{property.ownership_status === "verified" ? "Ownership shares are recorded and total 100%." : "Ownership has not yet been confirmed for this property."}</p>
+                <p className="text-xs text-muted-foreground">{property.ownership_status === "verified" ? "Declared owner shares total 100%." : "Owner details need completion."}</p>
               </div>
               <StatusPill tone={property.ownership_status === "verified" ? "success" : "warning"} dot>
-                {property.ownership_status === "verified" ? "Verified" : "Unverified"}
+                {property.ownership_status === "verified" ? "Shares complete" : "Shares incomplete"}
               </StatusPill>
             </div>
             {relationships.filter((item) => item.role === "owner").length ? (
