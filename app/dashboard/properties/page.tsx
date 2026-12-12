@@ -222,6 +222,7 @@ export default function PropertiesPage() {
                               <MapPin className="size-3 shrink-0" />
                               <span className="max-w-[118px] truncate sm:max-w-[210px]">{property.address}</span>
                             </p>
+                            {property.ownership_status !== "verified" ? <p className="mt-0.5 text-[11px] font-medium text-amber-600">Ownership unverified</p> : null}
                           </div>
                         </div>
                       </td>
