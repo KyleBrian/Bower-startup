@@ -40,7 +40,8 @@
     "test:firebase-session": "node --experimental-strip-types --test tests/firebase-session.test.mjs",
     "test:firebase-ui": "node --test tests/firebase-ui-auth.test.mjs",
     "test:canonical-url": "node --test tests/canonical-url.test.mjs",
-    "test:property-ownership": "node --test tests/property-ownership-contract.test.mjs"
+    "test:property-ownership": "node --test tests/property-ownership-contract.test.mjs",
+    "test:property-units-agreements": "node tests/property-units-agreements-contract.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
