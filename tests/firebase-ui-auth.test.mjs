@@ -47,7 +47,7 @@ test("auth presentation uses the requested Bower white split layout and page tit
   assert.ok(login.includes("Sign in to your account"))
   assert.ok(login.includes("text-[#151b17]"))
   assert.ok(login.includes("auth-page"))
-  assert.ok(login.includes("max-w-md"), "sign-in content should use the wider form measure")
+  assert.ok(login.includes("max-w-2xl"), "sign-in content should use the expanded form measure")
   assert.ok(quote.includes("auth-quote-panel"))
   assert.ok(quote.includes("bg-white"))
   assert.ok(!brand.includes("text-clay"))

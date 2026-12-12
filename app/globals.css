@@ -1130,3 +1130,74 @@
   min-height: 44px;
   justify-content: center;
 }
+
+
+/* Auth-page contrast and full-width Firebase form: keep the wordmark ink-dark
+   even when the application is in dark mode, and remove Firebase's inner
+   content-width constraints so fields span the complete form measure. */
+.auth-page .font-display,
+.auth-page a .font-display,
+.auth-page .auth-firebase,
+.auth-page .auth-firebase label,
+.auth-page .auth-firebase p,
+.auth-page .auth-firebase span {
+  color: #151b17 !important;
+}
+
+.auth-page .auth-firebase,
+.auth-page .auth-firebase > *,
+.auth-page .auth-firebase form,
+.auth-page .auth-firebase form > *,
+.auth-page .auth-firebase form > * > *,
+.auth-page .auth-firebase [class*="max-w"],
+.auth-page .auth-firebase [class*="w-"] {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+}
+
+.auth-page .auth-firebase input,
+.auth-page .auth-firebase button[type="submit"] {
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box;
+}
+
+
+/* Final auth form sizing: FirebaseUI nests its form in several width-limited
+   divs. Expand those layout wrappers, not arbitrary controls or icons. */
+.auth-page .font-display,
+.auth-page a .font-display {
+  color: #151b17 !important;
+  -webkit-text-fill-color: #151b17 !important;
+  opacity: 1 !important;
+}
+
+.auth-page .auth-firebase form,
+.auth-page .auth-firebase form > div,
+.auth-page .auth-firebase form > div > div,
+.auth-page .auth-firebase form fieldset {
+  display: block;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  box-sizing: border-box;
+}
+
+.auth-page .auth-firebase form input,
+.auth-page .auth-firebase form button[type="submit"] {
+  display: block;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  box-sizing: border-box;
+}
+
+.auth-page .auth-firebase input:-webkit-autofill,
+.auth-page .auth-firebase input:-webkit-autofill:hover,
+.auth-page .auth-firebase input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #151b17 !important;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  caret-color: #151b17;
+}
