@@ -1,7 +1,7 @@
 # Bower environment and architecture facts
 
-This document describes the current Bower application, not the historical
-PropDesk/Neon audit environment.
+This document describes the current Bower application and its production
+environment.
 
 ## Canonical production setup
 
@@ -27,8 +27,8 @@ PropDesk/Neon audit environment.
   Firebase Admin configuration.
 - `MIGRATION_SECRET` is required for production migration maintenance routes.
 
-There is no supported `DATABASE_URL`, `POSTGRES_URL`, Neon client, or
-fallback database. Do not add a second data provider or bypass Supabase RLS.
+There is no fallback database. Do not add a second data provider or bypass
+Supabase RLS.
 
 ## Production change discipline
 
