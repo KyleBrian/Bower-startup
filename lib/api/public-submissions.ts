@@ -110,9 +110,17 @@ export async function insertSubmission(
   }
   const payload: Record<string, unknown> = {}
   for (const [k, v] of entries) payload[k] = v
-  const conflictTarget = table === "customer_request_votes" ? "slug,voter_hash" : "email"
+  const conflictTargets: Partial<Record<PublicSubmissionTable, string>> = {
+    newsletter_subscribers: "email",
+    customer_requests: "slug",
+    customer_request_votes: "slug,voter_hash",
+  }
+  const conflictTarget = conflictTargets[table]
+  if (options.ignoreConflict && !conflictTarget) {
+    throw new SubmissionStoreError(`Conflict handling is not defined for ${table}`, false)
+  }
   const query = options.ignoreConflict
-    ? supabase.from(table).upsert(payload, { onConflict: conflictTarget, ignoreDuplicates: true }).select("id")
+    ? supabase.from(table).upsert(payload, { onConflict: conflictTarget!, ignoreDuplicates: true }).select("id")
     : supabase.from(table).insert(payload).select("id")
   const { data, error } = await query.maybeSingle()
   if (error) {
@@ -185,8 +193,11 @@ export async function listSubmissions(
  * one vote per device without storing an IP address or a fingerprint.
  */
 export async function voterHash(seed: string): Promise<string> {
-  const { createHash, randomBytes } = await import("node:crypto")
-  const salt = process.env.RATE_LIMIT_SALT ?? randomBytes(16).toString("hex")
+  const { createHash } = await import("node:crypto")
+  const salt = process.env.RATE_LIMIT_SALT ?? process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!salt) {
+    throw new SubmissionStoreError("A stable RATE_LIMIT_SALT or Supabase service key is required.", false)
+  }
   return createHash("sha256").update(`${salt}:${seed}`).digest("hex")
 }
 
