@@ -24,7 +24,9 @@ export function DocumentUploadForm() {
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [properties, setProperties] = useState<any[]>([])
-  const [tenants, setTenants] = useState<any[]>([])\n  const [availableUnits, setAvailableUnits] = useState<any[]>([])\n  const [loadingUnits, setLoadingUnits] = useState(false)
+  const [tenants, setTenants] = useState<any[]>([])
+  const [availableUnits, setAvailableUnits] = useState<any[]>([])
+  const [loadingUnits, setLoadingUnits] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [uploadedFile, setUploadedFile] = useState<{ file_url: string; file_size: number; mime_type: string } | null>(null)
@@ -33,7 +35,8 @@ export function DocumentUploadForm() {
     name: "",
     type: "other",
     property_id: "",
-    tenant_id: "",\n    unit_id: "",
+    tenant_id: "",
+    unit_id: "",
     notes: "",
     expiry_date: "",
     reminder_days_before: 30,
@@ -166,7 +169,8 @@ export function DocumentUploadForm() {
           file_url: uploadedFile.file_url,
           file_size: uploadedFile.file_size,
           mime_type: uploadedFile.mime_type,
-          property_id: formData.property_id && formData.property_id !== "none" ? formData.property_id : null,\n          unit_id: formData.unit_id || null,
+          property_id: formData.property_id && formData.property_id !== "none" ? formData.property_id : null,
+          unit_id: formData.unit_id || null,
           tenant_id: formData.tenant_id || null,
           notes: formData.notes || null,
           expiry_date: formData.expiry_date || null,
