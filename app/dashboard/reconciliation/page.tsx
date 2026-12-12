@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { redirect } from "next/navigation"
 import { AlertTriangle, CheckCircle2, History, ListOrdered, Settings2, Target } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -73,7 +72,7 @@ export default async function ReconciliationPage() {
       <PageHeader
         eyebrow="Money"
         title="Reconciliation"
-        description="Rules that match incoming PayBill and Till payments to the right tenant, and a queue for the ones that need a decision."
+        description="Payment matching and review."
         actions={
           <Button variant="outline" size="sm" className="rounded-lg bg-card">
             <Settings2 /> Default rules
@@ -128,7 +127,7 @@ export default async function ReconciliationPage() {
 
       <Panel
         title="Reconciliation rules"
-        description="Rules run top-down by priority. The first confident match wins; paused rules are skipped."
+        description="Priority-based payment matching."
         action={
           <Button size="sm" className="rounded-lg">
             <ListOrdered /> New rule
@@ -173,23 +172,41 @@ export default async function ReconciliationPage() {
           )}
         </Panel>
 
-        <Panel title="How matching works" description="The engine stops at the first confident match." bodyClassName="space-y-3">
-          <p className="text-[13px] leading-6 text-muted-foreground">
-            Each incoming payment is evaluated against the active rule set in priority order. The first
-            rule that confidently identifies a tenant wins, and the engine stops there.
-          </p>
-          <p className="text-[13px] leading-6 text-muted-foreground">
-            Unmatched payments wait in this queue until you assign a tenant. They are also listed on the{" "}
-            <Link href="/dashboard/paybill" className="font-medium text-primary hover:underline">
-              PayBill page
-            </Link>
-            . You can assign the tenant by hand, or fix the rule and re-run.
-          </p>
-          <p className="flex items-start gap-2 rounded-xl bg-warning/10 px-3 py-2.5 text-[13px] leading-5 text-warning">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            Adjusting rules affects future transactions only. Past matches stay as logged.
-          </p>
+        <Panel title="Decision history" description="Recent manual and automated decisions, newest first.">
+          {events.length === 0 ? (
+            <EmptyBlock
+              icon={History}
+              title="No decisions recorded yet"
+              description="No reconciliation decisions have been recorded."
+            />
+          ) : (
+            <ul className="space-y-2">
+              {events.map((event) => (
+                <li
+                  key={event.id}
+                  className="flex items-start justify-between gap-3 rounded-xl border border-border/70 px-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <StatusPill tone={decisionTone(event.decision)}>
+                      {String(event.decision).replace(/_/g, " ")}
+                    </StatusPill>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {event.notes || "Decision recorded"}
+                    </p>
+                  </div>
+                  <time
+                    dateTime={event.created_at}
+                    className="shrink-0 text-[11px] tabular text-muted-foreground"
+                  >
+                    {new Date(event.created_at).toLocaleString()}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
+        <p className="text-xs text-muted-foreground">Rule changes apply to future payments only; existing matches remain logged.</p>
+
       </div>
     </div>
   )
