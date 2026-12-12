@@ -355,6 +355,7 @@ $$;
 create or replace function public.sync_tenant_unit_context()
 returns trigger
 language plpgsql
+security definer
 set search_path = pg_catalog, public
 as $$
 declare
@@ -470,6 +471,8 @@ for each row execute function public.assign_management_arrangement_to_record();
 -- Attach each operational record to the active agreement that owns its
 -- unit/service scope. A caller may specify an agreement explicitly; otherwise
 -- the database resolves the unique non-overlapping active agreement.
+revoke all on function public.sync_tenant_unit_context() from public, anon, authenticated;
+
 create or replace function public.assign_management_arrangement_to_record()
 returns trigger
 language plpgsql
@@ -524,6 +527,13 @@ begin
     new.management_arrangement_id := v_arrangement.id;
     if tg_table_name in ('tenants','maintenance_requests') then
       new.company_id := v_arrangement.company_id;
+      if new.assigned_member_id is not null and not exists (
+        select 1 from public.team_members m
+        where m.id = new.assigned_member_id and m.company_id = v_arrangement.company_id
+          and m.status = 'active' and m.accepted_at is not null
+      ) then
+        raise exception 'assigned_member_must_belong_to_management_agency' using errcode = '23503';
+      end if;
     end if;
     if tg_table_name in ('tenants','maintenance_requests') and new.assigned_member_id is null then
       new.assigned_member_id := v_arrangement.assigned_member_id;
