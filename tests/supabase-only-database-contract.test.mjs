@@ -30,6 +30,7 @@ test("Supabase is the only runtime database provider", () => {
   const migrationRollback = read("app/api/migrations/rollback/route.ts")
   const encryptionBackfill = read("scripts/backfill-encryption.ts")
   const reconciliationMigration = read("supabase-setup/55-reconciliation-atomic-actions.sql")
+  const matchMethodMigration = read("supabase-setup/56-reconciliation-closest-amount-method.sql")
   const bulkRoute = read("app/api/reconciliation/bulk/route.ts")
   const resolveRoute = read("app/api/reconciliation/resolve/route.ts")
   const matchRoute = read("app/api/reconciliation/match/route.ts")
@@ -48,4 +49,5 @@ test("Supabase is the only runtime database provider", () => {
   assert.match(bulkRoute, /reconciliation_reject_many/)
   assert.match(resolveRoute, /reconciliation_save_decision/)
   assert.match(matchRoute, /reconciliation_save_match/)
+  assert.match(matchMethodMigration, /\x27closest_amount\x27::text/)
 })
