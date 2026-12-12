@@ -128,7 +128,17 @@ as $function$
             select 1 from public.property_management_arrangements a
             where a.property_id = p.id and a.status = 'active'
           )
-          and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager')
+          and (
+            public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager')
+            or (
+              public.company_role(p.company_id, private.current_bower_user_id()) = 'agent'
+              and coalesce(p_services, '{}'::text[]) && array['leasing','tenant_relations','maintenance','inspections']::text[]
+            )
+            or (
+              public.company_role(p.company_id, private.current_bower_user_id()) = 'accountant'
+              and coalesce(p_services, '{}'::text[]) && array['rent_collection','accounting']::text[]
+            )
+          )
         )
         or exists (
           select 1 from public.property_management_arrangements a
@@ -136,7 +146,17 @@ as $function$
             and a.unit_id is null
             and cardinality(a.service_scope) = 0
             and a.status = 'active'
-            and public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
+            and (
+              public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
+              or (
+                public.company_role(a.company_id, private.current_bower_user_id()) = 'agent'
+                and coalesce(p_services, '{}'::text[]) && array['leasing','tenant_relations','maintenance','inspections']::text[]
+              )
+              or (
+                public.company_role(a.company_id, private.current_bower_user_id()) = 'accountant'
+                and coalesce(p_services, '{}'::text[]) && array['rent_collection','accounting']::text[]
+              )
+            )
         )
       )
   );
