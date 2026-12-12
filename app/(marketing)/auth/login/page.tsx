@@ -5,7 +5,7 @@ import { AuthQuotePanel } from "@/components/auth/auth-quote-panel"
 import { BrandWordmark } from "@/components/brand-mark"
 
 export const dynamic = "force-dynamic"
-export const metadata: Metadata = { title: { absolute: "Sign in | Bower" }, description: "Sign in to your Bower workspace." }
+export const metadata: Metadata = { title: { absolute: "Sign in | Bower Dashboard" }, description: "Sign in to your Bower workspace." }
 
 const signInTestimonial = {
   quote: "The month used to end with two days of copying figures. Now the statement is already waiting when I sit down.",
