@@ -80,7 +80,7 @@ function RequestCard({ request }: { request: MaintenanceRequestRow }) {
           </h3>
           <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
             <MapPin className="size-3 shrink-0" strokeWidth={2} />
-            <span className="truncate">{request.properties?.name || "No property linked"}</span>
+            <span className="truncate">{request.properties?.name || "No property linked"}{request.property_units?.unit_code ? ` · Unit ${request.property_units.unit_code}` : ""}</span>
             {request.category ? (
               <>
                 <span className="text-border">·</span>
