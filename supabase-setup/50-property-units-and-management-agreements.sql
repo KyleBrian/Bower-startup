@@ -82,17 +82,17 @@ create unique index if not exists property_management_arrangements_company_ref_u
   where agreement_reference is not null;
 
 -- Every operational record can now point to a specific property unit.
-alter table public.tenants add column if not exists unit_id uuid references public.property_units(id) on delete set null;
+alter table public.tenants add column if not exists unit_id uuid references public.property_units(id) on delete restrict;
 alter table public.tenants add column if not exists management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null;
-alter table public.rent_payments add column if not exists unit_id uuid references public.property_units(id) on delete set null;
+alter table public.rent_payments add column if not exists unit_id uuid references public.property_units(id) on delete restrict;
 alter table public.rent_payments add column if not exists management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null;
-alter table public.maintenance_requests add column if not exists unit_id uuid references public.property_units(id) on delete set null;
+alter table public.maintenance_requests add column if not exists unit_id uuid references public.property_units(id) on delete restrict;
 alter table public.maintenance_requests add column if not exists management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null;
-alter table public.damages add column if not exists unit_id uuid references public.property_units(id) on delete set null;
+alter table public.damages add column if not exists unit_id uuid references public.property_units(id) on delete restrict;
 alter table public.damages add column if not exists management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null;
-alter table public.documents add column if not exists unit_id uuid references public.property_units(id) on delete set null;
+alter table public.documents add column if not exists unit_id uuid references public.property_units(id) on delete restrict;
 alter table public.documents add column if not exists management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null;
-alter table public.expenses add column if not exists unit_id uuid references public.property_units(id) on delete set null;
+alter table public.expenses add column if not exists unit_id uuid references public.property_units(id) on delete restrict;
 alter table public.expenses add column if not exists management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null;
 
 create index if not exists tenants_unit_idx on public.tenants(unit_id) where unit_id is not null;
