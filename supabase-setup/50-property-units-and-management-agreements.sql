@@ -117,6 +117,8 @@ as $function$
         or exists (
           select 1 from public.property_management_arrangements a
           where a.property_id = p.id
+            and a.unit_id is null
+            and cardinality(a.service_scope) = 0
             and a.status = 'active'
             and public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
         )
@@ -184,6 +186,107 @@ $function$;
 
 revoke all on function private.can_access_property(uuid) from public, anon;
 grant execute on function private.can_access_property(uuid) to authenticated, service_role;
+
+create or replace function private.can_access_property_unit(
+  p_property_id uuid,
+  p_unit_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1 from public.properties p
+    where p.id = p_property_id
+      and (
+        p.user_id = private.current_bower_user_id()
+        or (p.company_id is not null and public.is_company_member(p.company_id, private.current_bower_user_id()))
+        or exists (
+          select 1 from public.property_management_arrangements a
+          where a.property_id = p.id and a.status = 'active'
+            and public.is_company_member(a.company_id, private.current_bower_user_id())
+            and (a.unit_id is null or a.unit_id = p_unit_id)
+        )
+      )
+  );
+$function$;
+
+create or replace function private.can_access_property_service(
+  p_property_id uuid,
+  p_unit_id uuid,
+  p_services text[]
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1 from public.properties p
+    where p.id = p_property_id
+      and (
+        p.user_id = private.current_bower_user_id()
+        or (
+          p.company_id is not null
+          and public.is_company_member(p.company_id, private.current_bower_user_id())
+        )
+        or exists (
+          select 1 from public.property_management_arrangements a
+          where a.property_id = p.id and a.status = 'active'
+            and public.is_company_member(a.company_id, private.current_bower_user_id())
+            and (a.unit_id is null or (p_unit_id is not null and a.unit_id = p_unit_id))
+            and (
+              cardinality(a.service_scope) = 0
+              or a.service_scope && coalesce(p_services, '{}'::text[])
+            )
+        )
+      )
+  );
+$function$;
+
+create or replace function private.can_manage_property_service(
+  p_property_id uuid,
+  p_unit_id uuid,
+  p_services text[]
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1 from public.properties p
+    where p.id = p_property_id
+      and (
+        p.user_id = private.current_bower_user_id()
+        or (
+          p.company_id is not null
+          and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager')
+        )
+        or exists (
+          select 1 from public.property_management_arrangements a
+          where a.property_id = p.id and a.status = 'active'
+            and public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
+            and (a.unit_id is null or (p_unit_id is not null and a.unit_id = p_unit_id))
+            and (
+              cardinality(a.service_scope) = 0
+              or a.service_scope && coalesce(p_services, '{}'::text[])
+            )
+        )
+      )
+  );
+$function$;
+
+revoke all on function private.can_access_property_unit(uuid,uuid) from public, anon;
+revoke all on function private.can_access_property_service(uuid,uuid,text[]) from public, anon;
+revoke all on function private.can_manage_property_service(uuid,uuid,text[]) from public, anon;
+grant execute on function private.can_access_property_unit(uuid,uuid) to authenticated, service_role;
+grant execute on function private.can_access_property_service(uuid,uuid,text[]) to authenticated, service_role;
+grant execute on function private.can_manage_property_service(uuid,uuid,text[]) to authenticated, service_role;
 
 create or replace function public.can_access_property(target_property_id uuid)
 returns boolean
@@ -522,6 +625,201 @@ on public.expenses for all to authenticated
 using (property_id is not null and private.can_manage_property(property_id))
 with check (property_id is not null and private.can_manage_property(property_id));
 
+drop policy if exists property_management_arrangements_select_access on public.property_management_arrangements;
+create policy property_management_arrangements_select_access
+on public.property_management_arrangements for select to authenticated
+using (
+  public.is_company_member(company_id, private.current_bower_user_id())
+  or exists (
+    select 1 from public.properties p
+    where p.id = property_id and p.user_id = private.current_bower_user_id()
+  )
+);
+
+drop policy if exists property_management_arrangements_insert_access on public.property_management_arrangements;
+create policy property_management_arrangements_insert_access
+on public.property_management_arrangements for insert to authenticated
+with check (
+  created_by = private.current_bower_user_id()
+  and public.company_role(company_id, private.current_bower_user_id()) in ('admin','manager')
+  and (
+    exists (
+      select 1 from public.properties p
+      where p.id = property_id and p.user_id = private.current_bower_user_id()
+    )
+    or exists (
+      select 1 from public.properties p
+      where p.id = property_id and p.company_id is not null
+        and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager')
+    )
+    or private.can_access_property(property_id)
+  )
+);
+
+drop policy if exists property_management_arrangements_update_access on public.property_management_arrangements;
+create policy property_management_arrangements_update_access
+on public.property_management_arrangements for update to authenticated
+using (
+  public.company_role(company_id, private.current_bower_user_id()) in ('admin','manager')
+  and (
+    exists (select 1 from public.properties p where p.id = property_id and p.user_id = private.current_bower_user_id())
+    or exists (select 1 from public.properties p where p.id = property_id and p.company_id is not null and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager'))
+    or private.can_access_property(property_id)
+  )
+)
+with check (
+  public.company_role(company_id, private.current_bower_user_id()) in ('admin','manager')
+  and (
+    exists (select 1 from public.properties p where p.id = property_id and p.user_id = private.current_bower_user_id())
+    or exists (select 1 from public.properties p where p.id = property_id and p.company_id is not null and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager'))
+    or private.can_access_property(property_id)
+  )
+);
+
+drop policy if exists property_management_arrangements_delete_access on public.property_management_arrangements;
+create policy property_management_arrangements_delete_access
+on public.property_management_arrangements for delete to authenticated
+using (
+  public.company_role(company_id, private.current_bower_user_id()) in ('admin','manager')
+  and (
+    exists (select 1 from public.properties p where p.id = property_id and p.user_id = private.current_bower_user_id())
+    or exists (select 1 from public.properties p where p.id = property_id and p.company_id is not null and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager'))
+    or private.can_access_property(property_id)
+  )
+);
+
+-- Property-unit records are visible only within the property or an
+-- arrangement that includes that unit. Creating/deleting units requires
+-- property ownership or a full-property management mandate.
+drop policy if exists property_units_select_access on public.property_units;
+create policy property_units_select_access
+on public.property_units for select to authenticated
+using (private.can_access_property_unit(property_id, id));
+
+drop policy if exists property_units_manage_access on public.property_units;
+create policy property_units_manage_access
+on public.property_units for all to authenticated
+using (private.can_manage_property(property_id))
+with check (private.can_manage_property(property_id));
+
+-- Prevent operational records from being reassigned to a different identity.
+create or replace function public.prevent_record_owner_change()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $$
+begin
+  if new.user_id is distinct from old.user_id then
+    raise exception 'record_owner_is_immutable' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists tenants_owner_immutable on public.tenants;
+create trigger tenants_owner_immutable before update of user_id on public.tenants for each row execute function public.prevent_record_owner_change();
+drop trigger if exists rent_payments_owner_immutable on public.rent_payments;
+create trigger rent_payments_owner_immutable before update of user_id on public.rent_payments for each row execute function public.prevent_record_owner_change();
+drop trigger if exists maintenance_requests_owner_immutable on public.maintenance_requests;
+create trigger maintenance_requests_owner_immutable before update of user_id on public.maintenance_requests for each row execute function public.prevent_record_owner_change();
+drop trigger if exists damages_owner_immutable on public.damages;
+create trigger damages_owner_immutable before update of user_id on public.damages for each row execute function public.prevent_record_owner_change();
+drop trigger if exists expenses_owner_immutable on public.expenses;
+create trigger expenses_owner_immutable before update of user_id on public.expenses for each row execute function public.prevent_record_owner_change();
+drop trigger if exists documents_owner_immutable on public.documents;
+create trigger documents_owner_immutable before update of user_id on public.documents for each row execute function public.prevent_record_owner_change();
+
+-- Tenant/lease data is visible to owners and agencies with leasing or
+-- tenant-relations scope; rent and maintenance data each have their own scope.
+drop policy if exists tenants_select_company on public.tenants;
+drop policy if exists tenants_select_property_access on public.tenants;
+create policy tenants_select_property_service
+on public.tenants for select to authenticated
+using (property_id is not null and private.can_access_property_service(property_id, unit_id, array['leasing','tenant_relations']::text[]));
+
+drop policy if exists tenants_manage_property_access on public.tenants;
+create policy tenants_insert_property_service
+on public.tenants for insert to authenticated
+with check (user_id = private.current_bower_user_id() and property_id is not null and private.can_manage_property_service(property_id, unit_id, array['leasing','tenant_relations']::text[]));
+create policy tenants_update_property_service
+on public.tenants for update to authenticated
+using (property_id is not null and private.can_manage_property_service(property_id, unit_id, array['leasing','tenant_relations']::text[]))
+with check (property_id is not null and private.can_manage_property_service(property_id, unit_id, array['leasing','tenant_relations']::text[]));
+create policy tenants_delete_property_service
+on public.tenants for delete to authenticated
+using (property_id is not null and private.can_manage_property_service(property_id, unit_id, array['leasing','tenant_relations']::text[]));
+
+drop policy if exists rent_payments_select_property_access on public.rent_payments;
+create policy rent_payments_select_property_service
+on public.rent_payments for select to authenticated
+using (private.can_access_property_service(property_id, unit_id, array['rent_collection','accounting']::text[]));
+
+drop policy if exists rent_payments_manage_property_access on public.rent_payments;
+create policy rent_payments_insert_property_service
+on public.rent_payments for insert to authenticated
+with check (user_id = private.current_bower_user_id() and private.can_manage_property_service(property_id, unit_id, array['rent_collection','accounting']::text[]));
+create policy rent_payments_update_property_service
+on public.rent_payments for update to authenticated
+using (private.can_manage_property_service(property_id, unit_id, array['rent_collection','accounting']::text[]))
+with check (private.can_manage_property_service(property_id, unit_id, array['rent_collection','accounting']::text[]));
+create policy rent_payments_delete_property_service
+on public.rent_payments for delete to authenticated
+using (private.can_manage_property_service(property_id, unit_id, array['rent_collection','accounting']::text[]));
+
+drop policy if exists maintenance_requests_select_company on public.maintenance_requests;
+drop policy if exists maintenance_requests_select_property_access on public.maintenance_requests;
+create policy maintenance_requests_select_property_service
+on public.maintenance_requests for select to authenticated
+using (private.can_access_property_service(property_id, unit_id, array['maintenance','inspections']::text[]));
+
+drop policy if exists maintenance_requests_manage_property_access on public.maintenance_requests;
+create policy maintenance_requests_insert_property_service
+on public.maintenance_requests for insert to authenticated
+with check (user_id = private.current_bower_user_id() and private.can_manage_property_service(property_id, unit_id, array['maintenance','inspections']::text[]));
+create policy maintenance_requests_update_property_service
+on public.maintenance_requests for update to authenticated
+using (private.can_manage_property_service(property_id, unit_id, array['maintenance','inspections']::text[]))
+with check (private.can_manage_property_service(property_id, unit_id, array['maintenance','inspections']::text[]));
+create policy maintenance_requests_delete_property_service
+on public.maintenance_requests for delete to authenticated
+using (private.can_manage_property_service(property_id, unit_id, array['maintenance','inspections']::text[]));
+
+drop policy if exists damages_select_property_access on public.damages;
+create policy damages_select_property_service
+on public.damages for select to authenticated
+using (private.can_access_property_service(property_id, unit_id, array['maintenance','inspections']::text[]));
+
+drop policy if exists damages_manage_property_access on public.damages;
+create policy damages_insert_property_service
+on public.damages for insert to authenticated
+with check (user_id = private.current_bower_user_id() and private.can_manage_property_service(property_id, unit_id, array['maintenance','inspections']::text[]));
+create policy damages_update_property_service
+on public.damages for update to authenticated
+using (private.can_manage_property_service(property_id, unit_id, array['maintenance','inspections']::text[]))
+with check (private.can_manage_property_service(property_id, unit_id, array['maintenance','inspections']::text[]));
+create policy damages_delete_property_service
+on public.damages for delete to authenticated
+using (private.can_manage_property_service(property_id, unit_id, array['maintenance','inspections']::text[]));
+
+drop policy if exists expenses_select_property_access on public.expenses;
+create policy expenses_select_property_service
+on public.expenses for select to authenticated
+using (property_id is not null and private.can_access_property_service(property_id, unit_id, array['accounting']::text[]));
+
+drop policy if exists expenses_manage_property_access on public.expenses;
+create policy expenses_insert_property_service
+on public.expenses for insert to authenticated
+with check (user_id = private.current_bower_user_id() and property_id is not null and private.can_manage_property_service(property_id, unit_id, array['accounting']::text[]));
+create policy expenses_update_property_service
+on public.expenses for update to authenticated
+using (property_id is not null and private.can_manage_property_service(property_id, unit_id, array['accounting']::text[]))
+with check (property_id is not null and private.can_manage_property_service(property_id, unit_id, array['accounting']::text[]));
+create policy expenses_delete_property_service
+on public.expenses for delete to authenticated
+using (property_id is not null and private.can_manage_property_service(property_id, unit_id, array['accounting']::text[]));
+
+-- Documents keep their existing owner-folder storage boundary. Unit linkage
+-- is metadata only until shared-document storage authorisation is designed.
 grant select, insert, update, delete on public.property_units to authenticated;
 grant select, insert, update, delete on public.property_management_arrangements to authenticated;
 
