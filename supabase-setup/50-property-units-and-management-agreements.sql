@@ -373,9 +373,11 @@ begin
     raise exception 'tenant_not_found' using errcode = '23503';
   end if;
 
-  if new.property_id is null then
+  if v_tenant_property_id is null and new.property_id is not null then
+    raise exception 'tenant_is_not_assigned_to_a_property' using errcode = '23514';
+  elsif new.property_id is null then
     new.property_id := v_tenant_property_id;
-  elsif v_tenant_property_id is not null and new.property_id <> v_tenant_property_id then
+  elsif new.property_id <> v_tenant_property_id then
     raise exception 'tenant_and_record_property_must_match' using errcode = '23514';
   end if;
 
