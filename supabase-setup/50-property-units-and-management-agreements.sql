@@ -128,17 +128,7 @@ as $function$
             select 1 from public.property_management_arrangements a
             where a.property_id = p.id and a.status = 'active'
           )
-          and (
-            public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager')
-            or (
-              public.company_role(p.company_id, private.current_bower_user_id()) = 'agent'
-              and coalesce(p_services, '{}'::text[]) && array['leasing','tenant_relations','maintenance','inspections']::text[]
-            )
-            or (
-              public.company_role(p.company_id, private.current_bower_user_id()) = 'accountant'
-              and coalesce(p_services, '{}'::text[]) && array['rent_collection','accounting']::text[]
-            )
-          )
+          and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager')
         )
         or exists (
           select 1 from public.property_management_arrangements a
@@ -146,17 +136,7 @@ as $function$
             and a.unit_id is null
             and cardinality(a.service_scope) = 0
             and a.status = 'active'
-            and (
-              public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
-              or (
-                public.company_role(a.company_id, private.current_bower_user_id()) = 'agent'
-                and coalesce(p_services, '{}'::text[]) && array['leasing','tenant_relations','maintenance','inspections']::text[]
-              )
-              or (
-                public.company_role(a.company_id, private.current_bower_user_id()) = 'accountant'
-                and coalesce(p_services, '{}'::text[]) && array['rent_collection','accounting']::text[]
-              )
-            )
+            and public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
         )
       )
   );
@@ -165,9 +145,6 @@ $function$;
 revoke all on function private.can_manage_property(uuid) from public, anon;
 grant execute on function private.can_manage_property(uuid) to authenticated, service_role;
 
--- Extend property read access to the companies with an active management
--- agreement. This function is private and bypasses RLS only for this
--- predicate; the exposed public wrapper remains SECURITY INVOKER.
 create or replace function private.can_access_property(target_property_id uuid)
 returns boolean
 language sql
@@ -306,13 +283,36 @@ as $function$
         p.user_id = private.current_bower_user_id()
         or (
           p.company_id is not null
-          and not exists (select 1 from public.property_management_arrangements a where a.property_id = p.id and a.status = 'active')
-          and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager')
+          and not exists (
+            select 1 from public.property_management_arrangements a
+            where a.property_id = p.id and a.status = 'active'
+          )
+          and (
+            public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager')
+            or (
+              public.company_role(p.company_id, private.current_bower_user_id()) = 'agent'
+              and coalesce(p_services, '{}'::text[]) && array['leasing','tenant_relations','maintenance','inspections']::text[]
+            )
+            or (
+              public.company_role(p.company_id, private.current_bower_user_id()) = 'accountant'
+              and coalesce(p_services, '{}'::text[]) && array['rent_collection','accounting']::text[]
+            )
+          )
         )
         or exists (
           select 1 from public.property_management_arrangements a
           where a.property_id = p.id and a.status = 'active'
-            and public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
+            and (
+              public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
+              or (
+                public.company_role(a.company_id, private.current_bower_user_id()) = 'agent'
+                and coalesce(p_services, '{}'::text[]) && array['leasing','tenant_relations','maintenance','inspections']::text[]
+              )
+              or (
+                public.company_role(a.company_id, private.current_bower_user_id()) = 'accountant'
+                and coalesce(p_services, '{}'::text[]) && array['rent_collection','accounting']::text[]
+              )
+            )
             and (a.unit_id is null or (p_unit_id is not null and a.unit_id = p_unit_id))
             and (
               cardinality(a.service_scope) = 0
