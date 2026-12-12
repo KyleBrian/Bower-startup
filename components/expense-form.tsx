@@ -25,9 +25,9 @@ export function ExpenseForm({ expense, isEditing = false }: ExpenseFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [properties, setProperties] = useState<any[]>([])
+  const [properties, setProperties] = useState<any[]>([])\n  const [availableUnits, setAvailableUnits] = useState<any[]>([])\n  const [loadingUnits, setLoadingUnits] = useState(false)
   const [formData, setFormData] = useState({
-    property_id: expense?.property_id || "general",
+    property_id: expense?.property_id || "general",\n    unit_id: expense?.unit_id || "",
     category: expense?.category || "maintenance",
     description: expense?.description || "",
     amount: expense?.amount || "",
@@ -50,6 +50,22 @@ export function ExpenseForm({ expense, isEditing = false }: ExpenseFormProps) {
     fetchProperties()
   }, [])
 
+  useEffect(() => {
+    let active = true
+    if (!formData.property_id || formData.property_id === "general") {
+      setAvailableUnits([])
+      setFormData((previous) => ({ ...previous, unit_id: "" }))
+      return
+    }
+    setLoadingUnits(true)
+    fetch(`/api/properties/${formData.property_id}/units`, { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Could not load property units")))
+      .then((data) => { if (active) setAvailableUnits(Array.isArray(data) ? data : []) })
+      .catch(() => { if (active) setAvailableUnits([]) })
+      .finally(() => { if (active) setLoadingUnits(false) })
+    return () => { active = false }
+  }, [formData.property_id, formData.unit_id])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
@@ -66,7 +82,7 @@ export function ExpenseForm({ expense, isEditing = false }: ExpenseFormProps) {
         recurring_frequency: formData.is_recurring ? formData.recurring_frequency || null : null,
         next_occurrence: formData.is_recurring ? formData.next_occurrence || formData.expense_date : null,
         notes: formData.notes || null,
-        property_id: formData.property_id === "general" ? null : formData.property_id || null,
+        property_id: formData.property_id === "general" ? null : formData.property_id || null,\n        unit_id: formData.unit_id || null,
       }
 
       const url = isEditing && expense ? `/api/expenses/${expense.id}` : "/api/expenses"
@@ -135,7 +151,7 @@ export function ExpenseForm({ expense, isEditing = false }: ExpenseFormProps) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="property_id">Property</Label>
-              <Select value={formData.property_id} onValueChange={(value) => handleChange("property_id", value)}>
+              <Select value={formData.property_id} onValueChange={(value) => { handleChange("property_id", value); handleChange("unit_id", "") }}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select property (optional)" />
                 </SelectTrigger>
@@ -146,6 +162,16 @@ export function ExpenseForm({ expense, isEditing = false }: ExpenseFormProps) {
                       {property.name}
                     </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="unit_id">Unit (Optional)</Label>
+              <Select value={formData.unit_id || "no_unit"} onValueChange={(value) => handleChange("unit_id", value === "no_unit" ? "" : value)} disabled={formData.property_id === "general" || loadingUnits || availableUnits.length === 0}>
+                <SelectTrigger><SelectValue placeholder={loadingUnits ? "Loading units…" : "Property-level expense"} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="no_unit">No specific unit</SelectItem>
+                  {availableUnits.map((unit) => <SelectItem key={unit.id} value={unit.id}>{unit.unit_code}{unit.name ? ` · ${unit.name}` : ""}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
