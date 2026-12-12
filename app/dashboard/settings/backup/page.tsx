@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/dashboard/page-header"
 
 export const dynamic = "force-dynamic"
 export const metadata = {
-  title: "Backup & restore • Bower",
+  title: { absolute: "Bower" },
   description: "Create a private copy of your workspace or restore from a previous backup.",
 }
 
