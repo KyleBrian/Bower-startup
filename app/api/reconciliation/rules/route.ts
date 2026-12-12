@@ -44,23 +44,7 @@ const defaultRulesSeed = [
 ]
 
 export const GET = withAuth(async (_request, { userId }) => {
-  if (neonConfigured()) {
-    try {
-      const sql = getDb()
-      const rows = await sql`
-        select id, paybill_id, name, match_by, priority, active, config, created_at
-        from public.reconciliation_rules
-        where user_id = ${userId}
-        order by priority desc, created_at asc
-      `
-      if (rows.length > 0) {
-        return NextResponse.json({ count: rows.length, rules: rows })
-      }
-    } catch (err) {
-      console.warn("[reconciliation/rules] neon read failed", err)
-    }
-  }
-  // Fall back: Supabase + a default seed
+  // Supabase is the single rules store.
   const supa = await createClient()
   const { data, error } = await supa
     .from("reconciliation_rules")
@@ -94,25 +78,6 @@ export const POST = withAuth(async (request, { userId }) => {
       { error: parsed.error.issues[0]?.message ?? "Invalid input" },
       { status: 400 },
     )
-  }
-  if (neonConfigured()) {
-    try {
-      const sql = getDb()
-      const rows = await sql`
-        insert into public.reconciliation_rules (
-          user_id, paybill_id, name, match_by, priority, active, config
-        ) values (
-          ${userId}, ${parsed.data.paybill_id ?? null}, ${parsed.data.name},
-          ${parsed.data.match_by}, ${parsed.data.priority}, ${parsed.data.active},
-          ${JSON.stringify(parsed.data.config ?? {})}::jsonb
-        )
-        returning *
-      `
-      return NextResponse.json({ ok: true, rule: rows[0] })
-    } catch (err) {
-      console.error("[reconciliation/rules] neon insert failed", err)
-      return NextResponse.json({ error: "Insert failed" }, { status: 500 })
-    }
   }
   const supa = await createClient()
   const { data, error } = await supa
