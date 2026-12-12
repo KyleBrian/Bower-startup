@@ -31,8 +31,8 @@ export default function LandlordsPage() {
     const supabase = createClient()
 
     Promise.all([
-      supabase.from("property_party_roles").select("id, role, ownership_percentage, contact:contacts(id, name, email, phone), property:properties(id, name)"),
-      supabase.from("managed_landlords").select("id, name, contact_email, contact_phone, units, status"),
+      supabase.from("property_party_roles").select("id, role, ownership_percentage, contact:contacts(id, name, email, phone), property:properties(id, name, company_id)").eq("role", "owner"),
+      supabase.from("managed_landlords").select("id, name, contact_email, contact_phone, status, contact:contacts(name, email, phone), properties:managed_landlord_properties(ownership_percentage, property:properties(id, name))"),
     ]).then(([relationships, managed]) => {
       if (!active) return
       const next: LandlordRow[] = []
@@ -41,7 +41,7 @@ export default function LandlordsPage() {
         for (const item of relationships.data ?? []) {
           const contact = Array.isArray(item.contact) ? item.contact[0] : item.contact
           const property = Array.isArray(item.property) ? item.property[0] : item.property
-          if (!contact) continue
+          if (!contact || property?.company_id) continue
           next.push({
             id: item.id,
             name: contact.name || "Unnamed contact",
@@ -63,11 +63,11 @@ export default function LandlordsPage() {
         for (const item of managed.data ?? []) {
           next.push({
             id: item.id,
-            name: item.name,
-            role: "Managed landlord",
-            email: item.contact_email,
-            phone: item.contact_phone,
-            propertyName: item.units ? `${item.units} units` : null,
+            name: (Array.isArray(item.contact) ? item.contact[0] : item.contact)?.name || item.name,
+            role: "Company-managed legal owner",
+            email: (Array.isArray(item.contact) ? item.contact[0] : item.contact)?.email || item.contact_email,
+            phone: (Array.isArray(item.contact) ? item.contact[0] : item.contact)?.phone || item.contact_phone,
+            propertyName: (item.properties ?? []).map((link: any) => { const linkedProperty = Array.isArray(link.property) ? link.property[0] : link.property; return linkedProperty ? `${linkedProperty.name} (${link.ownership_percentage}%)` : null }).filter(Boolean).join(", ") || null,
             ownership: null,
             source: "company",
           })
@@ -110,7 +110,7 @@ export default function LandlordsPage() {
 
       {migrationPending ? (
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-muted-foreground">
-          Property relationship records will appear here after migration 33 is applied. Existing company-managed landlords remain available below.
+          Property-linked legal owners and company-managed landlord portfolios are shown together here. If a company-managed owner is missing a property link, review its ownership record before assigning work.
         </div>
       ) : null}
       {error ? <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">Could not load all landlord records: {error}</div> : null}

@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -36,11 +36,77 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
     status: property?.status || "vacant",
     description: property?.description || "",
     amenities: property?.amenities?.join(", ") || "",
-    primary_party_role: "owner",
-    primary_party_name: "",
-    primary_party_email: "",
-    primary_party_phone: "",
+    company_id: property?.company_id || "",
+    landlord_id: property?.landlord_id || "",
+    managing_agent_id: property?.managing_agent_id || "",
+    assigned_member_id: property?.assigned_member_id || "",
   })
+
+  const [relationshipRows, setRelationshipRows] = useState<any[]>([
+    { role: "owner", name: "", email: "", phone: "", ownership_percentage: "100", management_scope: "", is_primary: true },
+  ])
+  const [workspaces, setWorkspaces] = useState<any[]>([])
+  const [workspaceLoading, setWorkspaceLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    fetch("/api/company/contexts", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Could not load company workspaces")))
+      .then((payload) => { if (active) setWorkspaces(payload.workspaces ?? []) })
+      .catch((loadError) => { if (active) { setWorkspaces([]); setError(loadError instanceof Error ? loadError.message : "Could not load company workspaces") } })
+      .finally(() => { if (active) setWorkspaceLoading(false) })
+
+    if (isEditing && property?.id) {
+      fetch(`/api/properties/${property.id}`, { cache: "no-store" })
+        .then((response) => response.ok ? response.json() : Promise.reject(new Error("Could not load property relationships")))
+        .then((record) => {
+          if (!active) return
+          setFormData((previous) => ({
+            ...previous,
+            company_id: record.company_id ?? "",
+            landlord_id: record.landlord_id ?? "",
+            managing_agent_id: record.managing_agent_id ?? "",
+            assigned_member_id: record.assigned_member_id ?? "",
+          }))
+          const rows = (record.ownership_relationships ?? []).map((item: any) => {
+            const contact = Array.isArray(item.contact) ? item.contact[0] : item.contact
+            return {
+              contact_id: item.contact_id,
+              role: item.role,
+              name: contact?.name ?? "",
+              email: contact?.email ?? "",
+              phone: contact?.phone ?? "",
+              ownership_percentage: item.ownership_percentage == null ? "" : String(item.ownership_percentage),
+              management_scope: item.management_scope ?? "",
+              is_primary: item.is_primary ?? false,
+            }
+          })
+          if (rows.length) setRelationshipRows(rows)
+        })
+        .catch((loadError) => {
+          if (active) setError(loadError instanceof Error ? loadError.message : "Could not load existing property relationships")
+        })
+    }
+    return () => { active = false }
+  }, [isEditing, property?.id])
+
+  const selectedWorkspace = workspaces.find((workspace) => workspace.id === formData.company_id)
+  const canManageRelationships = !formData.company_id || ["admin", "manager"].includes(selectedWorkspace?.role)
+  const ownerShareTotal = relationshipRows
+    .filter((row) => row.role === "owner")
+    .reduce((total, row) => total + (Number(row.ownership_percentage) || 0), 0)
+
+  const updateRelationship = (index: number, field: string, value: string) => {
+    setRelationshipRows((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value, ...(field === "role" && value !== "owner" ? { ownership_percentage: "" } : {}) } : row))
+  }
+
+  const addRelationship = (role: string) => {
+    setRelationshipRows((rows) => [...rows, {
+      role, name: "", email: "", phone: "",
+      ownership_percentage: role === "owner" ? "" : "",
+      management_scope: "", is_primary: false,
+    }])
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -48,6 +114,28 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
     setError(null)
 
     try {
+      if (!isEditing && formData.company_id && !canManageRelationships) throw new Error("Only company administrators and managers can add properties to this company workspace.")
+      const relationships = relationshipRows.filter((row) => row.name.trim()).map((row) => ({
+        ...(row.contact_id ? { contact_id: row.contact_id } : {}),
+        role: row.role,
+        name: row.name.trim(),
+        email: row.email.trim() || null,
+        phone: row.phone.trim() || null,
+        ownership_percentage: row.role === "owner" ? Number(row.ownership_percentage) : null,
+        management_scope: row.management_scope.trim() || null,
+        is_primary: Boolean(row.is_primary),
+      }))
+      const owners = relationships.filter((row) => row.role === "owner")
+      if (owners.length === 0) throw new Error("Add at least one legal owner before saving this property.")
+      if (owners.some((owner) => { const share = owner.ownership_percentage; return !owner.name || typeof share !== "number" || !Number.isFinite(share) || share <= 0 })) {
+        throw new Error("Each legal owner needs a name and a positive ownership percentage.")
+      }
+      const shareTotal = owners.reduce((sum, owner) => sum + Number(owner.ownership_percentage), 0)
+      if (Math.round(shareTotal * 100) !== 10000) throw new Error("Legal ownership percentages must total exactly 100%.")
+      if (relationshipRows.some((row) => row.name.trim() && row.role !== "owner" && row.ownership_percentage)) {
+        throw new Error("Only legal owners can have an ownership percentage.")
+      }
+
       const propertyData = {
         name: formData.name,
         address: formData.address,
@@ -63,10 +151,13 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
         amenities: formData.amenities
           ? formData.amenities.split(",").map((item: string) => item.trim()).filter(Boolean)
           : [],
-        primary_party_role: formData.primary_party_role,
-        primary_party_name: formData.primary_party_name,
-        primary_party_email: formData.primary_party_email,
-        primary_party_phone: formData.primary_party_phone,
+        ...(canManageRelationships ? {
+          ownership_relationships: relationships,
+          company_id: formData.company_id || null,
+          landlord_id: formData.landlord_id || null,
+          managing_agent_id: formData.managing_agent_id || null,
+          assigned_member_id: formData.assigned_member_id || null,
+        } : {}),
       }
 
       const url = isEditing && property
@@ -237,31 +328,94 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
             </Select>
           </div>
 
-          {!isEditing && (
-            <section className="space-y-4 rounded-xl border p-4">
-              <div>
-                <h3 className="font-semibold">Ownership and management contact</h3>
-                <p className="text-sm text-muted-foreground">Add the primary person or organisation connected to this property. This relationship will also appear in your Contacts and Landlords directories.</p>
+          <section className="space-y-5 rounded-xl border p-4">
+            <div>
+              <h3 className="font-semibold">Legal ownership</h3>
+              <p className="text-sm text-muted-foreground">Record every legal owner and their exact share. The combined ownership must equal 100%.</p>
+            </div>
+            {relationshipRows.map((row, index) => (
+              <div key={row.contact_id || index} className="space-y-3 rounded-lg border border-border/70 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <Label>Relationship {index + 1}</Label>
+                  {(row.role !== "owner" || relationshipRows.filter((item) => item.role === "owner").length > 1) && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setRelationshipRows((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}>Remove</Button>
+                  )}
+                </div>
+                <fieldset disabled={!canManageRelationships} className="grid gap-3 md:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`relationship-role-${index}`}>Relationship type</Label>
+                    <Select value={row.role} onValueChange={(value) => updateRelationship(index, "role", value)}>
+                      <SelectTrigger id={`relationship-role-${index}`}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="owner">Legal owner</SelectItem>
+                        <SelectItem value="manager">External property manager</SelectItem>
+                        <SelectItem value="agent">External agent</SelectItem>
+                        <SelectItem value="agency">External agency</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`owner-name-${index}`}>{row.role === "owner" ? "Full legal name *" : "Contact / organisation name *"}</Label>
+                    <Input id={`owner-name-${index}`} value={row.name} onChange={(event) => updateRelationship(index, "name", event.target.value)} required={row.role === "owner"} placeholder={row.role === "owner" ? "Legal owner name" : "Contact name"} />
+                  </div>
+                  {row.role === "owner" ? (
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`owner-share-${index}`}>Ownership share (%) *</Label>
+                      <Input id={`owner-share-${index}`} type="number" min="0.01" max="100" step="0.01" value={row.ownership_percentage} onChange={(event) => updateRelationship(index, "ownership_percentage", event.target.value)} required placeholder="e.g. 50" />
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`owner-scope-${index}`}>Management scope</Label>
+                      <Input id={`owner-scope-${index}`} value={row.management_scope} onChange={(event) => updateRelationship(index, "management_scope", event.target.value)} placeholder="e.g. Leasing, inspections" />
+                    </div>
+                  )}
+                  <div className="space-y-1.5"><Label htmlFor={`owner-email-${index}`}>Email</Label><Input id={`owner-email-${index}`} type="email" value={row.email} onChange={(event) => updateRelationship(index, "email", event.target.value)} placeholder="contact@example.com" /></div>
+                  <div className="space-y-1.5"><Label htmlFor={`owner-phone-${index}`}>Phone</Label><Input id={`owner-phone-${index}`} value={row.phone} onChange={(event) => updateRelationship(index, "phone", event.target.value)} placeholder="+254..." /></div>
+                </fieldset>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="primary_party_role">Relationship</Label>
-                <Select value={formData.primary_party_role} onValueChange={(value) => handleChange("primary_party_role", value)}>
-                  <SelectTrigger id="primary_party_role"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="owner">Landlord / Owner</SelectItem>
-                    <SelectItem value="manager">Property Manager</SelectItem>
-                    <SelectItem value="agent">Agent</SelectItem>
-                    <SelectItem value="agency">Agency / Management Company</SelectItem>
-                  </SelectContent>
-                </Select>
+            ))}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" disabled={!canManageRelationships} onClick={() => addRelationship("owner")}>Add legal owner</Button><Button type="button" variant="outline" size="sm" disabled={!canManageRelationships} onClick={() => addRelationship("manager")}>Add external manager</Button><Button type="button" variant="outline" size="sm" disabled={!canManageRelationships} onClick={() => addRelationship("agent")}>Add external agent</Button><Button type="button" variant="outline" size="sm" disabled={!canManageRelationships} onClick={() => addRelationship("agency")}>Add external agency</Button></div>
+              <p className={ownerShareTotal === 100 ? "text-sm font-medium text-emerald-600" : "text-sm text-muted-foreground"}>Legal ownership: {ownerShareTotal.toFixed(2)}% / 100%</p>
+            </div>
+            <div className="border-t pt-4">
+              <h4 className="font-semibold">Management company and team assignment</h4>
+              <p className="mb-3 text-sm text-muted-foreground">Connect this property to an agency workspace and accountable team members. Each legal owner will receive a managed-landlord portfolio record in that agency automatically.</p>
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>Management company / agency</Label>
+                  <Select value={formData.company_id || "none"} onValueChange={(value) => setFormData((previous) => ({ ...previous, company_id: value === "none" ? "" : value, landlord_id: "", managing_agent_id: "", assigned_member_id: "" }))}>
+                    <SelectTrigger><SelectValue placeholder={workspaceLoading ? "Loading workspaces…" : "Select agency workspace"} /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No company workspace</SelectItem>
+                      {workspaces.map((workspace) => <SelectItem key={workspace.id} value={workspace.id}>{workspace.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Managing agent</Label>
+                  <Select value={formData.managing_agent_id || "none"} onValueChange={(value) => handleChange("managing_agent_id", value === "none" ? "" : value)} disabled={!selectedWorkspace}>
+                    <SelectTrigger><SelectValue placeholder="Select responsible agent" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No managing agent assigned</SelectItem>
+                      {(selectedWorkspace?.members ?? []).map((member: any) => <SelectItem key={member.id} value={member.id}>{member.name} · {member.role}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Operational owner</Label>
+                  <Select value={formData.assigned_member_id || "none"} onValueChange={(value) => handleChange("assigned_member_id", value === "none" ? "" : value)} disabled={!selectedWorkspace}>
+                    <SelectTrigger><SelectValue placeholder="Assign a team member" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Unassigned</SelectItem>
+                      {(selectedWorkspace?.members ?? []).map((member: any) => <SelectItem key={member.id} value={member.id}>{member.name} · {member.role}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2"><Label htmlFor="primary_party_name">Person or organisation name</Label><Input id="primary_party_name" value={formData.primary_party_name} onChange={(e) => handleChange("primary_party_name", e.target.value)} placeholder="Name" /></div>
-                <div className="space-y-2"><Label htmlFor="primary_party_email">Email</Label><Input id="primary_party_email" type="email" value={formData.primary_party_email} onChange={(e) => handleChange("primary_party_email", e.target.value)} placeholder="contact@example.com" /></div>
-                <div className="space-y-2"><Label htmlFor="primary_party_phone">Phone</Label><Input id="primary_party_phone" value={formData.primary_party_phone} onChange={(e) => handleChange("primary_party_phone", e.target.value)} placeholder="+254..." /></div>
-              </div>
-            </section>
-          )}
+              {!workspaceLoading && workspaces.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">No company workspace is available to this account. Personal property ownership can still be recorded here.</p> : null}
+            </div>
+          </section>
 
           <div className="space-y-2">
             <Label htmlFor="amenities">Amenities</Label>
@@ -285,7 +439,7 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
           </div>
 
           <div className="flex gap-4">
-            <Button type="submit" disabled={loading} className="bg-primary hover:bg-primary/90">
+            <Button type="submit" disabled={loading || (workspaceLoading && Boolean(formData.company_id))} className="bg-primary hover:bg-primary/90">
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

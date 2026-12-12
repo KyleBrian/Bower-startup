@@ -1,5 +1,6 @@
-import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, isMissingTableError, dbError } from "@/lib/api"
+import { withAuth, successResponse, pickFields, blankToNull, toNumberOrNull, HttpError, isMissingTableError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
+import { listCompanyContexts } from "@/lib/company/auth"
 
 const PROPERTY_FIELDS = [
   "name",
@@ -22,18 +23,26 @@ const PROPERTY_FIELDS = [
   "primary_party_name",
   "primary_party_email",
   "primary_party_phone",
+  "ownership_relationships",
+  "company_id",
+  "landlord_id",
+  "managing_agent_id",
+  "assigned_member_id",
 ] as const
 
 export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const { searchParams } = new URL(req.url)
+  const contexts = await listCompanyContexts(supabase, userId)
+  const companyIds = contexts.map(({ company }) => company.id)
   const status = searchParams.get("status")
   const type = searchParams.get("type")
 
   let query = supabase
     .from("properties")
     .select("*")
-    .eq("user_id", userId)
     .order("created_at", { ascending: false })
+  if (companyIds.length) query = query.or(`user_id.eq.${userId},company_id.in.(${companyIds.join(",")})`)
+  else query = query.eq("user_id", userId)
 
   if (status) query = query.eq("status", status)
   if (type) query = query.eq("type", type)
@@ -86,31 +95,36 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   if (error) return dbError("app/api/properties/route.ts", error, 500)
 
-  const partyName = blankToNull(fields.primary_party_name) as string | null
-  if (partyName) {
-    const role = ["owner", "manager", "agent", "agency"].includes(fields.primary_party_role) ? fields.primary_party_role : "owner"
-    const { data: contact, error: contactError } = await supabase.from("contacts").insert([{
-      user_id: userId,
-      name: partyName,
-      role,
-      email: blankToNull(fields.primary_party_email),
-      phone: blankToNull(fields.primary_party_phone),
-      company: null,
-      party_type: role === "agency" ? "organisation" : "person",
-    }]).select("id").single()
-    if (contactError) {
-      await supabase.from("properties").delete().eq("id", data.id).eq("user_id", userId)
-      return dbError("app/api/properties/route.ts:contact", contactError, 500)
-    }
-    const { error: relationError } = await supabase.from("property_party_roles").insert([{
-      user_id: userId, property_id: data.id, contact_id: contact.id, role,
-      ownership_percentage: role === "owner" ? 100 : null, is_primary: true,
-    }])
-    if (relationError) {
-      await supabase.from("contacts").delete().eq("id", contact.id).eq("user_id", userId)
-      await supabase.from("properties").delete().eq("id", data.id).eq("user_id", userId)
-      return dbError("app/api/properties/route.ts:relationship", relationError, 500)
-    }
+  const legacyName = blankToNull(fields.primary_party_name) as string | null
+  const legacyRole = ["owner", "manager", "agent", "agency"].includes(fields.primary_party_role)
+    ? fields.primary_party_role
+    : "owner"
+  const relationships = Array.isArray(fields.ownership_relationships)
+    ? fields.ownership_relationships
+    : legacyName
+      ? [{
+          name: legacyName,
+          role: legacyRole,
+          email: fields.primary_party_email,
+          phone: fields.primary_party_phone,
+          ownership_percentage: legacyRole === "owner" ? 100 : null,
+          is_primary: true,
+        }]
+      : []
+
+  const { data: managementResult, error: managementError } = await supabase.rpc("save_property_management", {
+    p_property_id: data.id,
+    p_company_id: blankToNull(fields.company_id),
+    p_landlord_id: blankToNull(fields.landlord_id),
+    p_managing_agent_id: blankToNull(fields.managing_agent_id),
+    p_assigned_member_id: blankToNull(fields.assigned_member_id),
+    p_relationships: relationships,
+  })
+
+  if (managementError) {
+    await supabase.from("properties").delete().eq("id", data.id).eq("user_id", userId)
+    return dbError("app/api/properties/route.ts:save_property_management", managementError, 400)
   }
-  return successResponse(data, 201)
+
+  return successResponse({ ...data, management: managementResult }, 201)
 })

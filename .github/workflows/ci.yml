@@ -32,6 +32,7 @@ jobs:
       - run: pnpm test:firebase-session
       - run: pnpm test:firebase-ui
       - run: pnpm test:canonical-url
+      - run: pnpm test:property-ownership
       - name: Assert Supabase Auth credential and migration paths are absent
         run: |
           ! grep -RInE 'signInWithPassword|signInWithEmailAndPassword|createUserWithEmailAndPassword|legacyAccessToken|legacy-link-required|LEGACY_ACCOUNT_LINK_REQUIRED|createLegacyClient|exchangeCodeForSession|resetPasswordForEmail|@supabase/auth-helpers-nextjs|@supabase/ssr' app components lib

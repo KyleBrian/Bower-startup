@@ -66,7 +66,7 @@ export default function ContactsPage() {
           company: null,
           source: "tenant",
         })
-        if (tenant.emergency_contact_name || tenant.emergency_contact_phone) {
+        if (tenant.emergency_contact_name || tenant.emergency_contact_phone || tenant.emergency_contact_email) {
           tenantContacts.push({
             id: `emergency-${tenant.id}`,
             name: tenant.emergency_contact_name || "Emergency contact",
