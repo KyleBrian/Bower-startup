@@ -42,7 +42,7 @@ this reason and blocks everything else.
 
 1. Sensitive PII is unreadable in the database, in the backups, in the CSV/JSON exports and in any
    dump, without the application key.
-2. A stolen database credential, a leaked `legacy database URL variable`, an over-broad SQL grant or a careless
+2. A stolen database credential, a leaked `retired connection setting`, an over-broad SQL grant or a careless
    `select *` does not yield national ID numbers, phone numbers, M-Pesa MSISDNs or payer names.
 3. The key can be rotated without downtime and without a schema change, and a row written under an
    old key is transparently re-encrypted.
@@ -76,7 +76,7 @@ this reason and blocks everything else.
 
 | Threat | Control in this design |
 |---|---|
-| Leaked `legacy database URL variable` / retired SQL provider credential → `select *` | Field encryption (AES-256-GCM) + blind index for the few searchable fields |
+| Leaked `retired connection setting` / retired SQL provider credential → `select *` | Field encryption (AES-256-GCM) + blind index for the few searchable fields |
 | Read-only DB role with broad SELECT | Same — ciphertext only |
 | `backups.payload` jsonb / the `backups` bucket | §12.4 — the payload is encrypted before it is persisted |
 | SQL injection reading another tenant's row | Ciphertext is useless without the key; row-level scoping is fixed in CRYPTO-016/023/025 |
@@ -128,7 +128,7 @@ const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 })
 retired SQL provider encrypts volumes at rest; Supabase encrypts Storage at rest. Those controls protect against
 someone stealing the physical disk or a backup tape. They do **not** protect against:
 
-* a leaked `legacy database URL variable` (a live read credential);
+* a leaked `retired connection setting` (a live read credential);
 * a read-only Postgres role created for a report or a support engineer;
 * `select *` in a support session, a log pipeline, or an error report;
 * an accidental `pg_dump` that lands in a shared bucket;
