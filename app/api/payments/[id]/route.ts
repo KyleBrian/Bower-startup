@@ -55,7 +55,7 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
   return successResponse(data)
 })
 
-export const DELETE = withAuth(async (_req, { supabase, userId }, params) => {
+export const DELETE = withAuth(async (_req, { supabase }, params) => {
   const { error, count } = await supabase
     .from("rent_payments")
     .delete({ count: "exact" })
