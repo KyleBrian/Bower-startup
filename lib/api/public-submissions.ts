@@ -169,7 +169,6 @@ export async function listSubmissions(
   table: PublicSubmissionTable,
   options: { limit?: number } = {},
 ): Promise<Array<Record<string, unknown>>> {
-  const allowed = PUBLIC_SUBMISSION_TABLES[table] as readonly string[]
   assertSafeIdentifier(table, "table name")
   const limit = Math.min(Math.max(options.limit ?? 100, 1), 500)
 
