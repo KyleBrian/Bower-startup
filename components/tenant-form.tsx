@@ -24,13 +24,16 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [properties, setProperties] = useState<any[]>([])\n  const [availableUnits, setAvailableUnits] = useState<any[]>([])\n  const [loadingUnits, setLoadingUnits] = useState(false)
+  const [properties, setProperties] = useState<any[]>([])
+  const [availableUnits, setAvailableUnits] = useState<any[]>([])
+  const [loadingUnits, setLoadingUnits] = useState(false)
   const [formData, setFormData] = useState({
     first_name: tenant?.first_name || "",
     last_name: tenant?.last_name || "",
     email: tenant?.email || "",
     phone: tenant?.phone || "",
-    property_id: tenant?.property_id || "",\n    unit_id: tenant?.unit_id || "",
+    property_id: tenant?.property_id || "",
+    unit_id: tenant?.unit_id || "",
     emergency_contact_name: tenant?.emergency_contact_name || "",
     emergency_contact_phone: tenant?.emergency_contact_phone || "",
     emergency_contact_email: tenant?.emergency_contact_email || "",
@@ -98,7 +101,8 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
         last_name: formData.last_name || null,
         email: formData.email || null,
         phone: formData.phone,
-        property_id: formData.property_id || null,\n        unit_id: formData.unit_id || null,
+        property_id: formData.property_id || null,
+        unit_id: formData.unit_id || null,
         emergency_contact_name: formData.emergency_contact_name || null,
         emergency_contact_phone: formData.emergency_contact_phone || null,
         emergency_contact_email: formData.emergency_contact_email || null,
