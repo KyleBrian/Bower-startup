@@ -82,7 +82,7 @@ Both accept `Authorization: Bearer $CRON_SECRET` (billing also accepts
 
 ## Before going live
 
-1. Apply `supabase-setup/21-billing-lifecycle.sql` (or the Neon equivalent).
+1. Apply the Supabase migration `supabase-setup/21-billing-lifecycle.sql` and verify the live billing functions and policies.
 2. Set `MPESA_ENV=production` and follow `docs/mpesa-production.md`.
 3. Configure the Stripe webhook to `/api/stripe/webhook` and set
    `STRIPE_WEBHOOK_SECRET`.
