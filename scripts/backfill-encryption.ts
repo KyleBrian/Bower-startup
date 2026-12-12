@@ -89,7 +89,8 @@ Options:
 Environment:
   BOWER_ENCRYPTION_KEYS   required to write (JSON registry of base64 32-byte keys)
   BOWER_BLIND_INDEX_KEYS  required to write blind indexes
-  SUPABASE_SERVICE_ROLE_KEY               Supabase connection string (SUPABASE_SERVICE_ROLE_KEY also accepted)`)
+  NEXT_PUBLIC_SUPABASE_URL               Supabase project URL
+  SUPABASE_SERVICE_ROLE_KEY              Server-only Supabase service key`)
 }
 
 /* -------------------------------------------------------------------------- */
@@ -105,12 +106,6 @@ function assertSafeTable(table: string): string {
   return table
 }
 
-function assertSafeColumn(column: string): string {
-  if (!SAFE_IDENTIFIER.test(column)) {
-    throw new Error(`Refusing to touch the column "${column}": not a plain identifier.`)
-  }
-  return column
-}
 
 /* -------------------------------------------------------------------------- */
 /* The backfill                                                                */
@@ -202,12 +197,18 @@ async function backfillTable(supabase: any, table: string, specs: PiiColumnSpec[
           stats.valuesSkipped += 1
           continue
         }
+        if (current === "" || isEncryptedField(current)) {
+          stats.valuesSkipped += 1
+          continue
+        }
+        stats.valuesEncrypted += 1
+        if (!options.apply) continue
+
         const encrypted = encryptValue(spec, current)
         if (!encrypted) {
           stats.valuesSkipped += 1
           continue
         }
-        stats.valuesEncrypted += 1
         updates[spec.column] = encrypted
         const blindColumn = blindIndexColumnFor(table, spec.column)
         if (blindColumn && present.has(blindColumn)) {
@@ -215,7 +216,8 @@ async function backfillTable(supabase: any, table: string, specs: PiiColumnSpec[
           if (index) updates[blindColumn] = index
         }
       }
-      if (Object.keys(updates).length === 0) continue
+      if (!stats.valuesEncrypted && Object.keys(updates).length === 0) continue
+      if (options.apply && Object.keys(updates).length === 0) continue
       stats.rowsUpdated += 1
       if (!options.apply) continue
       if (present.has("updated_at")) updates.updated_at = new Date().toISOString()
@@ -257,7 +259,8 @@ async function main(): Promise<number> {
     auth: { persistSession: false, autoRefreshToken: false },
   })
 
-  // Fail closed: without a usable key the backfill must not run.
+  // A dry run counts plaintext values without requiring encryption keys.
+  // A write run fails closed unless both encryption and blind-index keys exist.
   let keyError: string | null = null
   try {
     const registry = getKeyRegistry()
@@ -270,15 +273,12 @@ async function main(): Promise<number> {
     keyError = (error as Error).message
   }
 
-  if (keyError) {
-    if (!options.apply) {
-      console.log("")
-      console.log(`! Key configuration problem: ${keyError}`)
-      console.log("  A dry run does not need the key; a real run does. Fix the environment and re-run with --apply.")
-    } else {
-      console.error(`✗ ${keyError}`)
-      return 1
-    }
+  if (keyError && options.apply) {
+    console.error(`✗ ${keyError}`)
+    return 1
+  }
+  if (keyError && !options.apply) {
+    console.log(`! Encryption keys are not configured; dry-run counts plaintext values only: ${keyError}`)
   }
 
   const tables = options.table
@@ -307,8 +307,7 @@ async function main(): Promise<number> {
       )
     } catch (error) {
       const message = (error as Error)?.message || String(error)
-      // A table that does not exist in this deployment is not a failure — the
-      // plan covers both the Supabase schema and the Supabase-only tables.
+      // Optional tables in the PII plan may not exist in every deployment.
       if (/does not exist|undefined_table|42P01/i.test(message)) {
         console.log(`- ${table}: table not present in this database — skipped`)
         allStats.push({
