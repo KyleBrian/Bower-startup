@@ -25,9 +25,12 @@ export function ExpenseForm({ expense, isEditing = false }: ExpenseFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [properties, setProperties] = useState<any[]>([])\n  const [availableUnits, setAvailableUnits] = useState<any[]>([])\n  const [loadingUnits, setLoadingUnits] = useState(false)
+  const [properties, setProperties] = useState<any[]>([])
+  const [availableUnits, setAvailableUnits] = useState<any[]>([])
+  const [loadingUnits, setLoadingUnits] = useState(false)
   const [formData, setFormData] = useState({
-    property_id: expense?.property_id || "general",\n    unit_id: expense?.unit_id || "",
+    property_id: expense?.property_id || "general",
+    unit_id: expense?.unit_id || "",
     category: expense?.category || "maintenance",
     description: expense?.description || "",
     amount: expense?.amount || "",
@@ -82,7 +85,8 @@ export function ExpenseForm({ expense, isEditing = false }: ExpenseFormProps) {
         recurring_frequency: formData.is_recurring ? formData.recurring_frequency || null : null,
         next_occurrence: formData.is_recurring ? formData.next_occurrence || formData.expense_date : null,
         notes: formData.notes || null,
-        property_id: formData.property_id === "general" ? null : formData.property_id || null,\n        unit_id: formData.unit_id || null,
+        property_id: formData.property_id === "general" ? null : formData.property_id || null,
+        unit_id: formData.unit_id || null,
       }
 
       const url = isEditing && expense ? `/api/expenses/${expense.id}` : "/api/expenses"
