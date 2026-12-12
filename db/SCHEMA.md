@@ -77,6 +77,8 @@ Total public tables: **53**.
 - Migrations 34–49 added transactional ownership, company landlord portfolio links, relationship RLS hardening and generated-rent update handling.
 - Migration 50 added units, management agreements, unit/arrangement foreign keys and service-scoped operational access.
 - Migration 51 corrected the cross-table arrangement assignment trigger so it handles table-specific fields safely.
+- Migration 52 keeps the property/company assignment in sync when tenant and maintenance records are linked to an active agreement.
+- Migration 53 derives unit occupancy from active tenants, prevents retiring occupied units and rejects new assignments to retired units.
 
 ## Important limitation
 
