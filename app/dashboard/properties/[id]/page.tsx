@@ -49,7 +49,7 @@ export default function PropertyPage() {
         const supabase = createClient()
         const [propRes, tenantsRes] = await Promise.all([
           supabase.from("properties").select("*").eq("id", params.id).maybeSingle(),
-          supabase.from("tenants").select("*").eq("property_id", params.id).eq("status", "active"),
+          supabase.from("tenants").select("*, property_units(unit_code, name)").eq("property_id", params.id).eq("status", "active"),
         ])
         if (!propRes.data) {
           setNotFound(true)
@@ -182,7 +182,7 @@ export default function PropertyPage() {
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-[13.5px] font-medium text-foreground">{tenantName(tenant)}</p>
-                      <p className="truncate text-xs text-muted-foreground">{tenant.email}</p>
+                      <p className="truncate text-xs text-muted-foreground">{tenant.email}{tenant.property_units?.unit_code ? ` · Unit ${tenant.property_units.unit_code}` : ""}</p>
                     </div>
                   </div>
                   <Button asChild variant="outline" size="sm" className="shrink-0 rounded-lg bg-card">
