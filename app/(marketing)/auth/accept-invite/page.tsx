@@ -6,7 +6,7 @@ import { AcceptInviteForm } from "@/components/company/accept-invite-form"
 import { BrandWordmark } from "@/components/brand-mark"
 
 export const metadata: Metadata = {
-  title: "Accept your invitation — Bower",
+  title: { absolute: "Accept invitation | Bower" },
   description: "Join your company workspace on Bower.",
   robots: { index: false, follow: false },
 }
