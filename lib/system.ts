@@ -28,8 +28,6 @@ export const BACKUP_TABLES = [
   "notes",
   "documents",
   "notifications",
-  "recurring_expenses",
-  "document_expiry_reminders",
   "paybills",
   "c2b_transactions",
   "quotations",
