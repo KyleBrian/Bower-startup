@@ -100,7 +100,7 @@ export default async function DamagesPage() {
       <PageHeader
         eyebrow="Inspections"
         title="Damages & inspections"
-        description="Photo-document move-in condition, log damages, attach repairs — evidence for a fair deposit settlement at exit."
+        description="Inspections and damage records."
         actions={
           <>
             <Button variant="outline" size="sm" className="rounded-lg bg-card">
