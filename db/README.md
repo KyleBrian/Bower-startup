@@ -5,9 +5,9 @@ the identity provider; Supabase validates Firebase-issued tokens through its
 third-party auth integration. Supabase Postgres owns application records and
 row-level security. Supabase Storage owns private user and property files.
 
-There is no second database provider, fallback connection string, or parallel
-application schema. Do not add `DATABASE_URL`, `POSTGRES_URL`, a standalone
-Postgres client, or a second migration runner.
+There is one database provider and one source of truth. Do not add a second
+data store, standalone SQL client, fallback connection string, or parallel
+migration runner.
 
 ## Production database
 
