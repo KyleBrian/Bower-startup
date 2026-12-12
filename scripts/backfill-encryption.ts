@@ -127,13 +127,6 @@ interface TableStats {
 }
 
 /**
- * Run a statement with bound parameters.
- *
- * `sql.query(text, params)` is the Supabase HTTP driver's bound-parameter call:
- * `$1`, `$2`, … in the text are replaced by the values in `params` — values
- * are never interpolated into the SQL string.
- */
-/**
  * Encrypt one plaintext value for a column spec. Returns the new value, or
  * `null` when the value does not need encrypting.
  */
