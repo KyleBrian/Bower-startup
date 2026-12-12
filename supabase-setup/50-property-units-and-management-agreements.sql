@@ -634,6 +634,13 @@ create trigger property_management_arrangement_guard
 before insert or update on public.property_management_arrangements
 for each row execute function public.guard_property_management_arrangement();
 
+-- Every company with an active management agreement can read the base
+-- property record; service and unit data remain restricted by narrower helpers.
+drop policy if exists properties_select_relationship_access on public.properties;
+create policy properties_select_relationship_access
+on public.properties for select to authenticated
+using (public.can_access_property(id));
+
 alter table public.property_units enable row level security;
 alter table public.property_management_arrangements enable row level security;
 
