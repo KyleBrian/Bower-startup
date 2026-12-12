@@ -56,19 +56,19 @@ test("Supabase is the only runtime database provider", () => {
   assert.match(matchRoute, /reconciliation_save_match/)
   assert.match(databaseGuardMigration, /p_decision IS NULL OR p_decision NOT IN/)
   assert.match(databaseGuardMigration, /p_match_method IS NULL OR p_match_method NOT IN/)
-  assert.match(databaseGuardMigration, /DROP INDEX IF EXISTS public\\.backups_user_idx/)
-  assert.match(databaseGuardMigration, /DROP INDEX IF EXISTS public\\.managed_landlords_id_uidx/)
-  assert.match(databaseGuardMigration, /DROP INDEX IF EXISTS public\\.property_photos_property_idx/)
+  assert.match(databaseGuardMigration, /DROP INDEX IF EXISTS public\.backups_user_idx/)
+  assert.match(databaseGuardMigration, /DROP INDEX IF EXISTS public\.managed_landlords_id_uidx/)
+  assert.match(databaseGuardMigration, /DROP INDEX IF EXISTS public\.property_photos_property_idx/)
   assert.match(matchMethodMigration, /\x27closest_amount\x27::text/)
 
   for (const table of ["newsletter_subscribers", "contact_submissions", "support_tickets", "customer_requests", "customer_request_votes"]) {
-    assert.match(intakeMigration, new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table}`, "i"))
-    assert.match(intakeMigration, new RegExp(`ALTER TABLE public\\.${table} ENABLE ROW LEVEL SECURITY`, "i"))
+    assert.match(intakeMigration, new RegExp(`CREATE TABLE IF NOT EXISTS public\.${table}`, "i"))
+    assert.match(intakeMigration, new RegExp(`ALTER TABLE public\.${table} ENABLE ROW LEVEL SECURITY`, "i"))
   }
   assert.match(intakeMigration, /REVOKE ALL ON TABLE[\\s\\S]*FROM anon, authenticated/)
   assert.match(intakeMigration, /TO service_role/)
   assert.match(publicSubmissions, /createServiceClient\\(\\)/)
-  assert.match(quotationMigration, /ALTER TABLE public\\.quotations[\\s\\S]*ADD COLUMN IF NOT EXISTS contractor_ids uuid\\[\\]/i)
+  assert.match(quotationMigration, /ALTER TABLE public\.quotations[\\s\\S]*ADD COLUMN IF NOT EXISTS contractor_ids uuid\\[\\]/i)
   for (const column of ["email_blind_index", "phone_blind_index", "msisdn_blind_index"]) {
     assert.ok(blindIndexMigration.includes(column), column)
   }
