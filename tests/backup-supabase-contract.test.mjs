@@ -18,7 +18,7 @@ test("backup exports and restores fail visibly instead of returning empty succes
 
 test("user profile backups are scoped by auth user_id, not the profile row id", () => {
   const backup = read("lib/backup.ts")
-  assert.match(backup, /export function ownerColumnFor\(table: string\): string \{\s*return "user_id"/)
+  assert.match(backup, /export function ownerColumnFor\(_table: string\): string \{\s*return "user_id"/)
   assert.match(backup, /const keyColumn = "user_id"/)
   assert.match(backup, /table === "user_profiles" \? "user_id" : "id"/)
   assert.match(backup, /candidateColumns\.push\(ownerColumnFor\(table\)\)/)
