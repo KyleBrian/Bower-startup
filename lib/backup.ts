@@ -5,6 +5,7 @@
  */
 
 import { createClient } from "@/lib/supabase/server"
+import { createServiceClient } from "@/lib/supabase/service"
 import { APP_VERSION, BACKUP_TABLES, CURRENT_SCHEMA_VERSION, type BackupPayload, type RestoreOptions, type RestoreResult, type SanitisedRow, sanitiseRow, BackupPayloadSchema, RestoreOptionsSchema } from "@/lib/system"
 import { uploadBackup, getBackupSignedUrl, BACKUP_SIZE_LIMIT } from "@/lib/storage"
 
@@ -174,6 +175,8 @@ export function buildRestoreInsert(
   return { sql, values, columns }
 }
 
+type SupabaseClientInstance = NonNullable<ReturnType<typeof createServiceClient>>
+
 type Db = {
   // Returns a flat array of objects for a table
   select: (table: string, userId: string) => Promise<SanitisedRow[]>
@@ -185,14 +188,13 @@ type Db = {
   deleteForUser: (table: string, userId: string) => Promise<void>
 }
 
-const supabaseDb: Db = {
+const supabaseDb = (supabaseOverride?: SupabaseClientInstance): Db => ({
   async select(table, userId) {
-    const supa = await createClient()
+    const supa = supabaseOverride ?? await createClient()
     const keyColumn = table === "user_profiles" ? "id" : "user_id"
     const { data, error } = await supa.from(table).select("*").eq(keyColumn, userId)
     if (error) {
-      console.warn(`[backup] supabase select failed for ${table}`, error.message)
-      return []
+      throw new Error(`[backup] Supabase export failed for ${table}: ${error.message}`)
     }
     return (data ?? []).map(sanitiseRow)
   },
@@ -201,8 +203,7 @@ const supabaseDb: Db = {
     const keyColumn = table === "user_profiles" ? "id" : "user_id"
     const { count, error } = await supa.from(table).select("*", { count: "exact", head: true }).eq(keyColumn, userId)
     if (error) {
-      console.warn(`[backup] supabase count failed for ${table}`, error.message)
-      return 0
+      throw new Error(`[backup] Supabase count failed for ${table}: ${error.message}`)
     }
     return count ?? 0
   },
@@ -210,44 +211,48 @@ const supabaseDb: Db = {
     if (rows.length === 0) return { inserted: 0, updated: 0, skipped: 0 }
     const supa = await createClient()
     let inserted = 0, updated = 0, skipped = 0
-    for (const row of rows) {
+    const failures: string[] = []
+    for (const [index, row] of rows.entries()) {
       const keyColumn = table === "user_profiles" ? "id" : "user_id"
       const safe = { ...row, [keyColumn]: userId }
       try {
-        if (onConflict === "skip") {
-          const { error } = await supa.from(table).insert(safe)
-          if (error && error.code === "23505") skipped++
-          else if (error) skipped++
-          else inserted++
-        } else if (onConflict === "replace") {
-          const { error } = await supa.from(table).upsert(safe, { onConflict: "id" })
-          if (error) skipped++
-          else updated++
+        const result = onConflict === "skip"
+          ? await supa.from(table).insert(safe)
+          : await supa.from(table).upsert(safe, { onConflict: "id", ignoreDuplicates: false })
+        if (result.error?.code === "23505" && onConflict === "skip") {
+          skipped++
+        } else if (result.error) {
+          failures.push(`row ${index + 1}: ${result.error.message}`)
+        } else if (onConflict === "skip") {
+          inserted++
         } else {
-          const { error } = await supa.from(table).upsert(safe, { onConflict: "id", ignoreDuplicates: false })
-          if (error) skipped++
-          else updated++
+          updated++
         }
-      } catch {
-        skipped++
+      } catch (error) {
+        failures.push(`row ${index + 1}: ${error instanceof Error ? error.message : "unknown database error"}`)
       }
     }
-    return { inserted, updated, skipped }
+    return {
+      inserted,
+      updated,
+      skipped,
+      ...(failures.length ? { error: failures.slice(0, 5).join("; ") } : {}),
+    }
   },
   async deleteForUser(table, userId) {
     const supa = await createClient()
     const keyColumn = table === "user_profiles" ? "id" : "user_id"
     try {
       const { error } = await supa.from(table).delete().eq(keyColumn, userId)
-      if (error) console.warn(`[backup] supabase delete failed for ${table}`, error.message)
+      if (error) throw new Error(`[backup] Supabase delete failed for ${table}: ${error.message}`)
     } catch (err) {
-      console.warn(`[backup] supabase delete failed for ${table}`, err)
+      throw new Error(`[backup] Supabase delete failed for ${table}: ${err instanceof Error ? err.message : "unknown error"}`)
     }
   },
-}
+})
 
-function getDbLayer(): Db {
-  return supabaseDb
+function getDbLayer(supabaseOverride?: SupabaseClientInstance): Db {
+  return supabaseDb(supabaseOverride)
 }
 
 // ====================================================================
@@ -263,8 +268,9 @@ export async function exportBackup(
   userId: string,
   userEmail: string | undefined,
   opts: ExportOptions = {},
+  supabaseOverride?: SupabaseClientInstance,
 ): Promise<BackupPayload> {
-  const db = getDbLayer()
+  const db = getDbLayer(supabaseOverride)
   const requested = opts.tables && opts.tables.length > 0 ? opts.tables : [...BACKUP_TABLES]
   // Defence in depth: even if a caller forgets to validate, the library
   // refuses any table that is not allowlisted.
@@ -442,8 +448,9 @@ export interface BackupRecord {
 export async function recordBackup(
   userId: string,
   record: Omit<BackupRecord, "id" | "created_at">,
+  supabaseOverride?: SupabaseClientInstance,
 ): Promise<string> {
-  const supa = await createClient()
+  const supa = supabaseOverride ?? await createClient()
   const { data, error } = await supa
     .from("backups")
     .insert({
@@ -462,20 +469,21 @@ export async function recordBackup(
     .select("id")
     .single()
   if (error) {
-    console.warn("[backup] record insert failed", error.message)
-    return crypto.randomUUID()
+    throw new Error(`[backup] Could not record backup metadata: ${error.message}`)
   }
-  return data?.id ?? crypto.randomUUID()
+  if (!data?.id) throw new Error("[backup] Backup metadata insert returned no id")
+  return data.id
 }
 
 export async function listBackups(userId: string): Promise<BackupRecord[]> {
   const supa = await createClient()
-  const { data } = await supa
+  const { data, error } = await supa
     .from("backups")
     .select("id, label, kind, format, size_bytes, row_count, storage_kind, storage_path, metadata, source, created_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(50)
+  if (error) throw new Error(`[backup] Could not list backups: ${error.message}`)
   return (data ?? []).map((r: any) => ({
     id: r.id,
     label: r.label,
@@ -494,12 +502,13 @@ export async function listBackups(userId: string): Promise<BackupRecord[]> {
 
 export async function getBackup(userId: string, id: string): Promise<BackupRecord | null> {
   const supa = await createClient()
-  const { data } = await supa
+  const { data, error } = await supa
     .from("backups")
     .select("*")
     .eq("user_id", userId)
     .eq("id", id)
     .maybeSingle()
+  if (error) throw new Error(`[backup] Could not load backup: ${error.message}`)
   if (!data) return null
   return {
     id: data.id,
@@ -520,5 +529,6 @@ export async function getBackup(userId: string, id: string): Promise<BackupRecor
 export async function deleteBackup(userId: string, id: string): Promise<boolean> {
   const supa = await createClient()
   const { error } = await supa.from("backups").delete().eq("user_id", userId).eq("id", id)
-  return !error
+  if (error) throw new Error(`[backup] Could not delete backup: ${error.message}`)
+  return true
 }
