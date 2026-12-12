@@ -70,6 +70,8 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
   const [loading, setLoading] = useState(true)
   const [savingUnit, setSavingUnit] = useState(false)
   const [savingAgreement, setSavingAgreement] = useState(false)
+  const [editingUnitId, setEditingUnitId] = useState<string | null>(null)
+  const [editingAgreementId, setEditingAgreementId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -122,14 +124,16 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
     setError(null)
     setNotice(null)
     try {
-      const response = await fetch(`/api/properties/${propertyId}/units`, {
-        method: "POST",
+      const unitUrl = editingUnitId ? `/api/properties/${propertyId}/units/${editingUnitId}` : `/api/properties/${propertyId}/units`
+      const response = await fetch(unitUrl, {
+        method: editingUnitId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(unitForm),
       })
       await readJson(response)
       setUnitForm({ unit_code: "", name: "", unit_type: "residential", floor_label: "", bedrooms: "", bathrooms: "", area_sqft: "", rent_amount: "", deposit_amount: "", status: "vacant", notes: "" })
-      setNotice("Unit created.")
+      setNotice(editingUnitId ? "Unit updated." : "Unit created.")
+      setEditingUnitId(null)
       await load()
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Could not create unit")
@@ -161,8 +165,9 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
     setError(null)
     setNotice(null)
     try {
-      const response = await fetch(`/api/properties/${propertyId}/management-arrangements`, {
-        method: "POST",
+      const agreementUrl = editingAgreementId ? `/api/properties/${propertyId}/management-arrangements/${editingAgreementId}` : `/api/properties/${propertyId}/management-arrangements`
+      const response = await fetch(agreementUrl, {
+        method: editingAgreementId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...agreementForm,
@@ -190,7 +195,8 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
         assigned_member_id: "",
         notes: "",
       }))
-      setNotice("Management agreement recorded.")
+      setNotice(editingAgreementId ? "Management agreement updated." : "Management agreement recorded.")
+      setEditingAgreementId(null)
       await load()
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Could not create management agreement")
@@ -211,6 +217,49 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Could not terminate agreement")
     }
+  }
+
+  const editUnit = (unit: Unit) => {
+    setEditingUnitId(unit.id)
+    setUnitForm({
+      unit_code: unit.unit_code,
+      name: unit.name || "",
+      unit_type: unit.unit_type,
+      floor_label: unit.floor_label || "",
+      bedrooms: (unit as any).bedrooms?.toString() || "",
+      bathrooms: (unit as any).bathrooms?.toString() || "",
+      area_sqft: (unit as any).area_sqft?.toString() || "",
+      rent_amount: unit.rent_amount?.toString() || "",
+      deposit_amount: (unit as any).deposit_amount?.toString() || "",
+      status: unit.status,
+      notes: (unit as any).notes || "",
+    })
+    setNotice(null)
+    setError(null)
+  }
+
+  const editAgreement = (agreement: Arrangement) => {
+    setEditingAgreementId(agreement.id)
+    setAgreementForm({
+      company_id: agreement.company_id,
+      unit_id: agreement.unit_id || "",
+      agreement_reference: agreement.agreement_reference || "",
+      service_scope: agreement.service_scope || [],
+      fee_model: agreement.fee_model,
+      fee_percentage: agreement.fee_percentage?.toString() || "",
+      fixed_fee_amount: agreement.fixed_fee_amount?.toString() || "",
+      per_unit_fee_amount: agreement.per_unit_fee_amount?.toString() || "",
+      currency: agreement.currency || "KES",
+      billing_frequency: agreement.billing_frequency,
+      effective_from: agreement.effective_from,
+      effective_to: agreement.effective_to || "",
+      status: agreement.status,
+      lead_member_id: agreement.lead_member_id || "",
+      assigned_member_id: agreement.assigned_member_id || "",
+      notes: "",
+    })
+    setNotice(null)
+    setError(null)
   }
 
   const toggleService = (service: string) => {
@@ -263,7 +312,10 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
                     <td className="py-3 pr-4 tabular-nums">{unit.rent_amount == null ? "—" : `KES ${Number(unit.rent_amount).toLocaleString()}`}</td>
                     <td className="py-3 pr-4"><span className="rounded-full bg-muted px-2 py-1 text-xs capitalize">{unit.status}</span></td>
                     <td className="py-3">
-                      {unit.status === "inactive" ? <span className="text-xs text-muted-foreground">Retired</span> : <button type="button" onClick={() => void updateUnitStatus(unit, "inactive")} className="text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">Retire unit</button>}
+                      <div className="flex flex-wrap gap-3">
+                        <button type="button" onClick={() => editUnit(unit)} className="text-xs font-medium text-primary underline-offset-2 hover:underline">Edit</button>
+                        {unit.status === "inactive" ? <span className="text-xs text-muted-foreground">Retired</span> : <button type="button" onClick={() => void updateUnitStatus(unit, "inactive")} className="text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">Retire</button>}
+                      </div>
                     </td>
                   </tr>)}
                 </tbody>
@@ -271,8 +323,8 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
             </div>
           ) : <p className="py-5 text-sm text-muted-foreground">No unit records yet. Add the separately rentable or occupiable units for this property.</p>}
 
-          <details className="mt-4 rounded-lg border border-dashed border-border p-3">
-            <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-primary"><Plus className="size-4" />Add a unit</summary>
+          <details open={Boolean(editingUnitId)} className="mt-4 rounded-lg border border-dashed border-border p-3">
+            <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-primary"><Plus className="size-4" />{editingUnitId ? "Edit unit" : "Add a unit"}</summary>
             <form onSubmit={submitUnit} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label><span className={labelClass}>Unit code *</span><input required maxLength={80} className={inputClass} value={unitForm.unit_code} onChange={(e) => setUnitForm({ ...unitForm, unit_code: e.target.value })} placeholder="A-01" /></label>
               <label><span className={labelClass}>Display name</span><input className={inputClass} value={unitForm.name} onChange={(e) => setUnitForm({ ...unitForm, name: e.target.value })} placeholder="Ground floor apartment" /></label>
@@ -285,7 +337,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
               <label><span className={labelClass}>Deposit (KES)</span><input type="number" min="0" step="0.01" className={inputClass} value={unitForm.deposit_amount} onChange={(e) => setUnitForm({ ...unitForm, deposit_amount: e.target.value })} /></label>
               <label><span className={labelClass}>Initial status</span><select className={inputClass} value={unitForm.status} onChange={(e) => setUnitForm({ ...unitForm, status: e.target.value })}><option value="vacant">Vacant</option><option value="occupied">Occupied</option><option value="maintenance">Maintenance</option><option value="inactive">Inactive</option></select></label>
               <label className="sm:col-span-2 lg:col-span-3"><span className={labelClass}>Notes</span><input className={inputClass} value={unitForm.notes} onChange={(e) => setUnitForm({ ...unitForm, notes: e.target.value })} /></label>
-              <div className="sm:col-span-2 lg:col-span-3"><button disabled={savingUnit} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingUnit ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}Save unit</button></div>
+              <div className="sm:col-span-2 lg:col-span-3"><button disabled={savingUnit} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingUnit ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}{editingUnitId ? "Update unit" : "Save unit"}</button><button type="button" onClick={() => { setEditingUnitId(null); setUnitForm({ unit_code: "", name: "", unit_type: "residential", floor_label: "", bedrooms: "", bathrooms: "", area_sqft: "", rent_amount: "", deposit_amount: "", status: "vacant", notes: "" }) }} className="ml-3 text-xs text-muted-foreground">Cancel</button></div>
             </form>
           </details>
         </div>
@@ -312,12 +364,15 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
                 <p><strong className="text-foreground">Fee:</strong> {feeDescription(agreement)}</p>
                 <p><strong className="text-foreground">Term:</strong> {agreement.effective_from}{agreement.effective_to ? ` to ${agreement.effective_to}` : " · open-ended"}</p>
               </div>
-              {agreement.status === "active" || agreement.status === "pending" || agreement.status === "paused" ? <div className="mt-3 text-right"><button type="button" onClick={() => void terminateAgreement(agreement)} className="text-xs font-medium text-destructive underline-offset-2 hover:underline">Terminate agreement</button></div> : null}
+              {agreement.status === "active" || agreement.status === "pending" || agreement.status === "paused" ? <div className="mt-3 flex justify-end gap-4">
+                {eligibleWorkspaces.some((workspace) => workspace.id === agreement.company_id) ? <button type="button" onClick={() => editAgreement(agreement)} className="text-xs font-medium text-primary underline-offset-2 hover:underline">Edit agreement</button> : null}
+                {eligibleWorkspaces.some((workspace) => workspace.id === agreement.company_id) ? <button type="button" onClick={() => void terminateAgreement(agreement)} className="text-xs font-medium text-destructive underline-offset-2 hover:underline">Terminate agreement</button> : null}
+              </div> : null}
             </article>
           )) : <p className="py-5 text-sm text-muted-foreground">No management agreements are recorded. A company assignment on the property is not a substitute for a signed, scoped agreement.</p>}
 
-          <details className="rounded-lg border border-dashed border-border p-3">
-            <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-primary"><Plus className="size-4" />Record a management agreement</summary>
+          <details open={Boolean(editingAgreementId)} className="rounded-lg border border-dashed border-border p-3">
+            <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-primary"><Plus className="size-4" />{editingAgreementId ? "Edit management agreement" : "Record a management agreement"}</summary>
             <form onSubmit={submitAgreement} className="mt-4 space-y-4">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <label><span className={labelClass}>Management company *</span><select required className={inputClass} value={agreementForm.company_id} onChange={(e) => setAgreementForm({ ...agreementForm, company_id: e.target.value, lead_member_id: "", assigned_member_id: "" })}><option value="">Select a company</option>{eligibleWorkspaces.map((workspace) => <option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}</select></label>
@@ -350,7 +405,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
                 <label><span className={labelClass}>Operational assignee</span><select className={inputClass} value={agreementForm.assigned_member_id} onChange={(e) => setAgreementForm({ ...agreementForm, assigned_member_id: e.target.value })}><option value="">Not assigned</option>{(selectedWorkspace?.members || []).map((member) => <option key={member.id} value={member.id}>{member.name} · {member.role}</option>)}</select></label>
               </div>
               <label className="block"><span className={labelClass}>Agreement notes</span><textarea rows={3} className="w-full rounded-lg border border-input bg-background p-3 text-sm text-foreground outline-none focus:border-primary" value={agreementForm.notes} onChange={(e) => setAgreementForm({ ...agreementForm, notes: e.target.value })} /></label>
-              <button disabled={savingAgreement || !agreementForm.company_id} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingAgreement ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}Save management agreement</button>
+              <button disabled={savingAgreement || !agreementForm.company_id} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingAgreement ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}{editingAgreementId ? "Update management agreement" : "Save management agreement"}</button>{editingAgreementId ? <button type="button" onClick={() => setEditingAgreementId(null)} className="ml-3 text-xs text-muted-foreground">Cancel</button> : null}
               {eligibleWorkspaces.length === 0 ? <p className="text-xs text-muted-foreground">You need administrator or manager access to a company workspace before recording an agency agreement.</p> : null}
             </form>
           </details>
