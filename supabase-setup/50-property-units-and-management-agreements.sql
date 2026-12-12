@@ -480,7 +480,7 @@ security definer
 set search_path = pg_catalog, public
 as $
 declare
-  v_service text;
+  v_services text[];
   v_arrangement public.property_management_arrangements%rowtype;
 begin
   if new.property_id is null then
@@ -488,12 +488,12 @@ begin
     return new;
   end if;
 
-  v_service := case tg_table_name
-    when 'tenants' then 'leasing'
-    when 'rent_payments' then 'rent_collection'
-    when 'maintenance_requests' then 'maintenance'
-    when 'damages' then 'maintenance'
-    when 'expenses' then 'accounting'
+  v_services := case tg_table_name
+    when 'tenants' then array['leasing','tenant_relations']::text[]
+    when 'rent_payments' then array['rent_collection','accounting']::text[]
+    when 'maintenance_requests' then array['maintenance','inspections']::text[]
+    when 'damages' then array['maintenance','inspections']::text[]
+    when 'expenses' then array['accounting']::text[]
     else null
   end;
 
@@ -506,8 +506,8 @@ begin
        and (a.unit_id is null or a.unit_id = new.unit_id)
        and (
          cardinality(a.service_scope) = 0
-         or v_service is null
-         or v_service = any(a.service_scope)
+         or v_services is null
+         or a.service_scope && v_services
        );
     if not found then
       raise exception 'management_arrangement_does_not_cover_record_scope' using errcode = '23514';
@@ -518,7 +518,7 @@ begin
      where a.property_id = new.property_id
        and a.status = 'active'
        and (a.unit_id is null or (new.unit_id is not null and a.unit_id = new.unit_id))
-       and (cardinality(a.service_scope) = 0 or v_service = any(a.service_scope))
+       and (cardinality(a.service_scope) = 0 or a.service_scope && v_services)
      order by (a.unit_id is not null) desc
      limit 1;
   end if;
