@@ -40,7 +40,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.prevent_property_ownership_downgrade() from public, anon, authenticated;
 
 drop trigger if exists property_ownership_no_downgrade on public.properties;
@@ -79,7 +79,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 revoke all on function public.mark_property_ownership_verified() from public, anon, authenticated;
 
 drop trigger if exists property_owner_mark_verified on public.property_party_roles;
@@ -152,7 +152,7 @@ begin
 
   return null;
 end;
-$;
+$$;
 revoke all on function public.check_property_owner_shares() from public, anon, authenticated;
 
 drop trigger if exists property_owner_shares_constraint on public.property_party_roles;
