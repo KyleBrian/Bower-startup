@@ -1,7 +1,9 @@
+> **Historical design record:** This document captures the original company-platform design discussion. For current schema, deployment and permission behavior, use `docs/architecture/bower-system-architecture.md`, `db/README.md` and the live Supabase migration history.
+
 # The Company platform, and the end of the arcade of boxes
 
 - Date: 2026-12-04
-- Repo: `Bower-startup` (Next 16 App Router, React 19, Tailwind v4, Supabase + Neon)
+- Repo: `Bower-startup` (Next 16 App Router, React 19, Tailwind v4, Firebase Authentication + Supabase Postgres)
 - Status: implemented except where marked *not built*
 
 ---
@@ -52,23 +54,16 @@ something Settings could not touch.
 
 ### 2.1 One database path
 
-`db/README.md` states the application tables live in Postgres (Neon in
-the current deployment), while `supabase-setup/*` is the Supabase path
-and the company workspace was written against Supabase alone. Two
-databases, two security models:
+Bower uses Supabase Postgres as its only application database. The Supabase
+schema, PostgREST API and row-level security policies are the single source
+of truth for properties, owners, tenants, company workspaces, payments and
+operational records. The company platform uses this same data and permission
+model; it does not maintain a separate schema or database connection.
 
-- **Supabase path** — PostgREST + row-level security. `26-company-*.sql`
-  is 44 `auth.uid()` calls and 22 policies.
-- **Neon path** — plain SQL, no RLS. "Application scoping is the
-  control." `db/migrations/001–005` create **no** `companies`,
-  `team_members` or `managed_landlords` at all.
-
-**Decision: the company platform stays on the Supabase path.** The code,
-the RLS and the tests already target it, and the patch runner
-(`POST /api/migrations/run`, `MIGRATION_SECRET`) can install it
-without a database console. The Neon path is left alone rather than
-migrated in the same pass — two schema paths in one release is how the
-last one got broken.
+All new schema changes belong in the numbered `supabase-setup/` migration
+sequence. Applied migrations are tracked by Supabase. The live database must
+be inspected before each change, and code that depends on a new function or
+column must not be released before that migration is verified.
 
 ### 2.2 The data model
 
@@ -302,8 +297,7 @@ Honest list. The order below is the order the work should continue in.
    `maintenance_requests.assigned_member_id`, `responsibility`) are in
    the schema and the permissions exist, but the screens that set them
    are not built.
-5. **Moving the tables to Neon.** Deliberately out of scope for this
-   pass; see 2.1.
+5. **Cross-company agency onboarding and acceptance.** A company must not gain access to another company's portfolio until an invitation and scoped acceptance flow exists.
 
 ---
 
