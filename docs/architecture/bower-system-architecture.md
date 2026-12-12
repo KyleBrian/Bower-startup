@@ -1,156 +1,115 @@
-# Bower system architecture map
+# Bower system architecture
 
-**Reviewed against:** uploaded Bower-startup-main.zip and GitHub main  
-**Foundation commit:** 93d3e772d98be37ae25785514dda57890bd192bf  
-**Review date:** 2026-12-05
+**Status:** Current architecture reference  
+**Reviewed:** 2026-12-12  
+**Repository:** `tdeztroy77-exd/Bower-startup`  
+**Canonical application:** `https://v0-bower-startup.vercel.app/`
 
-## 1. System overview
+## 1. Runtime
 
-Bower is a Next.js App Router property-management application with a shared web application surface, Supabase-backed data access, external payment and messaging integrations, and Capacitor/Electron shells.
+Bower is a Next.js App Router property-management platform deployed on Vercel.
 
-Request path:
-- Browser, Capacitor iOS/Android and Electron reach the hosted Next.js application.
-- Next.js middleware runs before most application routes.
-- App Router pages/layouts render server and client components.
-- Server actions and API route handlers perform server-side operations.
-- Supabase provides PostgreSQL, Data API, Storage, Realtime and RLS.
-- Stripe, M-Pesa/Daraja, email and SMS integrations are called from server-side feature modules and route handlers.
-- Firebase is the selected future identity provider; it is not yet wired into the application authentication path.
+- Next.js 16, React 19 and TypeScript.
+- Web application with Capacitor iOS/Android and Electron desktop shells.
+- Firebase Authentication handles registration, verification, sign-in, recovery and session identity.
+- Supabase Postgres is the only application database.
+- Supabase Storage holds private application files.
+- Supabase Realtime delivers authorized workspace updates.
+- Row-level security and domain authorization govern access to properties, units, owners, tenants, payments and company workspaces.
 
-## 2. Repository structure observed
+There is one database schema and one migration source. Do not add a second Postgres provider, SQL driver, fallback database URL or parallel migration runner.
 
-The uploaded archive passed ZIP integrity verification and contains 667 repository files (1,015 archive entries).
+## 2. Request and identity flow
 
-| Area | Files | Responsibility |
-|---|---:|---|
-| app/ | 229 | Next.js pages, layouts, route handlers and metadata |
-| components/ | 158 | UI and feature components |
-| lib/ | 66 | Shared domain logic, data access, integrations and auth helpers |
-| supabase-setup/ | 41 | Ordered SQL setup, feature and hardening scripts, Firebase bridge drafts |
-| .github/workflows/ | 3 | CI, Android build and desktop release |
-| android/, ios/, electron/ | Native shells | Mobile and desktop wrappers |
+1. The browser or native shell opens the hosted Bower application.
+2. Firebase Authentication establishes the user's identity.
+3. The server verifies Firebase ID tokens and establishes the application session.
+4. Supabase validates Firebase-issued tokens through the configured third-party authentication integration.
+5. User-scoped Supabase clients perform normal reads and writes under RLS.
+6. Server-only service-role access is reserved for explicitly privileged callbacks and maintenance jobs.
 
-Important root files include middleware.ts, next.config.mjs, capacitor.config.ts, package.json, pnpm-lock.yaml, package-lock.json and vercel.json.
+The Firebase UID is not the Bower database user ID. The private identity-link table maps the verified Firebase UID to Bower's canonical UUID. Do not authorize from browser-supplied IDs or user-editable metadata.
 
-## 3. Runtime and presentation architecture
+The service-role key must never be sent to a browser, native client, log or API response.
 
-- Framework: Next.js App Router, Next.js 16.4.x.
-- UI runtime: React 19.2.
-- TypeScript is used across application code.
-- Root middleware.ts delegates to lib/supabase/middleware.ts.
-- Marketing pages live primarily under app/(marketing)/.
-- Current auth pages live under app/(marketing)/auth/.
-- Signed-in property-management workspace lives under app/dashboard/.
-- Tenant token portal pages live under app/portal/[token]/.
-- Public document-signing pages live under app/sign/[token]/.
-- API endpoints are App Router route handlers under app/api/**/route.ts.
+## 3. Database and migrations
 
-The middleware matcher runs broadly across application paths while excluding Next static/image assets and common static file extensions. Public callbacks and opaque-token routes have explicit exceptions and must not accidentally become dependent on ordinary browser sessions.
+Supabase Postgres is the single source of truth for application data. The deployed Vercel project's `NEXT_PUBLIC_SUPABASE_URL` identifies the connected project; the Supabase dashboard display name is not authoritative.
 
-## 4. Current authentication architecture
+- Canonical SQL setup and migration files live in `supabase-setup/`.
+- Applied production migrations are recorded in Supabase migration history.
+- Additive schema changes require a new numbered SQL file.
+- Never rewrite an already-applied migration.
+- Inspect live columns, constraints, indexes, triggers, grants, RLS policies and existing records before changing schema.
+- Verify migrations against the connected Supabase project before deploying code that depends on them.
+- Scheduled scans use Supabase RPCs. Schema changes are handled by the release process, not by cron requests.
 
-### Browser client
+See `db/README.md` for the operational database contract and `db/SCHEMA.md` for the schema inventory.
 
-lib/supabase/client.ts uses createBrowserClient from @supabase/ssr with Supabase-managed cookie/session behavior. It exports a module-level Supabase instance and a fallback client for missing configuration. The fallback also exposes legacy Auth methods.
+## 4. Workspace and property domain
 
-lib/supabase/firebase-client.ts is a separate Firebase-token Supabase data-client primitive. It uses @supabase/supabase-js and the accessToken callback, with Supabase Auth persistence and URL-session detection disabled. It is not yet wired into the application.
+Bower supports independent property owners and property-management companies as first-class customers.
 
-### Server components and actions
+- A user has a personal workspace and may belong to multiple company workspaces.
+- A person or organisation is represented once in the shared Contacts directory.
+- Property ownership is distinct from property management.
+- A property may have multiple legal owners; recorded ownership shares must total exactly 100%.
+- Properties contain separate unit records.
+- Multiple management agreements may apply to a property, with explicit whole-property or unit scope, service scope, effective dates and fee terms.
+- Company assignments and permissions are scoped to the relevant property, unit, service and workspace.
+- Historical agreements and operational records must remain attributable after an arrangement ends.
 
-lib/supabase/server.ts uses Next cookies() and createServerClient from @supabase/ssr. Existing call sites rely on supabase.auth.getUser() to validate Supabase sessions.
+Do not infer legal ownership from a management agreement, a company assignment or a tenant record.
 
-lib/actions.ts currently performs Supabase password sign-in, sign-up and sign-out. Auth pages also contain Supabase password recovery and PKCE callback behavior.
+## 5. Operational records
 
-### Middleware
+Property and unit context flows into the operational modules, including:
 
-lib/supabase/middleware.ts currently:
-- refreshes Supabase session cookies;
-- calls supabase.auth.getUser();
-- redirects unauthenticated dashboard requests to login;
-- returns 401 for protected API requests;
-- exempts selected external callbacks and token-protected routes;
-- requires confirmed Supabase email for dashboard access;
-- checks subscription status through the Supabase RPC.
+- tenants and leases;
+- rent payments and M-Pesa reconciliation;
+- maintenance, inspections and damages;
+- expenses, documents and quotations;
+- tasks, company channels and messages;
+- reporting and portfolio analytics.
 
-These are application behaviors, not merely session-refresh details. The Firebase replacement must preserve them deliberately.
+A financial write must preserve the payment reference, tenant, property, applicable unit and management arrangement where those records are available. Reconciliation decisions must retain an audit trail and enforce workspace ownership in the database.
 
-### Privileged data access
+## 6. External integrations
 
-lib/supabase/service.ts creates a Supabase client with SUPABASE_SERVICE_ROLE_KEY. It bypasses RLS and is intended only for narrowly scoped trusted server work. It must remain server-only and must not replace caller-scoped Firebase-token clients.
+- M-Pesa/Daraja for payment callbacks, STK Push, paybill and reconciliation.
+- Stripe for card billing and subscription lifecycle.
+- OpenStreetMap Nominatim for address geocoding.
+- Firebase for identity.
+- Vercel for application hosting and scheduled deployment workflows.
 
-### Company authorization
+External callbacks have route-specific authentication and validation rules. Do not make a public provider callback depend on a browser session. Use the server-only service role only where the callback must write on behalf of the identified workspace.
 
-lib/company/auth.ts accepts a Supabase client and canonical Bower UUID, then loads company ownership and active team membership. Workspace roles and membership are application/database authorization—not Firebase custom claims.
+## 7. Browser metadata and navigation
 
-## 5. Planned Firebase identity and Supabase data architecture
+- Authenticated dashboard routes use the browser title `Bower`.
+- Authentication routes use their authentication-specific page titles.
+- The public marketing site retains its marketing title and metadata.
+- Dashboard feature pages should rely on their controls, labels and status indicators; avoid long instructional paragraphs that interrupt operational work.
 
-The existing Phase A contracts establish:
-- Firebase project ID: bower-87b84.
-- Supabase project ref: kgxyhvzimgybgpuvbcry.
-- Firebase issuer: https://securetoken.google.com/bower-87b84.
-- Firebase audience: bower-87b84.
-- Firebase token custom claim: role: authenticated.
-- Firebase UID remains a string; Bower's canonical user ID remains a UUID.
+## 8. CI and release discipline
 
-The server path must verify Firebase ID tokens using Firebase Admin, validate project/issuer/audience/expiry/revocation and required role, resolve the Firebase UID through the private identity mapping, and create a request-scoped Supabase data client that forwards the verified Firebase token. Decoded browser claims and client-supplied user IDs must never establish identity.
+The repository uses pnpm as its declared package manager and Node 22 in GitHub Actions.
 
-The existing private.firebase_identity_links migration drafts map Firebase UID to the existing canonical auth.users.id UUID. The map preserves existing foreign keys and RLS identity semantics. Account linking requires proof of control of the existing Bower account; email equality alone is insufficient.
+A production change is not release-ready until:
+1. the owning contract tests pass;
+2. TypeScript and the production build pass;
+3. the exact commit has a successful Vercel Preview;
+4. affected data flows and permissions are verified in Preview;
+5. the required Supabase migration is confirmed applied;
+6. the exact verified commit is promoted to Production.
 
-## 6. Data and domain architecture
+A successful build alone is not evidence that authentication, RLS, Storage, M-Pesa reconciliation, billing or company permissions work end to end.
 
-### Supabase
+## 9. Production safety rules
 
-Supabase is the intended source of truth for Bower application data, RLS authorization, Storage and Realtime. SQL setup files cover core property operations and progressively added capabilities including payments, subscriptions, tenant portal, e-signatures, late fees, SMS reminders, company directory/chat and Firebase identity bridge drafts.
-
-Company/property domain authorization is separate from identity:
-- a user identity is shared across workspaces;
-- personal and company workspaces are distinct contexts;
-- ownership, management and company membership are separate concepts;
-- permissions are enforced through database policies and domain authorization helpers.
-
-### Current Neon coexistence
-
-The repository still contains @neondatabase/serverless, lib/db/neon.ts and lib/db/migrate.ts. The current DB helper selects a Neon connection when DATABASE_URL or Postgres URL variables are present and documents a Supabase fallback. Several API domains have Neon-specific SQL paths.
-
-This is a separate database-consolidation workstream. Do not remove Neon during Firebase Phase 1 or confuse Firebase authentication with database migration. Port Neon-only behavior before retiring Neon.
-
-## 7. External integrations and operational surfaces
-
-Observed feature domains include:
-- Stripe billing and subscription lifecycle;
-- M-Pesa/Daraja callbacks, STK push, paybill and reconciliation;
-- Resend email delivery for Bower invitation messages;
-- SMS reminders;
-- document generation, e-signature and tenant portal flows;
-- backup/export and encryption utilities;
-- geocoding and property media;
-- scheduled cron and maintenance routes.
-
-Payment provider callbacks, cron endpoints, public tenant portal tokens, invitation tokens and document-signing tokens are not ordinary browser-session routes. Their route-specific trust models must be preserved during auth migration.
-
-## 8. Mobile and desktop shells
-
-- Capacitor config uses app ID africa.bower.app, app name Bower and a remote hosted application URL by default.
-- Electron config uses app ID africa.bower.desktop; its main process is under electron/main.cjs.
-- Shared web auth must not assume browser-only localStorage. Native shells and future native SDK use must be considered for token persistence, redirect origins and session bootstrap.
-
-## 9. CI and package-manager contract
-
-The repository pins pnpm@10.34.6. CI uses Node 22, pnpm install --frozen-lockfile, pnpm check:client, pnpm exec tsc --noEmit and pnpm build.
-
-Both pnpm-lock.yaml and package-lock.json are present, but pnpm is the declared package manager and the CI lockfile contract. Any dependency change must update pnpm-lock.yaml with the exact pinned pnpm version. A hand-edited package manifest without a matching lockfile is not merge-ready.
-
-## 10. Architecture risks
-
-1. Middleware combines session refresh, route protection, email verification and subscription gating. Preserve each behavior explicitly.
-2. Many route handlers and server actions create their own Supabase clients. Migrate the shared request identity boundary before mass-editing consumers.
-3. A Firebase ID token is not the same as a Firebase session cookie. The token forwarded to Supabase must be the Firebase ID token.
-4. Firebase role: authenticated is a Postgres API role claim only; never put Bower company roles or workspace permissions in it.
-5. Service-role clients bypass RLS and must stay confined to trusted server workflows.
-6. Existing auth.users UUID foreign keys and application records must survive the provider transition.
-7. Public callbacks and opaque-token routes require route-specific security and must remain accessible without a Firebase browser session where designed.
-8. Do not remove Supabase Auth records, old auth pages or old session code until the Firebase replacement is proven end to end.
-
-## 11. Verification boundary
-
-This map records repository code and configuration inspected in the uploaded ZIP and cross-checked against GitHub foundation files. It does not claim that all external service dashboards, deployed secrets, production routes or live database contents were re-verified during this architecture review. Those require separate read-only checks and explicit approval before production mutation.
+- Never create parallel identities or duplicate owner/contact records to work around a missing relationship.
+- Never invent owner shares, management mandates, payments or tenant assignments.
+- Keep ownership shares at exactly 100% for a complete legal-owner set.
+- Preserve history through status and effective dates rather than destructive deletion.
+- Fail closed when schema validation, authorization or a required database operation cannot be completed.
+- Do not report a deployment as live until Vercel confirms the exact commit and target environment.
