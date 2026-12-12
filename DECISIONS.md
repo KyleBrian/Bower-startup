@@ -1051,10 +1051,10 @@ tokens through its third-party auth integration. All application queries,
 mutations, storage access and row-level authorization are built around the
 Supabase project configured in the deployed Vercel environment.
 
-The former standalone Postgres/Neon path was an obsolete parallel design. It
-created a second schema, a second authorization model and conditional runtime
-branches. That path is being removed. New work must not add a standalone SQL
-driver, `DATABASE_URL`/ `POSTGRES_URL` fallback, or a second migration system.
+A second schema or authorization model would split the platform's data and
+security boundaries. New work must use the configured Supabase project and
+must not introduce a standalone SQL driver, fallback connection string or
+parallel migration system.
 
 The live Supabase schema is authoritative. Before adding constraints or
 backfilling data, inspect existing records and preserve unknown or legacy
