@@ -28,7 +28,7 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
   const [properties, setProperties] = useState<any[]>([])
   const [formData, setFormData] = useState({
     tenant_id: payment?.tenant_id || "",
-    property_id: payment?.property_id || "",
+    property_id: payment?.property_id || "",\n    unit_id: payment?.unit_id || "",
     amount: payment?.amount || "",
     due_date: payment?.due_date || "",
     paid_date: payment?.paid_date || "",
@@ -45,7 +45,7 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
       const [tenantsResult, propertiesResult] = await Promise.all([
         supabase
           .from("tenants")
-          .select("id, full_name, first_name, last_name, property_id")
+          .select("id, full_name, first_name, last_name, property_id, unit_id, property_units(unit_code, name)")
           .eq("status", "active")
           .order("full_name"),
         supabase.from("properties").select("id, name, address").order("name"),
@@ -65,7 +65,7 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
     if (formData.tenant_id && tenants.length > 0) {
       const selectedTenant = tenants.find((t) => t.id === formData.tenant_id)
       if (selectedTenant?.property_id) {
-        setFormData((prev) => ({ ...prev, property_id: selectedTenant.property_id }))
+        setFormData((prev) => ({ ...prev, property_id: selectedTenant.property_id, unit_id: selectedTenant.unit_id || "" }))
       }
     }
   }, [formData.tenant_id, tenants])
@@ -78,7 +78,7 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
     try {
       const paymentData = {
         tenant_id: formData.tenant_id || null,
-        property_id: formData.property_id || null,
+        property_id: formData.property_id || null,\n        unit_id: formData.unit_id || null,
         amount: formData.amount ? Number.parseFloat(formData.amount) : null,
         due_date: formData.due_date || null,
         paid_date: formData.paid_date || null,
@@ -130,7 +130,7 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
                 <SelectContent>
                   {tenants.map((tenant) => (
                     <SelectItem key={tenant.id} value={tenant.id}>
-                      {tenant.full_name || [tenant.first_name, tenant.last_name].filter(Boolean).join(" ") || "Unnamed tenant"}
+                      {tenant.full_name || [tenant.first_name, tenant.last_name].filter(Boolean).join(" ") || "Unnamed tenant"}{tenant.property_units?.unit_code ? ` · Unit ${tenant.property_units.unit_code}` : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
