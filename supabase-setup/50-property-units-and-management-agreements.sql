@@ -379,9 +379,11 @@ begin
     raise exception 'tenant_and_record_property_must_match' using errcode = '23514';
   end if;
 
-  if new.unit_id is null then
+  if v_tenant_unit_id is null and new.unit_id is not null then
+    raise exception 'property_level_tenant_cannot_be_linked_to_a_unit_record' using errcode = '23514';
+  elsif new.unit_id is null then
     new.unit_id := v_tenant_unit_id;
-  elsif v_tenant_unit_id is not null and new.unit_id <> v_tenant_unit_id then
+  elsif new.unit_id <> v_tenant_unit_id then
     raise exception 'tenant_and_record_unit_must_match' using errcode = '23514';
   end if;
 
