@@ -13,20 +13,16 @@
  *   fields are sensitive.
  *
  * THE SCHEMA THIS PLAN IS BUILT FROM
- *   The design document (§7) lists columns from the Supabase-only schema
- *   (`contacts`, `managed_landlords`, `paybills`, `tenants.emergency_contact_*`).
- *   Those tables/columns do NOT exist in this project's Neon schema, so they
- *   are NOT in the plan below. The plan is built from what actually exists:
+ *   The live Supabase public schema is authoritative. This list is explicit:
+ *   only fields represented here are encrypted by the row helpers. The
+ *   backfill script probes Supabase PostgREST for each planned column before
+ *   processing it, so schema differences are reported rather than guessed.
  *
- *     public.tenants             db/migrations/001-core.sql:76-94
- *       full_name, first_name, last_name, email, phone, national_id
- *     public.c2b_transactions    supabase-setup/10-holy-grail.sql:90-115
- *       msisdn, first_name, middle_name, last_name
- *     public.mpesa_transactions  db/migrations/002-support.sql:290-312
- *       phone
- *
- *   `tenants.national_id` (the Kenyan national ID) and `c2b_transactions.msisdn`
- *   (the payer's phone) are the two most sensitive columns in the plan.
+ *   Current planned fields include tenant identity/contact fields and M-Pesa
+ *   payer identity fields. When a new PII field is added to Supabase, update
+ *   this plan, the corresponding write/read paths, and the migration that
+ *   creates any blind-index column. Absence from this plan does not mean a
+ *   field is non-sensitive.
  *
  * RUNTIME: Node.js only (imports node:crypto through ./field-encryption).
  */
