@@ -5,6 +5,12 @@ const UNIT_FIELDS = [
   "area_sqft", "rent_amount", "deposit_amount", "status", "amenities", "notes",
 ] as const
 
+function parseUnitNumber(value: unknown, label: string, integer = false) {
+  const number = toNumberOrNull(value)
+  if (number !== null && (number < 0 || (integer && !Number.isInteger(number)))) throw new HttpError(`${label} must be ${integer ? "a non-negative whole number" : "a non-negative number"}`, 400)
+  return number
+}
+
 function buildUnit(fields: Record<string, any>) {
   const unitCode = String(fields.unit_code ?? "").trim()
   if (!unitCode || unitCode.length > 80) throw new HttpError("A unit code between 1 and 80 characters is required", 400)
@@ -22,13 +28,13 @@ function buildUnit(fields: Record<string, any>) {
     name: blankToNull(fields.name),
     unit_type: unitType,
     floor_label: blankToNull(fields.floor_label),
-    bedrooms: toNumberOrNull(fields.bedrooms),
-    bathrooms: toNumberOrNull(fields.bathrooms),
-    area_sqft: toNumberOrNull(fields.area_sqft),
-    rent_amount: toNumberOrNull(fields.rent_amount),
-    deposit_amount: toNumberOrNull(fields.deposit_amount),
+    bedrooms: parseUnitNumber(fields.bedrooms, "Bedrooms", true),
+    bathrooms: parseUnitNumber(fields.bathrooms, "Bathrooms"),
+    area_sqft: parseUnitNumber(fields.area_sqft, "Area"),
+    rent_amount: parseUnitNumber(fields.rent_amount, "Rent"),
+    deposit_amount: parseUnitNumber(fields.deposit_amount, "Deposit"),
     status,
-    amenities: Array.isArray(fields.amenities) ? fields.amenities : [],
+    amenities: Array.isArray(fields.amenities) ? fields.amenities.filter((item: unknown): item is string => typeof item === "string") : [],
     notes: blankToNull(fields.notes),
   }
 }
