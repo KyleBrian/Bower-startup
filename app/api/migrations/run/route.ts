@@ -139,7 +139,7 @@ async function applySupabaseSql(
       const preview = statement.length > 400 ? statement.slice(0, 400) + " ..." : statement
       throw new Error(
         "Statement " + (index + 1) + " of " + statements.length +
-        " failed in " + file + ": " + error.message + "\\n\\n" + preview,
+        " failed in " + file + ": " + error.message + "\n\n" + preview,
       )
     }
   }
