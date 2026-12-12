@@ -68,6 +68,10 @@ test("Supabase is the only runtime database provider", () => {
   assert.match(intakeMigration, /REVOKE ALL ON TABLE[\s\S]*FROM anon, authenticated/)
   assert.match(intakeMigration, /TO service_role/)
   assert.ok(publicSubmissions.includes("createServiceClient()"))
+  assert.ok(publicSubmissions.includes('newsletter_subscribers: "email"'))
+  assert.ok(publicSubmissions.includes('customer_requests: "slug"'))
+  assert.ok(publicSubmissions.includes("RATE_LIMIT_SALT ?? process.env.SUPABASE_SERVICE_ROLE_KEY"))
+  assert.doesNotMatch(publicSubmissions, /randomBytes/)
   assert.match(quotationMigration, /ALTER TABLE public\.quotations[\s\S]*ADD COLUMN IF NOT EXISTS contractor_ids uuid\[\]/i)
   for (const column of ["email_blind_index", "phone_blind_index", "msisdn_blind_index"]) {
     assert.ok(blindIndexMigration.includes(column), column)
