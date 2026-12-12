@@ -12,7 +12,7 @@ import { ReconciliationReviewQueue } from "@/components/reconciliation-review-qu
 import { createClient } from "@/lib/supabase/server"
 
 export const metadata: Metadata = {
-  title: "Reconciliation — Bower",
+  title: { absolute: "Bower" },
   description: "Per-tenant rules that match incoming paybill payments to the right tenant.",
 }
 
