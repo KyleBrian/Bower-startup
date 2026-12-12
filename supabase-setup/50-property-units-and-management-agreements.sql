@@ -516,7 +516,7 @@ begin
     if not found then
       raise exception 'management_arrangement_does_not_cover_record_scope' using errcode = '23514';
     end if;
-  elsif v_service is not null then
+  elsif v_services is not null then
     select * into v_arrangement
       from public.property_management_arrangements a
      where a.property_id = new.property_id
