@@ -1,27 +1,50 @@
-# Supabase setup scripts
+# Supabase database migrations
 
-These are the SQL files for a Supabase-hosted install. Read `../db/README.md`
-first — it explains the two provisioning paths, the patch log in
-`lib/system.ts`, the security model and how to add a migration.
+Supabase Postgres is Bower's only application database. The numbered SQL files
+in this directory are the canonical schema-change history.
 
-## How to apply
+Read [the database operations guide](../db/README.md) before changing schema.
 
-1. Create the project and note the project URL and anon key.
-2. Run the bootstrap prerequisites before numbered patches.
-3. Apply numbered patches in the exact order registered in `../lib/system.ts`.
-   Do not use alphabetical filename order: patch numbers are reused and later
-   company patches have explicit dependencies (26 → 27 → 28).
-4. If a statement fails, stop and inspect the error and database state before
-   continuing. Do not blindly skip a failed statement.
-5. Confirm the patches are recorded by checking the app's systems screen or the
-   `patches` table (both are internal; the public site never exposes them).
+## Applying a migration
 
-## Rules
+1. Confirm the target Supabase project by matching its project URL to the
+   deployed Vercel `NEXT_PUBLIC_SUPABASE_URL`. Do not use the dashboard display
+   name as the project identity.
+2. Inspect the live tables, columns, constraints, indexes, triggers, grants,
+   RLS policies and existing records affected by the change.
+3. Add a new numbered SQL file. Never edit or rename a migration already
+   applied to a live environment.
+4. Test the SQL against the current schema in a transaction and verify the
+   expected result before applying it.
+5. Apply the migration through the connected Supabase migration workflow.
+   Supabase migration history is authoritative; the legacy in-app
+   `PATCH_LOG` is not the migration registry.
+6. Verify the resulting schema and permissions with read-only SQL queries.
+7. Deploy code that depends on the migration only after the migration is
+   confirmed in the target environment.
 
-- Do not rename an applied file. The patch runner tracks patch IDs and filenames.
-- Do not edit an applied file to change behaviour — add the next numbered file
-  and register it in `PATCH_LOG`.
-- Keep storage buckets private. The `documents` bucket must remain
-  `public = false`.
-- Every new table needs `ALTER TABLE … ENABLE ROW LEVEL SECURITY` and a policy
-  scoped to `auth.uid()`.
+## Security requirements
+
+- Enable RLS on every exposed application table.
+- User-scoped application queries must use the Firebase-backed Supabase
+  session and the table's Bower workspace policies.
+- Service-role access is server-only and must be limited to explicit
+  maintenance and provider-callback operations.
+- Public intake tables may be written by server-side service clients; do not
+  grant browser roles direct access to contact, newsletter, support or roadmap
+  submissions.
+- Use `SECURITY INVOKER` for exposed RPCs unless a reviewed security design
+  proves that elevated privileges are required.
+- Every RPC must validate the current Bower identity, workspace ownership,
+  input enums and referenced records inside the database transaction.
+
+## Production rules
+
+- Preserve existing records; never invent ownership, tenant, payment or
+  management relationships to satisfy a new constraint.
+- Keep legal ownership shares at exactly 100%.
+- Use additive migrations and explicit backfills with a dry-run first.
+- Never run a PII encryption backfill until every affected read/write path,
+  scheduled SQL function and provider callback has a verified decrypt/lookup
+  strategy.
+- Keep private storage buckets private and retain RLS for object access.
