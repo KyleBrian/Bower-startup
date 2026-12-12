@@ -17,8 +17,7 @@
  *    from the hardcoded allowlists below and are validated before use; values
  *    are always bound parameters.
  *
- * Storage priority: Neon (the primary database) first, then the Supabase
- * Postgres fallback, matching lib/db/neon.ts and lib/backup.ts.
+ * Storage: Supabase Postgres, accessed server-side with the service role.
  */
 import { createServiceClient } from "@/lib/supabase/service"
 
@@ -102,18 +101,7 @@ export async function insertSubmission(
     throw new SubmissionStoreError("Refusing to insert an empty row", false)
   }
 
-  const columns = entries.map(([k]) => k).join(", ")
-  const placeholders = entries.map((_, i) => `$${i + 1}`).join(", ")
-  const values = entries.map(([, v]) => v)
-
-  // Public endpoints use the server-only service-role client; the key never
-  // leaves the server.
-
-  const supabase = createServiceClient() — the service-role client bypasses RLS, which is what a
-  // PUBLIC endpoint needs: the caller is anonymous, so the anon client would
-  // be (correctly) refused. The service key is never sent to the browser.
-  const supabase = createServiceClient()
-  if (!supabase) {
+  // Public endpoints use the server-only service-role client.\n  const supabase = createServiceClient()\n  if (!supabase) {
     throw new SubmissionStoreError(
       "Supabase service access is not configured for public submissions.",
     )
@@ -148,7 +136,6 @@ export async function readCount(
     }
     assertSafeIdentifier(column, "column name")
   }
-  const clause = entries.map(([k], i) => `${k} = $${i + 1}`).join(" and ")
 
   const supabase = createServiceClient()
   if (!supabase) {
