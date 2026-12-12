@@ -11,9 +11,9 @@ CREATE POLICY reconciliation_audit_insert_own
     user_id = private.current_bower_user_id()
     AND EXISTS (
       SELECT 1
-      FROM public.c2b_transactions AS transaction
-      WHERE transaction.id = c2b_transaction_id
-        AND transaction.user_id = private.current_bower_user_id()
+      FROM public.c2b_transactions AS c2b
+      WHERE c2b.id = c2b_transaction_id
+        AND c2b.user_id = private.current_bower_user_id()
     )
     AND (
       matched_tenant_id IS NULL
