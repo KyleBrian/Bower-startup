@@ -69,7 +69,7 @@ export function assertAllowedBackupTable(table: unknown): string {
  * `user_id` column.
  */
 export function ownerColumnFor(table: string): string {
-  return table === "user_profiles" ? "id" : "user_id"
+  return "user_id"
 }
 
 /**
@@ -191,7 +191,7 @@ type Db = {
 const supabaseDb = (supabaseOverride?: SupabaseClientInstance): Db => ({
   async select(table, userId) {
     const supa = supabaseOverride ?? await createClient()
-    const keyColumn = table === "user_profiles" ? "id" : "user_id"
+    const keyColumn = "user_id"
     const { data, error } = await supa.from(table).select("*").eq(keyColumn, userId)
     if (error) {
       throw new Error(`[backup] Supabase export failed for ${table}: ${error.message}`)
@@ -200,7 +200,7 @@ const supabaseDb = (supabaseOverride?: SupabaseClientInstance): Db => ({
   },
   async count(table, userId) {
     const supa = await createClient()
-    const keyColumn = table === "user_profiles" ? "id" : "user_id"
+    const keyColumn = "user_id"
     const { count, error } = await supa.from(table).select("*", { count: "exact", head: true }).eq(keyColumn, userId)
     if (error) {
       throw new Error(`[backup] Supabase count failed for ${table}: ${error.message}`)
@@ -213,12 +213,13 @@ const supabaseDb = (supabaseOverride?: SupabaseClientInstance): Db => ({
     let inserted = 0, updated = 0, skipped = 0
     const failures: string[] = []
     for (const [index, row] of rows.entries()) {
-      const keyColumn = table === "user_profiles" ? "id" : "user_id"
+      const keyColumn = "user_id"
       const safe = { ...row, [keyColumn]: userId }
+      const conflictColumn = table === "user_profiles" ? "user_id" : "id"
       try {
         const result = onConflict === "skip"
           ? await supa.from(table).insert(safe)
-          : await supa.from(table).upsert(safe, { onConflict: "id", ignoreDuplicates: false })
+          : await supa.from(table).upsert(safe, { onConflict: conflictColumn, ignoreDuplicates: false })
         if (result.error?.code === "23505" && onConflict === "skip") {
           skipped++
         } else if (result.error) {
@@ -241,7 +242,7 @@ const supabaseDb = (supabaseOverride?: SupabaseClientInstance): Db => ({
   },
   async deleteForUser(table, userId) {
     const supa = await createClient()
-    const keyColumn = table === "user_profiles" ? "id" : "user_id"
+    const keyColumn = "user_id"
     try {
       const { error } = await supa.from(table).delete().eq(keyColumn, userId)
       if (error) throw new Error(`[backup] Supabase delete failed for ${table}: ${error.message}`)
@@ -352,7 +353,7 @@ export async function restoreBackup(
     let allowedSet: ReadonlySet<string>
     try {
       const candidateColumns = rows.flatMap((row) => Object.keys(row))
-      candidateColumns.push(table === "user_profiles" ? "id" : "user_id")
+      candidateColumns.push(ownerColumnFor(table))
       allowedSet = await loadAllowedColumns(supabase, table, candidateColumns)
     } catch (error) {
       return {
@@ -414,6 +415,7 @@ export async function restoreBackup(
     const result = await db.insert(table, userId, sanitized, options.on_conflict)
     if (result.error) {
       errors.push({ table, error: result.error })
+      if (result.inserted + result.updated > 0) tablesRestored.push(table)
     } else {
       tablesRestored.push(table)
     }
