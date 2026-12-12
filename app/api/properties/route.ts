@@ -18,6 +18,10 @@ const PROPERTY_FIELDS = [
   "status",
   "description",
   "amenities",
+  "primary_party_role",
+  "primary_party_name",
+  "primary_party_email",
+  "primary_party_phone",
 ] as const
 
 export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
@@ -81,5 +85,32 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     .single()
 
   if (error) return dbError("app/api/properties/route.ts", error, 500)
+
+  const partyName = blankToNull(fields.primary_party_name) as string | null
+  if (partyName) {
+    const role = ["owner", "manager", "agent", "agency"].includes(fields.primary_party_role) ? fields.primary_party_role : "owner"
+    const { data: contact, error: contactError } = await supabase.from("contacts").insert([{
+      user_id: userId,
+      name: partyName,
+      role,
+      email: blankToNull(fields.primary_party_email),
+      phone: blankToNull(fields.primary_party_phone),
+      company: null,
+      party_type: role === "agency" ? "organisation" : "person",
+    }]).select("id").single()
+    if (contactError) {
+      await supabase.from("properties").delete().eq("id", data.id).eq("user_id", userId)
+      return dbError("app/api/properties/route.ts:contact", contactError, 500)
+    }
+    const { error: relationError } = await supabase.from("property_party_roles").insert([{
+      user_id: userId, property_id: data.id, contact_id: contact.id, role,
+      ownership_percentage: role === "owner" ? 100 : null, is_primary: true,
+    }])
+    if (relationError) {
+      await supabase.from("contacts").delete().eq("id", contact.id).eq("user_id", userId)
+      await supabase.from("properties").delete().eq("id", data.id).eq("user_id", userId)
+      return dbError("app/api/properties/route.ts:relationship", relationError, 500)
+    }
+  }
   return successResponse(data, 201)
 })

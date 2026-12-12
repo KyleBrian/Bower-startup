@@ -12,6 +12,7 @@ const TENANT_FIELDS = [
   "property_id",
   "emergency_contact_name",
   "emergency_contact_phone",
+  "emergency_contact_email",
   "lease_start_date",
   "lease_end_date",
   "monthly_rent",
@@ -66,6 +67,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     property_id: blankToNull(fields.property_id),
     emergency_contact_name: blankToNull(fields.emergency_contact_name),
     emergency_contact_phone: blankToNull(fields.emergency_contact_phone),
+    emergency_contact_email: blankToNull(fields.emergency_contact_email),
     lease_start_date: blankToNull(fields.lease_start_date),
     lease_end_date: blankToNull(fields.lease_end_date),
     monthly_rent:

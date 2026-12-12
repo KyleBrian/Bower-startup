@@ -33,6 +33,7 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
     property_id: tenant?.property_id || "",
     emergency_contact_name: tenant?.emergency_contact_name || "",
     emergency_contact_phone: tenant?.emergency_contact_phone || "",
+    emergency_contact_email: tenant?.emergency_contact_email || "",
     lease_start_date: tenant?.lease_start_date || "",
     lease_end_date: tenant?.lease_end_date || "",
     monthly_rent: tenant?.monthly_rent || "",
@@ -71,6 +72,7 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
         property_id: formData.property_id || null,
         emergency_contact_name: formData.emergency_contact_name || null,
         emergency_contact_phone: formData.emergency_contact_phone || null,
+        emergency_contact_email: formData.emergency_contact_email || null,
         lease_start_date: formData.lease_start_date || null,
         lease_end_date: formData.lease_end_date || null,
         monthly_rent: formData.monthly_rent ? Number.parseFloat(formData.monthly_rent) : null,
@@ -194,6 +196,11 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
                 placeholder="(555) 987-6543"
               />
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="emergency_contact_email">Emergency Contact Email</Label>
+            <Input id="emergency_contact_email" type="email" value={formData.emergency_contact_email} onChange={(e) => handleChange("emergency_contact_email", e.target.value)} placeholder="jane@example.com" />
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">

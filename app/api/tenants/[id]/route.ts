@@ -11,6 +11,7 @@ const TENANT_FIELDS = [
   "property_id",
   "emergency_contact_name",
   "emergency_contact_phone",
+  "emergency_contact_email",
   "lease_start_date",
   "lease_end_date",
   "monthly_rent",
@@ -58,6 +59,7 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
   }
   if (fields.emergency_contact_name !== undefined) update.emergency_contact_name = blankToNull(fields.emergency_contact_name)
   if (fields.emergency_contact_phone !== undefined) update.emergency_contact_phone = blankToNull(fields.emergency_contact_phone)
+  if (fields.emergency_contact_email !== undefined) update.emergency_contact_email = blankToNull(fields.emergency_contact_email)
   if (fields.lease_start_date !== undefined) update.lease_start_date = blankToNull(fields.lease_start_date)
   if (fields.lease_end_date !== undefined) update.lease_end_date = blankToNull(fields.lease_end_date)
   if (fields.monthly_rent !== undefined) update.monthly_rent = toNumberOrNull(fields.monthly_rent)

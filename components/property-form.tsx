@@ -36,6 +36,10 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
     status: property?.status || "vacant",
     description: property?.description || "",
     amenities: property?.amenities?.join(", ") || "",
+    primary_party_role: "owner",
+    primary_party_name: "",
+    primary_party_email: "",
+    primary_party_phone: "",
   })
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -59,6 +63,10 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
         amenities: formData.amenities
           ? formData.amenities.split(",").map((item: string) => item.trim()).filter(Boolean)
           : [],
+        primary_party_role: formData.primary_party_role,
+        primary_party_name: formData.primary_party_name,
+        primary_party_email: formData.primary_party_email,
+        primary_party_phone: formData.primary_party_phone,
       }
 
       const url = isEditing && property
@@ -228,6 +236,32 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
               </SelectContent>
             </Select>
           </div>
+
+          {!isEditing && (
+            <section className="space-y-4 rounded-xl border p-4">
+              <div>
+                <h3 className="font-semibold">Ownership and management contact</h3>
+                <p className="text-sm text-muted-foreground">Add the primary person or organisation connected to this property. This relationship will also appear in your Contacts and Landlords directories.</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="primary_party_role">Relationship</Label>
+                <Select value={formData.primary_party_role} onValueChange={(value) => handleChange("primary_party_role", value)}>
+                  <SelectTrigger id="primary_party_role"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="owner">Landlord / Owner</SelectItem>
+                    <SelectItem value="manager">Property Manager</SelectItem>
+                    <SelectItem value="agent">Agent</SelectItem>
+                    <SelectItem value="agency">Agency / Management Company</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2"><Label htmlFor="primary_party_name">Person or organisation name</Label><Input id="primary_party_name" value={formData.primary_party_name} onChange={(e) => handleChange("primary_party_name", e.target.value)} placeholder="Name" /></div>
+                <div className="space-y-2"><Label htmlFor="primary_party_email">Email</Label><Input id="primary_party_email" type="email" value={formData.primary_party_email} onChange={(e) => handleChange("primary_party_email", e.target.value)} placeholder="contact@example.com" /></div>
+                <div className="space-y-2"><Label htmlFor="primary_party_phone">Phone</Label><Input id="primary_party_phone" value={formData.primary_party_phone} onChange={(e) => handleChange("primary_party_phone", e.target.value)} placeholder="+254..." /></div>
+              </div>
+            </section>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="amenities">Amenities</Label>
