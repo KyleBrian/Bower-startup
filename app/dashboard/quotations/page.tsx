@@ -161,7 +161,7 @@ export default async function QuotationsPage() {
           <EmptyBlock
             icon={ClipboardList}
             title="No quotations yet"
-            description="Create a quote request from a maintenance record and every contractor offer will be listed here, side by side."
+            description="Contractor quotes and comparisons."
             actionHref="/dashboard/maintenance"
             actionLabel="Open maintenance"
           />
