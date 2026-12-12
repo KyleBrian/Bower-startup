@@ -191,6 +191,7 @@ async function backfillTable(supabase: any, table: string, specs: PiiColumnSpec[
       stats.rowsScanned += 1
       lastId = String(row.id)
       const updates: Record<string, string> = {}
+      let rowValuesToEncrypt = 0
       for (const spec of liveSpecs) {
         const current = row[spec.column]
         if (typeof current !== "string") {
@@ -202,6 +203,7 @@ async function backfillTable(supabase: any, table: string, specs: PiiColumnSpec[
           continue
         }
         stats.valuesEncrypted += 1
+        rowValuesToEncrypt += 1
         if (!options.apply) continue
 
         const encrypted = encryptValue(spec, current)
@@ -216,7 +218,7 @@ async function backfillTable(supabase: any, table: string, specs: PiiColumnSpec[
           if (index) updates[blindColumn] = index
         }
       }
-      if (!stats.valuesEncrypted && Object.keys(updates).length === 0) continue
+      if (rowValuesToEncrypt === 0) continue
       if (options.apply && Object.keys(updates).length === 0) continue
       stats.rowsUpdated += 1
       if (!options.apply) continue
