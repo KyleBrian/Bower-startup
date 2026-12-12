@@ -5,7 +5,6 @@ import {
   parseBillRef,
   type C2BValidationRequest,
 } from "@/lib/mpesa/daraja"
-import { neonConfigured, getDb } from "@/lib/db/neon"
 import { createClient } from "@/lib/supabase/server"
 
 /**
