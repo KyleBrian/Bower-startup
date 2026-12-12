@@ -502,7 +502,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $function$
 declare
   v_services text[];
   v_primary_company_id uuid;
@@ -579,7 +579,7 @@ begin
 
   return new;
 end;
-$;
+$function$;
 
 revoke all on function public.assign_management_arrangement_to_record() from public, anon, authenticated;
 
