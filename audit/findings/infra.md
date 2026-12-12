@@ -623,7 +623,7 @@ async headers() {
 - **Evidence**
   ```ts
   // retired database client module:26
-  return process.env.legacy database URL variable || process.env.legacy database URL variable || process.env.legacy database URL variable || null
+  return process.env.retired connection setting || process.env.retired connection setting || process.env.retired connection setting || null
   ```
   ```ts
   // lib/api/with-db-auth.ts:14-16
