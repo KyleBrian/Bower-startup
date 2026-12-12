@@ -322,7 +322,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
                 </tbody>
               </table>
             </div>
-          ) : <p className="py-5 text-sm text-muted-foreground">No unit records yet. Add the separately rentable or occupiable units for this property.</p>}
+          ) : <p className="py-5 text-sm text-muted-foreground">No units recorded.</p>}
 
           <details open={Boolean(editingUnitId)} className="mt-4 rounded-lg border border-dashed border-border p-3">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-primary"><Plus className="size-4" />{editingUnitId ? "Edit unit" : "Add a unit"}</summary>
@@ -370,7 +370,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
                 {eligibleWorkspaces.some((workspace) => workspace.id === agreement.company_id) ? <button type="button" onClick={() => void terminateAgreement(agreement)} className="text-xs font-medium text-destructive underline-offset-2 hover:underline">Terminate agreement</button> : null}
               </div> : null}
             </article>
-          )) : <p className="py-5 text-sm text-muted-foreground">No management agreements are recorded. A company assignment on the property is not a substitute for a signed, scoped agreement.</p>}
+          )) : <p className="py-5 text-sm text-muted-foreground">No signed management agreement recorded.</p>}
 
           <details open={Boolean(editingAgreementId)} className="rounded-lg border border-dashed border-border p-3">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-primary"><Plus className="size-4" />{editingAgreementId ? "Edit management agreement" : "Record a management agreement"}</summary>
@@ -383,7 +383,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
 
               <fieldset className="rounded-lg border border-border p-3">
                 <legend className="px-1 text-xs font-semibold text-foreground">Service scope</legend>
-                <p className="mb-3 text-xs text-muted-foreground">Select the services this company is authorised to handle. Leave all unchecked for a full-service agreement.</p>
+                <p className="mb-3 text-xs text-muted-foreground">No services selected means full-service.</p>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {SERVICES.map(([value,label]) => <label key={value} className="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" checked={agreementForm.service_scope.includes(value)} onChange={() => toggleService(value)} className="size-4 rounded border-input" />{label}</label>)}
                 </div>
@@ -407,7 +407,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
               </div>
               <label className="block"><span className={labelClass}>Agreement notes</span><textarea rows={3} className="w-full rounded-lg border border-input bg-background p-3 text-sm text-foreground outline-none focus:border-primary" value={agreementForm.notes} onChange={(e) => setAgreementForm({ ...agreementForm, notes: e.target.value })} /></label>
               <button disabled={savingAgreement || !agreementForm.company_id} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingAgreement ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}{editingAgreementId ? "Update management agreement" : "Save management agreement"}</button>{editingAgreementId ? <button type="button" onClick={() => setEditingAgreementId(null)} className="ml-3 text-xs text-muted-foreground">Cancel</button> : null}
-              {eligibleWorkspaces.length === 0 ? <p className="text-xs text-muted-foreground">You need administrator or manager access to a company workspace before recording an agency agreement.</p> : null}
+              {eligibleWorkspaces.length === 0 ? <p className="text-xs text-muted-foreground">Manager access to a company workspace is required.</p> : null}
             </form>
           </details>
         </div>
