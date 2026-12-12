@@ -76,38 +76,36 @@ async function isReasonableTransaction(
   billTenantId: string | null,
 ): Promise<boolean> {
   const amount = Number(body.TransAmount)
-  if (!isFinite(amount) || amount <= 0 || amount > 10_000_000) return false
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 10_000_000) return false
 
-  // Quick path: bill ref decoded to a UUID. Trust it.
-  if (billTenantId) return true
-
-  // Try to find a tenant by phone in either DB.
-  const phone = body.MSISDN
-  if (phone) {
-    if (neonConfigured()) {
-      try {
-        const sql = getDb()
-        const rows = await sql`
-          select id from public.tenants
-          where phone = ${phone}
-             or phone like ${"%" + phone.slice(-9)}
-          limit 1
-        `
-        if (rows.length > 0) return true
-      } catch {
-        // fall through to Supabase
-      }
-    }
-    try {
-      const supa = await createClient()
-      // Service role query would be ideal here, but RLS is on.
-      // Validation should not depend on auth; this is a soft check.
-    } catch {
-      // ignore
-    }
+  const supabase = createServiceClient()
+  if (!supabase) {
+    // The confirmation callback retains unrecognised payments for manual review.
+    return true
   }
 
-  // Unknown caller — accept by default to avoid blocking legit payments.
-  // The reconciliation step will surface the row as "unmatched" for review.
+  if (billTenantId) {
+    const { data, error } = await supabase
+      .from("tenants")
+      .select("id")
+      .eq("id", billTenantId)
+      .eq("status", "active")
+      .maybeSingle()
+    if (!error && data) return true
+  }
+
+  const phone = (body.MSISDN || "").replace(/\\D/g, "")
+  if (phone.length >= 9) {
+    const { data, error } = await supabase
+      .from("tenants")
+      .select("id")
+      .eq("status", "active")
+      .ilike("phone", `%${phone.slice(-9)}`)
+      .limit(1)
+    if (!error && data?.length) return true
+  }
+
+  // Preserve the existing acceptance policy: unmatched payments are kept for
+  // reconciliation instead of being rejected before they can be reviewed.
   return true
 }
