@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { withAuth, dbError } from "@/lib/api"
 import { z } from "zod"
-import { neonConfigured, getDb } from "@/lib/db/neon"
 import { createClient } from "@/lib/supabase/server"
 
 /**
