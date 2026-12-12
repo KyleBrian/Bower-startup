@@ -12,6 +12,40 @@ const ARRANGEMENT_FIELDS = [
   "lead_member_id", "assigned_member_id", "agreement_document_id", "notes",
 ] as const
 
+function validateFeeConfiguration(feeModel: string, percentage: number | null, fixed: number | null, perUnit: number | null) {
+  const normalized = {
+    fee_percentage: percentage,
+    fixed_fee_amount: fixed,
+    per_unit_fee_amount: perUnit,
+  }
+
+  if (feeModel === "none") return { fee_percentage: null, fixed_fee_amount: null, per_unit_fee_amount: null }
+  if (feeModel === "percentage") {
+    if (percentage === null || percentage <= 0 || percentage > 100) throw new HttpError("Percentage fee must be greater than 0 and no more than 100", 400)
+    return { ...normalized, fixed_fee_amount: null, per_unit_fee_amount: null }
+  }
+  if (feeModel === "fixed") {
+    if (fixed === null || fixed <= 0) throw new HttpError("Fixed management fee must be greater than 0", 400)
+    return { ...normalized, fee_percentage: null, per_unit_fee_amount: null }
+  }
+  if (feeModel === "hybrid") {
+    if (percentage === null || percentage <= 0 || percentage > 100 || fixed === null || fixed <= 0) {
+      throw new HttpError("Hybrid fees require a valid percentage and a fixed amount greater than 0", 400)
+    }
+    return { ...normalized, per_unit_fee_amount: null }
+  }
+  if (feeModel === "per_unit") {
+    if (perUnit === null || perUnit <= 0) throw new HttpError("Per-unit management fee must be greater than 0", 400)
+    return { ...normalized, fee_percentage: null, fixed_fee_amount: null }
+  }
+  throw new HttpError("Invalid management fee model", 400)
+}
+
+function validateAgreementDates(start: string | null, end: string | null) {
+  if (!start) throw new HttpError("An agreement start date is required", 400)
+  if (end && end < start) throw new HttpError("Agreement end date cannot be before its start date", 400)
+}
+
 function buildArrangement(fields: Record<string, any>, createdBy?: string) {
   const companyId = blankToNull(fields.company_id)
   if (!companyId) throw new HttpError("Select the management company for this agreement", 400)
@@ -28,6 +62,20 @@ function buildArrangement(fields: Record<string, any>, createdBy?: string) {
   const status = fields.status || "pending"
   if (!STATUSES.includes(status)) throw new HttpError("Invalid agreement status", 400)
 
+  const effectiveFrom = (blankToNull(fields.effective_from) as string | null) || new Date().toISOString().slice(0, 10)
+  const effectiveTo = blankToNull(fields.effective_to) as string | null
+  validateAgreementDates(effectiveFrom, effectiveTo)
+
+  const currency = String(fields.currency || "KES").toUpperCase()
+  if (!/^[A-Z]{3}$/.test(currency)) throw new HttpError("Currency must be a three-letter ISO currency code", 400)
+
+  const fees = validateFeeConfiguration(
+    feeModel,
+    toNumberOrNull(fields.fee_percentage),
+    toNumberOrNull(fields.fixed_fee_amount),
+    toNumberOrNull(fields.per_unit_fee_amount),
+  )
+
   return {
     ...(createdBy ? { created_by: createdBy } : {}),
     company_id: companyId,
@@ -35,13 +83,11 @@ function buildArrangement(fields: Record<string, any>, createdBy?: string) {
     agreement_reference: blankToNull(fields.agreement_reference),
     service_scope: [...new Set(serviceScope)],
     fee_model: feeModel,
-    fee_percentage: toNumberOrNull(fields.fee_percentage),
-    fixed_fee_amount: toNumberOrNull(fields.fixed_fee_amount),
-    per_unit_fee_amount: toNumberOrNull(fields.per_unit_fee_amount),
-    currency: String(fields.currency || "KES").toUpperCase(),
+    ...fees,
+    currency,
     billing_frequency: billingFrequency,
-    effective_from: blankToNull(fields.effective_from) || new Date().toISOString().slice(0, 10),
-    effective_to: blankToNull(fields.effective_to),
+    effective_from: effectiveFrom,
+    effective_to: effectiveTo,
     status,
     lead_member_id: blankToNull(fields.lead_member_id),
     assigned_member_id: blankToNull(fields.assigned_member_id),
@@ -72,6 +118,7 @@ export const POST = withAuth(async (req, { supabase, userId }, params) => {
     .single()
 
   if (error?.code === "23P01") throw new HttpError("This agency's unit/service/date scope overlaps an existing active or pending agreement. Adjust the scope or dates.", 409)
+  if (error?.code === "23505") throw new HttpError("That agreement reference is already used by this company", 409)
   if (error?.code === "42501") throw new HttpError("You need company administrator or manager access and permission for this property to create an agreement.", 403)
   if (error) return dbError("app/api/properties/[id]/management-arrangements/route.ts", error, 400)
   return successResponse(data, 201)
