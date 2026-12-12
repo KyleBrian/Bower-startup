@@ -14,8 +14,8 @@ resolves in the repository as of this commit.
 
 | Path | When it is used | Isolation mechanism |
 |---|---|---|
-| **retired SQL provider Postgres** (primary) | `legacy database URL variable` set — `retired database client module:23-42` | **Application-layer `.eq("user_id", userId)` only. No RLS.** `db/migrations/001-core.sql:9-13`, `lib/api/with-db-auth.ts:14-15` |
-| **Supabase Postgres** (legacy fallback) | `legacy database URL variable` absent | Postgres RLS policies in `supabase-setup/*.sql` |
+| **retired SQL provider Postgres** (primary) | `retired connection setting` set — `retired database client module:23-42` | **Application-layer `.eq("user_id", userId)` only. No RLS.** `db/migrations/001-core.sql:9-13`, `lib/api/with-db-auth.ts:14-15` |
+| **Supabase Postgres** (legacy fallback) | `retired connection setting` absent | Postgres RLS policies in `supabase-setup/*.sql` |
 
 ---
 
@@ -232,7 +232,7 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
   `national_id: blankToNull(fields.national_id) || blankToNull(fields.id_number)`.
 * **Impact:** A Kenyan national ID is a state-issued identity document number. It is the single highest-value
   field in the schema: it is sufficient for identity fraud and it is special-category-adjacent personal data
-  under the Data Protection Act 2019. Every path that can read the table — a leaked `legacy database URL variable`, a retired SQL provider
+  under the Data Protection Act 2019. Every path that can read the table — a leaked `retired connection setting`, a retired SQL provider
   console share, a read-only role, the `backups.payload` snapshot (§1.19) or the CSV export — yields it in
   clear text for every customer of the platform. There is no field-level control at all today.
 * **Fix:** Encrypt `tenants.national_id` with AES-256-GCM (randomised mode) using the envelope and key
@@ -358,7 +358,7 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
 * **Evidence:** `getDb()` opens a retired SQL provider HTTP connection and every column in §1 is stored as plain text. There
   is no envelope format, no key id, no rotation support and no key-management code path in the repo.
 * **Impact:** The retired SQL provider connection string is the only control between an attacker and every landlord's tenant
-  PII. A leaked `legacy database URL variable` (Vercel env var, `.env` on a laptop, a retired SQL provider branch share, a `sql.unsafe`
+  PII. A leaked `retired connection setting` (Vercel env var, `.env` on a laptop, a retired SQL provider branch share, a `sql.unsafe`
   injection) yields plaintext national IDs, phone numbers and M-Pesa records for every customer. The
   published security page already tells the market the product is "AES-256 at rest"
   (`app/(marketing)/security/page.tsx:16`) — a claim that is only true of the *infrastructure provider's*
