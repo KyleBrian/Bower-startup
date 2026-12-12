@@ -28,10 +28,15 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
   if (fields.first_name !== undefined) update.first_name = blankToNull(fields.first_name)
   if (fields.last_name !== undefined) update.last_name = blankToNull(fields.last_name)
   if (fields.full_name !== undefined || fields.first_name !== undefined || fields.last_name !== undefined) {
+    const { data: currentName, error: currentNameError } = await supabase
+      .from("tenants").select("first_name,last_name,full_name").eq("id", params.id).maybeSingle()
+    if (currentNameError || !currentName) throw new HttpError("Tenant not found", 404)
     const provided = blankToNull(fields.full_name) as string | null
-    const first = fields.first_name !== undefined ? blankToNull(fields.first_name) : null
-    const last = fields.last_name !== undefined ? blankToNull(fields.last_name) : null
-    if (provided || first || last) update.full_name = provided || [first, last].filter(Boolean).join(" ")
+    const first = fields.first_name !== undefined ? blankToNull(fields.first_name) : currentName.first_name
+    const last = fields.last_name !== undefined ? blankToNull(fields.last_name) : currentName.last_name
+    const merged = provided || [first, last].filter(Boolean).join(" ") || currentName.full_name
+    if (!merged) throw new HttpError("Tenant name cannot be empty", 400)
+    update.full_name = merged
   }
   if (fields.email !== undefined) update.email = blankToNull(fields.email)
   if (fields.phone !== undefined) update.phone = String(fields.phone || "").trim()
@@ -45,15 +50,20 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
       update.company_id = null
       update.unit_id = null
       update.assigned_member_id = null
+      update.management_arrangement_id = null
     } else {
       const { data: property, error: propertyError } = await supabase
         .from("properties").select("id, company_id").eq("id", propertyId).maybeSingle()
       if (propertyError || !property) throw new HttpError("The selected property is not available in this workspace", 404)
       update.company_id = property.company_id
       update.unit_id = fields.unit_id === undefined ? null : blankToNull(fields.unit_id)
+      update.assigned_member_id = null
+      update.management_arrangement_id = null
     }
   } else if (fields.unit_id !== undefined) {
     update.unit_id = blankToNull(fields.unit_id)
+    update.assigned_member_id = null
+    update.management_arrangement_id = null
   }
   if (fields.emergency_contact_name !== undefined) update.emergency_contact_name = blankToNull(fields.emergency_contact_name)
   if (fields.emergency_contact_phone !== undefined) update.emergency_contact_phone = blankToNull(fields.emergency_contact_phone)
