@@ -66,7 +66,6 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   if (rent === null) throw new HttpError("rent_amount is required", 400)
 
   const insert: Record<string, any> = {
-    user_id: userId,
     name: fields.name,
     address: fields.address,
     city: fields.city,
@@ -81,14 +80,6 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     size_sqft: toNumberOrNull(fields.size_sqft) ?? toNumberOrNull(fields.square_feet),
     amenities: Array.isArray(fields.amenities) ? fields.amenities : [],
   }
-
-  const { data, error } = await supabase
-    .from("properties")
-    .insert([insert])
-    .select()
-    .single()
-
-  if (error) return dbError("app/api/properties/route.ts", error, 500)
 
   const legacyName = blankToNull(fields.primary_party_name) as string | null
   const legacyRole = ["owner", "manager", "agent", "agency"].includes(fields.primary_party_role)
@@ -107,8 +98,8 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
         }]
       : []
 
-  const { data: managementResult, error: managementError } = await supabase.rpc("save_property_management", {
-    p_property_id: data.id,
+  const { data, error } = await supabase.rpc("create_property_with_management", {
+    p_property: insert,
     p_company_id: blankToNull(fields.company_id),
     p_landlord_id: blankToNull(fields.landlord_id),
     p_managing_agent_id: blankToNull(fields.managing_agent_id),
@@ -116,10 +107,6 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     p_relationships: relationships,
   })
 
-  if (managementError) {
-    await supabase.from("properties").delete().eq("id", data.id).eq("user_id", userId)
-    return dbError("app/api/properties/route.ts:save_property_management", managementError, 400)
-  }
-
-  return successResponse({ ...data, management: managementResult }, 201)
+  if (error) return dbError("app/api/properties/route.ts:create_property_with_management", error, 400)
+  return successResponse(data, 201)
 })
