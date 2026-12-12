@@ -30,7 +30,7 @@ test("Supabase is the only runtime database provider", () => {
   const migrationRollback = read("app/api/migrations/rollback/route.ts")
   const encryptionBackfill = read("scripts/backfill-encryption.ts")
   const reconciliationMigration = read("supabase-setup/55-reconciliation-atomic-actions.sql")
-  const databaseGuardMigration = read("supabase-setup/56-reconciliation-guards-and-index-cleanup.sql")
+  const databaseGuardMigration = read("supabase-setup/60-reconciliation-guards-and-index-cleanup.sql")
   const matchMethodMigration = read("supabase-setup/56-reconciliation-closest-amount-method.sql")
   const intakeMigration = read("supabase-setup/57-public-intake-tables.sql")
   const publicSubmissions = read("lib/api/public-submissions.ts")
@@ -62,13 +62,13 @@ test("Supabase is the only runtime database provider", () => {
   assert.match(matchMethodMigration, /\x27closest_amount\x27::text/)
 
   for (const table of ["newsletter_subscribers", "contact_submissions", "support_tickets", "customer_requests", "customer_request_votes"]) {
-    assert.match(intakeMigration, new RegExp(`CREATE TABLE IF NOT EXISTS public\.${table}`, "i"))
-    assert.match(intakeMigration, new RegExp(`ALTER TABLE public\.${table} ENABLE ROW LEVEL SECURITY`, "i"))
+    assert.match(intakeMigration, new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table}`, "i"))
+    assert.match(intakeMigration, new RegExp(`ALTER TABLE public\\.${table} ENABLE ROW LEVEL SECURITY`, "i"))
   }
-  assert.match(intakeMigration, /REVOKE ALL ON TABLE[\\s\\S]*FROM anon, authenticated/)
+  assert.match(intakeMigration, /REVOKE ALL ON TABLE[\s\S]*FROM anon, authenticated/)
   assert.match(intakeMigration, /TO service_role/)
   assert.match(publicSubmissions, /createServiceClient\\(\\)/)
-  assert.match(quotationMigration, /ALTER TABLE public\.quotations[\\s\\S]*ADD COLUMN IF NOT EXISTS contractor_ids uuid\\[\\]/i)
+  assert.match(quotationMigration, /ALTER TABLE public\.quotations[\s\S]*ADD COLUMN IF NOT EXISTS contractor_ids uuid\[\]/i)
   for (const column of ["email_blind_index", "phone_blind_index", "msisdn_blind_index"]) {
     assert.ok(blindIndexMigration.includes(column), column)
   }
