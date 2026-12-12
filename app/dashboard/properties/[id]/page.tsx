@@ -12,6 +12,7 @@ import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
 import { DeleteButton } from "@/components/delete-button"
 import { PropertyPhotoGallery } from "@/components/property-photo-gallery"
+import { PropertyManagementPanel } from "@/components/property-management-panel"
 import { createClient } from "@/lib/supabase/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
@@ -119,7 +120,7 @@ export default function PropertyPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Property details" description="Recorded facts for this unit.">
+        <Panel title="Property details" description="Recorded facts for this property.">
           <dl className="divide-y divide-border/60">
             <Field label="Type">
               <span className="capitalize">{property.type || property.property_type || "—"}</span>
@@ -226,6 +227,8 @@ export default function PropertyPage() {
           ) : null}
         </div>
       ) : null}
+
+      <PropertyManagementPanel propertyId={params.id} />
 
       <PropertyPhotoGallery propertyId={params.id} />
     </div>
