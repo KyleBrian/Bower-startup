@@ -96,13 +96,13 @@ PropDesk encryption backfill
   batch size: 500
 
 No database configured — nothing to do.
-  Set legacy database URL variable (or legacy database URL variable) to the retired SQL provider connection string and re-run.
+  Set retired connection setting (or retired connection setting) to the retired SQL provider connection string and re-run.
 $ echo $?
 0
 ```
 
 Exit code 0, clear message, no writes — that is the required behaviour when no database is
-configured. (This sandbox has no `legacy database URL variable`.)
+configured. (This sandbox has no `retired connection setting`.)
 
 ### 2.5 The backfill — against a database (verification, not part of the deliverable)
 
@@ -112,7 +112,7 @@ and is not part of the deliverable). It speaks the driver's protocol, so the rea
 `retired standalone SQL driver` client, the real script and the real SQL are all exercised.
 
 ```
-$ legacy database URL variable="postgresql://user:pass@db.fake-retired SQL provider.test/propdesk" \
+$ retired connection setting="postgresql://user:pass@db.fake-retired SQL provider.test/propdesk" \
   PROPDESK_ENCRYPTION_KEYS='{"v1":"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}' \
   PROPDESK_BLIND_INDEX_KEYS='{"b1":"YmxpbmQtaW5kZXgta2V5LWIxLTMyLWJ5dGVzLWFiY3g="}' \
   npx tsx scripts/backfill-encryption.ts --dry-run
@@ -434,7 +434,7 @@ change: `app/api/cron/run/route.ts:26-32`, `app/api/migrations/run/route.ts:49`,
    triggers the uniqueness check. `paybills` is not in this project's retired SQL provider schema and is not in my
    plan, so no constraint was touched — but it **must** be migrated in the same change that encrypts
    `paybills.number`, otherwise duplicate paybill numbers silently become possible.
-6. **A real end-to-end run of the backfill.** This sandbox has no Postgres and no `legacy database URL variable`.
+6. **A real end-to-end run of the backfill.** This sandbox has no Postgres and no `retired connection setting`.
    The database path was verified against a fake retired SQL provider endpoint (see §2.5) — the SQL, the bound
    parameters, the counters, the idempotency and the error paths are all exercised — but the script
    has **not** run against a real Postgres server. The SQL is plain Postgres and was reviewed by
