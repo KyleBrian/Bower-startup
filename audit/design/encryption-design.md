@@ -1,3 +1,5 @@
+> **Historical snapshot — not current implementation guidance.** This material was captured before Bower consolidated on Supabase Postgres. Its provider, schema and deployment findings describe a retired code path; verify every finding against the current repository and live Supabase database before acting. Current architecture: `docs/architecture/bower-system-architecture.md` and `db/README.md`.
+
 # PropDesk Africa — Encryption at Rest, Key Management & Data Protection
 
 **Implementation specification.** This is the build guide for the cycle that follows
@@ -40,7 +42,7 @@ this reason and blocks everything else.
 
 1. Sensitive PII is unreadable in the database, in the backups, in the CSV/JSON exports and in any
    dump, without the application key.
-2. A stolen database credential, a leaked `DATABASE_URL`, an over-broad SQL grant or a careless
+2. A stolen database credential, a leaked `legacy database URL variable`, an over-broad SQL grant or a careless
    `select *` does not yield national ID numbers, phone numbers, M-Pesa MSISDNs or payer names.
 3. The key can be rotated without downtime and without a schema change, and a row written under an
    old key is transparently re-encrypted.
@@ -52,7 +54,7 @@ this reason and blocks everything else.
 
 ### Non-goals
 
-* **We are not replacing the platform's disk encryption.** Neon and Supabase both encrypt volumes at
+* **We are not replacing the platform's disk encryption.** retired SQL provider and Supabase both encrypt volumes at
   rest. Application-layer encryption is *defence in depth*: it survives the loss of a database
   credential, which disk encryption does not.
 * **We are not encrypting free-text columns** (`notes.content`, `documents.notes`, …). Column-wise
@@ -74,7 +76,7 @@ this reason and blocks everything else.
 
 | Threat | Control in this design |
 |---|---|
-| Leaked `DATABASE_URL` / Neon credential → `select *` | Field encryption (AES-256-GCM) + blind index for the few searchable fields |
+| Leaked `legacy database URL variable` / retired SQL provider credential → `select *` | Field encryption (AES-256-GCM) + blind index for the few searchable fields |
 | Read-only DB role with broad SELECT | Same — ciphertext only |
 | `backups.payload` jsonb / the `backups` bucket | §12.4 — the payload is encrypted before it is persisted |
 | SQL injection reading another tenant's row | Ciphertext is useless without the key; row-level scoping is fixed in CRYPTO-016/023/025 |
@@ -85,7 +87,7 @@ this reason and blocks everything else.
 | Stolen backup file from the `backups` bucket | §12.4 |
 | Public URL for an identity document | §12 — private buckets + signed URLs |
 
-**Explicitly out of scope:** SQL injection in general, auth bypass, RLS deployment on Neon
+**Explicitly out of scope:** SQL injection in general, auth bypass, RLS deployment on retired SQL provider
 (CRYPTO-016 option (b)), a full KMS migration (§3.4, Phase 3), and per-tenant DEK wrapping
 (§13.3, Phase 2).
 
@@ -109,7 +111,7 @@ const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 })
 * **FIPS-capable.** Node ships FIPS-validated crypto builds; a financial-services-adjacent product
   should not need a bespoke library to claim that.
 * **Zero install cost.** `node:crypto` is in the runtime. `package.json` does not change. Vercel's
-  serverless Node runtime, the Neon HTTP driver and `tsx` scripts all work unchanged.
+  serverless Node runtime, the retired SQL provider HTTP driver and `tsx` scripts all work unchanged.
 
 ### 3.2 Comparison
 
@@ -117,16 +119,16 @@ const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 })
 |---|---|---|
 | **`node:crypto` AES-256-GCM** | ✅ **Chosen** | Zero dependencies; synchronous; AES-NI accelerated; FIPS-capable; stable API across Node 18/20/22/24; works in Vercel serverless with no build flags; the envelope can be built in a few lines. |
 | **libsodium** (`libsodium-wrappers` / `libsodium`) | ❌ Rejected | Strictly better *cryptography* in one respect: `crypto_secretbox` (XSalsa20-Poly1305) and XChaCha20-Poly1305 with a 24-byte nonce remove the GCM nonce-reuse hazard entirely. But: `libsodium-wrappers` is a ~100 KB WASM blob with an async init, and the `libsodium` npm package is a native addon that needs node-gyp at install time — exactly the "build breakage on Vercel" risk this design must avoid. It also gives us *no* advantage here, because the nonce discipline is enforced by construction: a fresh `randomBytes(12)` per encryption, and the code never accepts a caller-supplied IV. We get the same AEAD property from a standard library. If we later want XChaCha20-Poly1305, `node:crypto` 24.11+ exposes `chacha20-poly1305` — no dependency needed. |
-| **AWS KMS** | ⏸ Deferred (Phase 3) | Best *key custody*: no key material in the app, CloudTrail, IAM policies, automatic rotation. But it costs a network round trip **per field decrypt** — a tenant list of 200 rows becomes 200 KMS calls or a batch — and it introduces a fourth cloud dependency (AWS) plus a new hard failure mode into the request path of a product hosted on Vercel + Neon + Supabase. It also does not give you a blind index for free (you would use KMS HMAC, which is AWS-specific). **The design is deliberately shaped so this swap is possible later without changing a single ciphertext:** the envelope names a *key id*, and the registry maps key id → key bytes. Replacing the registry with "key id → AWS KMS CMK" is a change to one file (§4.2). Do not pay the latency cost before the product needs it. |
-| **pgcrypto** (Postgres-side encryption) | ❌ Rejected | Three problems. (1) **Key custody is inverted:** the key must be sent to the database on every call, so it transits the network as a query parameter — it lands in Neon's query log, in any proxy, and in the Neon HTTP driver's request body. A database operator with log access would have the key, which defeats the purpose. (2) `pgcrypto`'s `pgp_sym_encrypt` produces PGP-armoured output (headers, armour, base64), not a compact envelope — several kilobytes per field. (3) The application still needs the key to decrypt, so you end up holding it anyway *and* paying a network round trip per field. pgcrypto is the right tool when the *database* must be the only holder of the key; that is not our threat model. |
+| **AWS KMS** | ⏸ Deferred (Phase 3) | Best *key custody*: no key material in the app, CloudTrail, IAM policies, automatic rotation. But it costs a network round trip **per field decrypt** — a tenant list of 200 rows becomes 200 KMS calls or a batch — and it introduces a fourth cloud dependency (AWS) plus a new hard failure mode into the request path of a product hosted on Vercel + retired SQL provider + Supabase. It also does not give you a blind index for free (you would use KMS HMAC, which is AWS-specific). **The design is deliberately shaped so this swap is possible later without changing a single ciphertext:** the envelope names a *key id*, and the registry maps key id → key bytes. Replacing the registry with "key id → AWS KMS CMK" is a change to one file (§4.2). Do not pay the latency cost before the product needs it. |
+| **pgcrypto** (Postgres-side encryption) | ❌ Rejected | Three problems. (1) **Key custody is inverted:** the key must be sent to the database on every call, so it transits the network as a query parameter — it lands in retired SQL provider's query log, in any proxy, and in the retired SQL provider HTTP driver's request body. A database operator with log access would have the key, which defeats the purpose. (2) `pgcrypto`'s `pgp_sym_encrypt` produces PGP-armoured output (headers, armour, base64), not a compact envelope — several kilobytes per field. (3) The application still needs the key to decrypt, so you end up holding it anyway *and* paying a network round trip per field. pgcrypto is the right tool when the *database* must be the only holder of the key; that is not our threat model. |
 | **Deterministic AES (fixed IV / ECB / AES-SIV)** | ❌ Rejected | See §9.2. A fixed IV under GCM is catastrophic (nonce reuse breaks the authentication guarantee and leaks plaintext XOR); ECB leaks block structure; SIV is not in `node:crypto`. We get searchable equality the safe way — a blind index — instead. |
 
 ### 3.3 Why application-layer encryption at all, when the platform already encrypts disks
 
-Neon encrypts volumes at rest; Supabase encrypts Storage at rest. Those controls protect against
+retired SQL provider encrypts volumes at rest; Supabase encrypts Storage at rest. Those controls protect against
 someone stealing the physical disk or a backup tape. They do **not** protect against:
 
-* a leaked `DATABASE_URL` (a live read credential);
+* a leaked `legacy database URL variable` (a live read credential);
 * a read-only Postgres role created for a report or a support engineer;
 * `select *` in a support session, a log pipeline, or an error report;
 * an accidental `pg_dump` that lands in a shared bucket;
@@ -973,7 +975,7 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     context: "tenants.emergency_contact_name",
     lookup: "none",
     rationale:
-      "Third-party PII (the emergency contact is neither landlord nor tenant). Column exists only on the Supabase path today — add it to the Neon schema first (CRYPTO-022).",
+      "Third-party PII (the emergency contact is neither landlord nor tenant). Column exists only on the Supabase path today — add it to the retired SQL provider schema first (CRYPTO-022).",
   },
   {
     table: "tenants",
@@ -1439,9 +1441,9 @@ returns only server-side files.
 
 **Also in Phase 0:** `/api/export` (`app/api/export/route.ts:20-29`) and
 `/api/backup/csv/[table]` (`app/api/backup/csv/[table]/route.ts:19-21`) read through the
-**Supabase** client while the API routes write through **Neon**. On a Neon deployment those two
+**Supabase** client while the API routes write through **retired SQL provider**. On a retired SQL provider deployment those two
 paths do not even see the same rows. Point both at the same data layer the rest of the app uses
-(`getDb()` from `lib/db/neon.ts:36-42` when `neonConfigured()`, otherwise the Supabase client), so
+(`getDb()` from `retired database client module:36-42` when `legacyDatabaseConfigured()`, otherwise the Supabase client), so
 that "the export shows my data" is true. This is the same defect as CRYPTO-016/025 seen from the
 export angle, and it must be fixed before the export can be made decrypt-aware in §14.4.
 
@@ -1478,7 +1480,7 @@ already read from the row (and therefore already decrypted by the read path) is 
 | Route | Change |
 |---|---|
 | `app/api/mpesa/stkpush/route.ts:65-77` | `encryptRow("mpesa_transactions", tx)` before the insert. `phone` is the MSISDN. |
-| `app/api/mpesa/c2b/confirmation/route.ts:163-181` (Neon) and `:235-251` (Supabase) | Encrypt `msisdn`, `first_name`, `middle_name`, `last_name`, `bill_ref_number`; **replace `raw`/`raw_callback` with the whitelist** (§12.1). |
+| `app/api/mpesa/c2b/confirmation/route.ts:163-181` (retired SQL provider) and `:235-251` (Supabase) | Encrypt `msisdn`, `first_name`, `middle_name`, `last_name`, `bill_ref_number`; **replace `raw`/`raw_callback` with the whitelist** (§12.1). |
 | `app/api/mpesa/callback/route.ts:69-77` | `raw_callback: body` → the whitelist. |
 | `app/api/paybill/route.ts` (create/update) | `encryptRow("paybills", row)` — `number` becomes an envelope, `number_bidx` is written. |
 | `app/api/profile/route.ts:24-41` | `encryptRow("user_profiles", update)`. |
@@ -1535,7 +1537,7 @@ alter table public.paybills
   add constraint paybills_user_id_number_bidx_type_key
   unique (user_id, number_bidx, type);
 
--- Third-party PII columns missing from the Neon schema (CRYPTO-022).
+-- Third-party PII columns missing from the retired SQL provider schema (CRYPTO-022).
 alter table public.tenants
   add column if not exists emergency_contact_name text,
   add column if not exists emergency_contact_phone text;
@@ -1577,7 +1579,7 @@ holds an envelope. This means:
 * a partially-migrated table is valid: `decryptField` passes legacy plaintext through;
 * `text` holds a ~150-character envelope comfortably.
 
-**One column type caveat:** `tenants.national_id` has no length constraint in the Neon schema
+**One column type caveat:** `tenants.national_id` has no length constraint in the retired SQL provider schema
 (`db/migrations/001-core.sql:84`), so an envelope fits. Verify no `varchar(n)` constraint exists on
 the Supabase path (`supabase-setup/01-create-tables.sql:64` is `TEXT` ✓).
 
@@ -1971,13 +1973,13 @@ the public site.
 
 | File:line | Current claim | Change to |
 |---|---|---|
-| `app/(marketing)/legal/privacy/page.tsx:51-53` | "stored in our Supabase (PostgreSQL) project, hosted on AWS … We use Supabase's row-level security…" | "Your data is stored in a managed **Neon** Postgres database, with identity documents and photos in **Supabase Storage** private buckets. Records are scoped per account in the application layer and each account's sensitive fields are encrypted with AES-256-GCM before they are written." |
+| `app/(marketing)/legal/privacy/page.tsx:51-53` | "stored in our Supabase (PostgreSQL) project, hosted on AWS … We use Supabase's row-level security…" | "Your data is stored in a managed **retired SQL provider** Postgres database, with identity documents and photos in **Supabase Storage** private buckets. Records are scoped per account in the application layer and each account's sensitive fields are encrypted with AES-256-GCM before they are written." |
 | `app/(marketing)/legal/privacy/page.tsx:52` | "Backups are encrypted at rest and in transit." | "Backups are encrypted at rest and in transit." — **only** once §14.4 ships. Until then: "Backups are stored encrypted at rest by our infrastructure provider and, from the next release, encrypted again by PropDesk before they are written." |
 | `app/(marketing)/legal/privacy/page.tsx:67-73` | "You can export, correct or delete your data at any time from Settings → Data." | Keep **only** if §14.1 ships. Otherwise: "You can export or correct your data at any time from Settings → Data. To delete your account, email us and we will action it within 30 days." |
 | `app/(marketing)/legal/privacy/page.tsx:31-38` | "What we collect" | Add the emergency-contact details and the third-party payer details (CRYPTO-022, CRYPTO-003). |
-| `app/(marketing)/legal/dpa/page.tsx:73-79` | Sub-processor list: "Supabase (PostgreSQL hosting) — primary database"; "Amazon Web Services — backup storage" | Add **Neon** (primary database, with its region) and correct the backup-storage vendor to Supabase Storage. Keep the 30-day notification promise. |
-| `app/(marketing)/legal/dpa/page.tsx:82-88` | "encryption in transit and at rest, row-level security, audit logging" | "encryption in transit, application-layer encryption of tenant personal data, and audit logging of access to sensitive records." Remove "row-level security" unless RLS is deployed on Neon (CRYPTO-016 option (b)). |
-| `app/(marketing)/legal/dpa/page.tsx:99-105` | "EU (Frankfurt) and Kenya (Nairobi) … region locking on Agency and Enterprise plans" | State the actual Neon region, or drop the region-locking claim until it is implemented. |
+| `app/(marketing)/legal/dpa/page.tsx:73-79` | Sub-processor list: "Supabase (PostgreSQL hosting) — primary database"; "Amazon Web Services — backup storage" | Add **retired SQL provider** (primary database, with its region) and correct the backup-storage vendor to Supabase Storage. Keep the 30-day notification promise. |
+| `app/(marketing)/legal/dpa/page.tsx:82-88` | "encryption in transit and at rest, row-level security, audit logging" | "encryption in transit, application-layer encryption of tenant personal data, and audit logging of access to sensitive records." Remove "row-level security" unless RLS is deployed on retired SQL provider (CRYPTO-016 option (b)). |
+| `app/(marketing)/legal/dpa/page.tsx:99-105` | "EU (Frankfurt) and Kenya (Nairobi) … region locking on Agency and Enterprise plans" | State the actual retired SQL provider region, or drop the region-locking claim until it is implemented. |
 | `app/(marketing)/legal/dpa/page.tsx:114-120` | "Within 90 days of subscription termination … delete all personal data" | Keep **only** if §14.3 ships. |
 | `app/(marketing)/security/page.tsx:16` | "TLS 1.3 in transit. AES-256 at rest. Per-tenant encryption keys in our roadmap." | "TLS 1.3 in transit. Application-layer AES-256-GCM encryption of tenant national ID numbers, phone numbers and payment identifiers. Per-tenant encryption keys are on our roadmap." |
 | `app/(marketing)/help/page.tsx:68,71-72` | "Supabase (PostgreSQL) on AWS, in the EU (Frankfurt) and Kenya (Nairobi) regions…"; "Settings → Data → Delete account. We delete within 30 days" | Match the privacy page exactly. |
@@ -2093,7 +2095,7 @@ grep -rn "NEXT_PUBLIC_.*\(ENCRYPTION\|SECRET\|KEY\)" . --include=*.ts --include=
 | The blind-index key enables offline dictionary attacks on phone numbers. | Keep it separate from the encryption key, rotate it, and treat a blind-index leak as a partial PII breach. |
 | A half-migrated table is valid but **mixed**: some rows plaintext, some encrypted. | `decryptField` handles both, the backfill is idempotent, and §17 phase 4 verifies zero plaintext rows before the phase is closed. |
 | A key id removed too early throws on read. | The error is loud and names the key id; the rotation procedure (§13.1) forbids it. |
-| The Neon path and the Supabase path diverge (CRYPTO-022, CRYPTO-025). | Phase 0 forces every sensitive read through the server, which collapses the two paths for the sensitive tables. |
+| The retired SQL provider path and the Supabase path diverge (CRYPTO-022, CRYPTO-025). | Phase 0 forces every sensitive read through the server, which collapses the two paths for the sensitive tables. |
 | Blind-index normaliser drift breaks lookups silently. | One implementation (`normalizePhoneE164`), with a test that compares it to the existing `normalizePhone`. |
 | Encryption makes the export/backup paths non-trivial. | §14.4 specifies the backup key, the decrypt-on-download and the decrypt-aware restore. |
 
@@ -2107,6 +2109,6 @@ These do not block the build; they change what the copy says.
    the tenancy ends. Kenya's tax and accounting rules for rent records are the reason to check.
 2. **Is a 30-day account-deletion SLA acceptable, and is a hard delete acceptable, or must a
    tombstone be kept?** §14.1 keeps a non-identifying tombstone.
-3. **Which Neon region is production in?** The DPA's residency clause has to name it.
+3. **Which retired SQL provider region is production in?** The DPA's residency clause has to name it.
 4. **Do enterprise/agency customers actually need per-tenant keys now?** That decides whether §13.4
    moves from Phase 2 to this cycle.
