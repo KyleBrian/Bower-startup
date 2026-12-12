@@ -38,7 +38,7 @@ test("Supabase is the only runtime database provider", () => {
   const resolveRoute = read("app/api/reconciliation/resolve/route.ts")
   const matchRoute = read("app/api/reconciliation/match/route.ts")
 
-  assert.match(backup, /function getDbLayer\(\): Db\s*\{\s*return supabaseDb\s*\}/)
+  assert.match(backup, /function getDbLayer\(supabaseOverride\?: SupabaseClientInstance\): Db\s*\{\s*return supabaseDb\(supabaseOverride\)\s*\}/)
   assert.match(health, /db: "supabase"/)
   for (const route of [migrationRun, migrationReset, migrationRollback]) {
     assert.match(route, /createServiceClient/)
