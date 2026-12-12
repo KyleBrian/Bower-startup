@@ -25,10 +25,10 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [properties, setProperties] = useState<any[]>([])
-  const [tenants, setTenants] = useState<any[]>([])
+  const [tenants, setTenants] = useState<any[]>([])\n  const [availableUnits, setAvailableUnits] = useState<any[]>([])\n  const [loadingUnits, setLoadingUnits] = useState(false)
   const [formData, setFormData] = useState({
     property_id: maintenanceRequest?.property_id || "",
-    tenant_id: maintenanceRequest?.tenant_id || "",
+    tenant_id: maintenanceRequest?.tenant_id || "",\n    unit_id: maintenanceRequest?.unit_id || "",
     title: maintenanceRequest?.title || "",
     description: maintenanceRequest?.description || "",
     priority: maintenanceRequest?.priority || "medium",
@@ -63,6 +63,22 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
     fetchData()
   }, [])
 
+  useEffect(() => {
+    let active = true
+    if (!formData.property_id) {
+      setAvailableUnits([])
+      setFormData((previous) => ({ ...previous, unit_id: "" }))
+      return
+    }
+    setLoadingUnits(true)
+    fetch(`/api/properties/${formData.property_id}/units`, { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Could not load property units")))
+      .then((data) => { if (active) setAvailableUnits(Array.isArray(data) ? data : []) })
+      .catch(() => { if (active) setAvailableUnits([]) })
+      .finally(() => { if (active) setLoadingUnits(false) })
+    return () => { active = false }
+  }, [formData.property_id])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
@@ -73,7 +89,7 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
         title: formData.title,
         description: formData.description,
         property_id: formData.property_id || null,
-        tenant_id: formData.tenant_id || null,
+        tenant_id: formData.tenant_id && formData.tenant_id !== "no_tenant" ? formData.tenant_id : null,\n        unit_id: formData.unit_id || null,
         priority: formData.priority,
         status: formData.status,
         category: formData.category,
@@ -140,7 +156,7 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="property_id">Property *</Label>
-              <Select value={formData.property_id} onValueChange={(value) => handleChange("property_id", value)}>
+              <Select value={formData.property_id} onValueChange={(value) => { handleChange("property_id", value); handleChange("unit_id", "") }}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select property" />
                 </SelectTrigger>
@@ -150,6 +166,16 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
                       {property.name} - {property.address}
                     </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="unit_id">Unit (Optional)</Label>
+              <Select value={formData.unit_id || "no_unit"} onValueChange={(value) => handleChange("unit_id", value === "no_unit" ? "" : value)} disabled={!formData.property_id || loadingUnits || availableUnits.length === 0}>
+                <SelectTrigger><SelectValue placeholder={loadingUnits ? "Loading units…" : "Property-level request"} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="no_unit">No specific unit</SelectItem>
+                  {availableUnits.map((unit) => <SelectItem key={unit.id} value={unit.id}>{unit.unit_code}{unit.name ? ` · ${unit.name}` : ""}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
