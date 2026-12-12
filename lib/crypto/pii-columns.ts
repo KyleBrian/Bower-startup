@@ -3,7 +3,7 @@
  *
  * The per-column encryption plan for Bower, expressed as code so the
  * read and write paths cannot drift from the documented design
- * (audit/design/encryption-design.md §7) or from the real schema.
+ * and the current Supabase schema.
  *
  * WHAT THIS IS
  *   A list of every database column that holds PII, the mode used to protect
@@ -90,7 +90,7 @@ export interface PiiColumnSpec {
  * `decryptRow` on both the read and the write path.
  *
  * Blind-index columns are named `<column>_blind_index` (see
- * db/migrations/005-encryption.sql). The design document used the shorter
+ * supabase-setup/59-pii-blind-indexes.sql). The design document used the shorter
  * `<column>_bidx`; the SQL in 005-encryption.sql is the authority.
  */
 export const PII_COLUMNS: readonly PiiColumnSpec[] = [
@@ -111,7 +111,7 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     context: "tenants.full_name",
     lookup: "none",
     rationale:
-      "The tenant's legal name. Personal data under the Data Protection Act 2019. Displayed only. NOTE: db/migrations/002-support.sql:run_lease_expiry_scan() interpolates t.full_name into a notification message in SQL — that function must stop reading this column directly (see the integration checklist).",
+      "The tenant's legal name. Personal data under the Data Protection Act 2019. Displayed only. NOTE: the scheduled lease-expiry SQL scan reads this field directly. Do not activate encryption until notification generation no longer reads encrypted names in SQL.",
   },
   {
     table: "tenants",
@@ -208,7 +208,7 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     blindIndexColumn: "phone_blind_index",
     normalize: "phone-e164",
     rationale:
-      "MSISDN of the payer on an STK push (db/migrations/002-support.sql:295, CRYPTO-003). Encrypted plus a blind index so the payer can be found by phone without decrypting every transaction.",
+      "MSISDN of the payer on an STK push (supabase-setup/09-mpesa.sql, CRYPTO-003). Encrypted plus a blind index so the payer can be found by phone without decrypting every transaction.",
   },
   {
     table: "mpesa_transactions",
@@ -239,7 +239,7 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     blindIndexColumn: "phone_blind_index",
     normalize: "phone-e164",
     rationale:
-      "The landlord's own phone number (db/migrations/001-core.sql:38). Encrypted plus a blind index so it can still be matched against a payer's MSISDN without decrypting every row.",
+      "The landlord's own phone number (supabase-setup/00-signup-bootstrap.sql). Encrypted plus a blind index so it can still be matched against a payer's MSISDN without decrypting every row.",
   },
   {
     table: "user_profiles",
@@ -248,7 +248,7 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     context: "user_profiles.full_name",
     lookup: "none",
     rationale:
-      "The landlord's legal name (db/migrations/001-core.sql:35). Displayed only.",
+      "The landlord's legal name (supabase-setup/00-signup-bootstrap.sql). Displayed only.",
   },
 
   /* -------------------------------------------------------------- documents */
@@ -259,7 +259,7 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     context: "documents.name",
     lookup: "none",
     rationale:
-      "The document filename (db/migrations/001-core.sql:189) — for identity documents this is itself identifying ('Wanjiku_National_ID.pdf'). Encrypted; never searched, so no blind index.",
+      "The document filename (supabase-setup/01-create-tables.sql) — for identity documents this is itself identifying ('Wanjiku_National_ID.pdf'). Encrypted; never searched, so no blind index.",
   },
 ]
 
