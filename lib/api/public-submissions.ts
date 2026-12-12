@@ -101,15 +101,18 @@ export async function insertSubmission(
     throw new SubmissionStoreError("Refusing to insert an empty row", false)
   }
 
-  // Public endpoints use the server-only service-role client.\n  const supabase = createServiceClient()\n  if (!supabase) {
+  // Public endpoints use the server-only service-role client.
+  const supabase = createServiceClient()
+  if (!supabase) {
     throw new SubmissionStoreError(
       "Supabase service access is not configured for public submissions.",
     )
   }
   const payload: Record<string, unknown> = {}
   for (const [k, v] of entries) payload[k] = v
+  const conflictTarget = table === "customer_request_votes" ? "slug,voter_hash" : "email"
   const query = options.ignoreConflict
-    ? supabase.from(table).upsert(payload, { onConflict: "email", ignoreDuplicates: true }).select("id")
+    ? supabase.from(table).upsert(payload, { onConflict: conflictTarget, ignoreDuplicates: true }).select("id")
     : supabase.from(table).insert(payload).select("id")
   const { data, error } = await query.maybeSingle()
   if (error) {
