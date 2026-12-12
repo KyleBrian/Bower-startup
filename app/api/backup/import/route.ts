@@ -51,5 +51,6 @@ export const POST = withAuth(async (request, { userId }) => {
   }
 
   const result = await restoreBackup(userId, parse.data, optionsParsed.data)
-  return NextResponse.json({ ok: true, result })
+  const status = result.status === "success" ? 200 : result.status === "partial" ? 207 : 422
+  return NextResponse.json({ ok: result.status === "success", result }, { status })
 })
