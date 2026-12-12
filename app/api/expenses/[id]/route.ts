@@ -35,7 +35,7 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
     throw new HttpError("No fields to update", 400)
   }
 
-  const update: Record<string, any> = { ...fields, updated_at: new Date().toISOString() }
+  const update: Record<string, any> = { ...fields }
   if (fields.amount !== undefined) update.amount = toNumberOrNull(fields.amount)
   if (fields.property_id !== undefined) update.property_id = blankToNull(fields.property_id)
   if (fields.unit_id !== undefined) update.unit_id = blankToNull(fields.unit_id)
