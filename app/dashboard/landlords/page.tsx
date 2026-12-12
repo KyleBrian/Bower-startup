@@ -129,7 +129,7 @@ export default function LandlordsPage() {
           <EmptyBlock
             icon={Handshake}
             title="No landlord relationships yet"
-            description="Add a landlord or owner while creating a property. Company-managed landlords will also appear here when your company has onboarded them."
+            description="Landlords and property owners."
           />
         </Panel>
       ) : (
