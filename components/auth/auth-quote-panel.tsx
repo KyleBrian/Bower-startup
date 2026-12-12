@@ -6,7 +6,7 @@ type AuthTestimonial = {
 
 export function AuthQuotePanel({ testimonial }: { testimonial: AuthTestimonial }) {
   return (
-    <aside className="hidden flex-col justify-center border-l border-border px-16 py-20 band-sage lg:flex">
+    <aside className="auth-quote-panel relative hidden flex-col justify-center bg-white px-16 py-20 lg:flex">
       <figure className="mx-auto max-w-xl">
         <span aria-hidden="true" className="block text-7xl font-semibold leading-none text-primary">
           &ldquo;

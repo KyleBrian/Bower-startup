@@ -5,7 +5,7 @@
  * clay dot at the centre. It reads as a doorway at 16px and as an arch at 200px.
  *
  * Two colours, and only two: Bower forest for the arch, clay for the dot.
- * The wordmark is lowercase in the display serif, closed with a clay full stop.
+ * The wordmark is a clean display-serif Bower, without terminal punctuation.
  */
 import Link from "next/link"
 import { cn } from "@/lib/utils"
@@ -85,7 +85,7 @@ export function BrandWordmark({
             inverse ? "text-white" : "text-foreground",
           )}
         >
-          bower<span className={inverse ? "text-[#34F5C5]" : "text-clay"}>.</span>
+          Bower
         </span>
         {(showSubtitle || subtitle) && (
           <span

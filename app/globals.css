@@ -1049,3 +1049,56 @@
     transition: none;
   }
 }
+
+
+/* Authentication pages: quiet, open two-column layout with no nested cards. */
+.auth-page,
+.auth-page > section,
+.auth-page .auth-quote-panel {
+  background: #ffffff !important;
+  color: #151b17;
+}
+
+.auth-page .auth-quote-panel {
+  border: 0 !important;
+}
+
+.auth-page .auth-quote-panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10%;
+  bottom: 10%;
+  width: 1px;
+  background: #e2e5e1;
+}
+
+.auth-page .auth-firebase,
+.auth-page .auth-firebase > *,
+.auth-page .auth-firebase form {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.auth-page .auth-firebase [class*="card"],
+.auth-page .auth-firebase [class*="Card"],
+.auth-page .auth-firebase [data-slot*="card"] {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.auth-page .auth-firebase input,
+.auth-page .auth-firebase input[type="email"],
+.auth-page .auth-firebase input[type="password"],
+.auth-page .auth-firebase input[type="text"] {
+  background: #ffffff !important;
+  color: #151b17 !important;
+  -webkit-text-fill-color: #151b17 !important;
+}
+
+.auth-page .auth-firebase input::placeholder {
+  color: #687069 !important;
+  -webkit-text-fill-color: #687069 !important;
+}

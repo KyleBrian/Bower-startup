@@ -4,7 +4,7 @@ import { AuthQuotePanel } from "@/components/auth/auth-quote-panel"
 import { BrandWordmark } from "@/components/brand-mark"
 
 export const dynamic = "force-dynamic"
-export const metadata: Metadata = { title: "Create account — Bower", description: "Create your Bower account to manage your properties, tenants and payments." }
+export const metadata: Metadata = { title: { absolute: "Create account | Bower Dashboard" }, description: "Create your Bower account to manage your properties, tenants and payments." }
 
 const signUpTestimonial = {
   quote:
@@ -15,7 +15,7 @@ const signUpTestimonial = {
 
 export default function SignUpPage() {
   return (
-    <main className="grid min-h-screen bg-background lg:grid-cols-2">
+    <main className="auth-page grid min-h-screen bg-white lg:grid-cols-2">
       <section className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-sm">
           <BrandWordmark href="/" size="lg" />

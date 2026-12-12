@@ -46,7 +46,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Bower — property operations",
+    default: "Bower | The property management platform",
     template: "%s | Bower",
   },
   description:
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: siteUrl,
-    title: "Bower — a quieter way to run rentals",
+    title: "Bower | The property management platform",
     description:
       "Run your rental portfolio with clarity. M-Pesa paybill + STK Push rent collection, tenant records, quotations, maintenance workflows and live financial reports.",
     siteName: "Bower",
