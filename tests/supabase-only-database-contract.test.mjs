@@ -31,6 +31,8 @@ test("Supabase is the only runtime database provider", () => {
   const encryptionBackfill = read("scripts/backfill-encryption.ts")
   const reconciliationMigration = read("supabase-setup/55-reconciliation-atomic-actions.sql")
   const matchMethodMigration = read("supabase-setup/56-reconciliation-closest-amount-method.sql")
+  const intakeMigration = read("supabase-setup/57-public-intake-tables.sql")
+  const publicSubmissions = read("lib/api/public-submissions.ts")
   const bulkRoute = read("app/api/reconciliation/bulk/route.ts")
   const resolveRoute = read("app/api/reconciliation/resolve/route.ts")
   const matchRoute = read("app/api/reconciliation/match/route.ts")
@@ -50,4 +52,12 @@ test("Supabase is the only runtime database provider", () => {
   assert.match(resolveRoute, /reconciliation_save_decision/)
   assert.match(matchRoute, /reconciliation_save_match/)
   assert.match(matchMethodMigration, /\x27closest_amount\x27::text/)
+
+  for (const table of ["newsletter_subscribers", "contact_submissions", "support_tickets", "customer_requests", "customer_request_votes"]) {
+    assert.match(intakeMigration, new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table}`, "i"))
+    assert.match(intakeMigration, new RegExp(`ALTER TABLE public\\.${table} ENABLE ROW LEVEL SECURITY`, "i"))
+  }
+  assert.match(intakeMigration, /REVOKE ALL ON TABLE[\\s\\S]*FROM anon, authenticated/)
+  assert.match(intakeMigration, /TO service_role/)
+  assert.match(publicSubmissions, /createServiceClient\\(\\)/)
 })
