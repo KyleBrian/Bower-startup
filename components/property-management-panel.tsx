@@ -52,6 +52,7 @@ type Arrangement = {
   status: string
   lead_member_id: string | null
   assigned_member_id: string | null
+  notes: string | null
 }
 
 const inputClass = "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
@@ -256,7 +257,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
       status: agreement.status,
       lead_member_id: agreement.lead_member_id || "",
       assigned_member_id: agreement.assigned_member_id || "",
-      notes: "",
+      notes: agreement.notes || "",
     })
     setNotice(null)
     setError(null)
@@ -397,7 +398,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
                 <label><span className={labelClass}>Billing frequency</span><select className={inputClass} value={agreementForm.billing_frequency} onChange={(e) => setAgreementForm({ ...agreementForm, billing_frequency: e.target.value })}><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="annually">Annually</option><option value="one_off">One-off</option></select></label>
                 <label><span className={labelClass}>Effective from *</span><input required type="date" className={inputClass} value={agreementForm.effective_from} onChange={(e) => setAgreementForm({ ...agreementForm, effective_from: e.target.value })} /></label>
                 <label><span className={labelClass}>Effective to</span><input type="date" className={inputClass} value={agreementForm.effective_to} onChange={(e) => setAgreementForm({ ...agreementForm, effective_to: e.target.value })} /></label>
-                <label><span className={labelClass}>Initial status</span><select className={inputClass} value={agreementForm.status} onChange={(e) => setAgreementForm({ ...agreementForm, status: e.target.value })}><option value="pending">Pending</option><option value="active">Active</option></select></label>
+                <label><span className={labelClass}>Initial status</span><select className={inputClass} value={agreementForm.status} onChange={(e) => setAgreementForm({ ...agreementForm, status: e.target.value })}><option value="pending">Pending</option><option value="active">Active</option><option value="paused">Paused</option></select></label>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
