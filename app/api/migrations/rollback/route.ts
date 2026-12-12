@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const rollbackFile = patch.sql ? patch.sql.replace(/\\.sql$/, ".rollback.sql") : null
+  const rollbackFile = patch.sql ? patch.sql.replace(/\.sql$/, ".rollback.sql") : null
   let rollbackSql: string | null = null
   if (rollbackFile) {
     try {
