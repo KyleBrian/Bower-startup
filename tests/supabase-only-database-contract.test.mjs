@@ -29,6 +29,10 @@ test("Supabase is the only runtime database provider", () => {
   const migrationReset = read("app/api/migrations/reset/route.ts")
   const migrationRollback = read("app/api/migrations/rollback/route.ts")
   const encryptionBackfill = read("scripts/backfill-encryption.ts")
+  const reconciliationMigration = read("supabase-setup/55-reconciliation-atomic-actions.sql")
+  const bulkRoute = read("app/api/reconciliation/bulk/route.ts")
+  const resolveRoute = read("app/api/reconciliation/resolve/route.ts")
+  const matchRoute = read("app/api/reconciliation/match/route.ts")
 
   assert.match(backup, /function getDbLayer\(\): Db\s*\{\s*return supabaseDb\s*\}/)
   assert.match(health, /db: "supabase"/)
@@ -37,4 +41,11 @@ test("Supabase is the only runtime database provider", () => {
   }
   assert.match(encryptionBackfill, /SUPABASE_SERVICE_ROLE_KEY/)
   assert.match(encryptionBackfill, /createClient\(supabaseUrl, serviceRoleKey/)
+
+  assert.match(reconciliationMigration, /CREATE POLICY reconciliation_audit_insert_own/)
+  assert.match(reconciliationMigration, /SECURITY INVOKER/g)
+  assert.doesNotMatch(reconciliationMigration, /SECURITY DEFINER/i)
+  assert.match(bulkRoute, /reconciliation_reject_many/)
+  assert.match(resolveRoute, /reconciliation_save_decision/)
+  assert.match(matchRoute, /reconciliation_save_match/)
 })
