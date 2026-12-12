@@ -215,7 +215,7 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
                   {availableUnits.map((unit) => <SelectItem key={unit.id} value={unit.id}>{unit.unit_code}{unit.name ? ` · ${unit.name}` : ""}</SelectItem>)}
                 </SelectContent>
               </Select>
-              {formData.property_id && !loadingUnits && availableUnits.length === 0 ? <p className="text-xs text-muted-foreground">No unit records exist for this property yet. You can add them from the property management section.</p> : null}
+              {formData.property_id && !loadingUnits && availableUnits.length === 0 ? <p className="text-xs text-muted-foreground">No units recorded for this property.</p> : null}
             </div>
           </div>
 
