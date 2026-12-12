@@ -33,6 +33,7 @@ test("Supabase is the only runtime database provider", () => {
   const matchMethodMigration = read("supabase-setup/56-reconciliation-closest-amount-method.sql")
   const intakeMigration = read("supabase-setup/57-public-intake-tables.sql")
   const publicSubmissions = read("lib/api/public-submissions.ts")
+  const quotationMigration = read("supabase-setup/58-quotation-contractor-ids.sql")
   const bulkRoute = read("app/api/reconciliation/bulk/route.ts")
   const resolveRoute = read("app/api/reconciliation/resolve/route.ts")
   const matchRoute = read("app/api/reconciliation/match/route.ts")
@@ -60,4 +61,5 @@ test("Supabase is the only runtime database provider", () => {
   assert.match(intakeMigration, /REVOKE ALL ON TABLE[\\s\\S]*FROM anon, authenticated/)
   assert.match(intakeMigration, /TO service_role/)
   assert.match(publicSubmissions, /createServiceClient\\(\\)/)
+  assert.match(quotationMigration, /ALTER TABLE public\\.quotations[\\s\\S]*ADD COLUMN IF NOT EXISTS contractor_ids uuid\\[\\]/i)
 })
