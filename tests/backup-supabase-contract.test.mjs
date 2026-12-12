@@ -8,7 +8,8 @@ const read = (path) => readFileSync(resolve(root, path), "utf8")
 
 test("backup exports and restores fail visibly instead of returning empty success", () => {
   const backup = read("lib/backup.ts")
-  assert.match(backup, /Supabase export failed for/)
+  const system = read("lib/system.ts")
+  assert.doesNotMatch(system, /"recurring_expenses"|"document_expiry_reminders"/)\n  assert.match(backup, /Supabase export failed for/)
   assert.match(backup, /Supabase count failed for/)
   assert.match(backup, /Could not record backup metadata/)
   assert.doesNotMatch(backup, /return crypto\.randomUUID\(\)/)
