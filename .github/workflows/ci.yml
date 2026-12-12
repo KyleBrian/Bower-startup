@@ -34,6 +34,7 @@ jobs:
       - run: pnpm test:canonical-url
       - run: pnpm test:property-ownership
       - run: pnpm test:supabase-only-db
+      - run: pnpm test:backup-supabase
       - name: Reject retired database provider references
         run: |
           if grep -RInE '(neon|DATABASE_URL|POSTGRES_URL|POSTGRES_PRISMA_URL|@neondatabase/serverless|neonConfigured|neonDb)' . --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist --exclude-dir=build --exclude-dir=release --exclude='*.log' --exclude='ci.yml'; then
