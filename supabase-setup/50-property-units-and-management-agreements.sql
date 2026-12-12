@@ -32,7 +32,7 @@ create index if not exists property_units_status_idx on public.property_units(pr
 create table if not exists public.property_management_arrangements (
   id uuid primary key default gen_random_uuid(),
   property_id uuid not null references public.properties(id) on delete cascade,
-  unit_id uuid references public.property_units(id) on delete cascade,
+  unit_id uuid references public.property_units(id) on delete restrict,
   company_id uuid not null references public.companies(id) on delete restrict,
   agreement_reference text,
   service_scope text[] not null default '{}',
@@ -112,6 +112,10 @@ as $function$
         p.user_id = private.current_bower_user_id()
         or (
           p.company_id is not null
+          and not exists (
+            select 1 from public.property_management_arrangements a
+            where a.property_id = p.id and a.status = 'active'
+          )
           and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager')
         )
         or exists (
@@ -202,7 +206,11 @@ as $function$
     where p.id = p_property_id
       and (
         p.user_id = private.current_bower_user_id()
-        or (p.company_id is not null and public.is_company_member(p.company_id, private.current_bower_user_id()))
+        or (
+          p.company_id is not null
+          and not exists (select 1 from public.property_management_arrangements a where a.property_id = p.id and a.status = 'active')
+          and public.is_company_member(p.company_id, private.current_bower_user_id())
+        )
         or exists (
           select 1 from public.property_management_arrangements a
           where a.property_id = p.id and a.status = 'active'
@@ -231,6 +239,7 @@ as $function$
         p.user_id = private.current_bower_user_id()
         or (
           p.company_id is not null
+          and not exists (select 1 from public.property_management_arrangements a where a.property_id = p.id and a.status = 'active')
           and public.is_company_member(p.company_id, private.current_bower_user_id())
         )
         or exists (
@@ -265,6 +274,7 @@ as $function$
         p.user_id = private.current_bower_user_id()
         or (
           p.company_id is not null
+          and not exists (select 1 from public.property_management_arrangements a where a.property_id = p.id and a.status = 'active')
           and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager')
         )
         or exists (
