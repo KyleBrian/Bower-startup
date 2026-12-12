@@ -107,54 +107,30 @@ type C2BRow = {
 }
 
 async function pollNewTransactions(userId: string, after: string | null): Promise<C2BRow[]> {
-  if (neonConfigured()) {
-    try {
-      const sql = getDb()
-      const params: any[] = [userId]
-      let where = `where p.user_id = $1`
-      if (after) {
-        params.push(after)
-        where += ` and t.trans_id > $2`
-      }
-      const rows = (await (sql as any).unsafe(
-        `select t.trans_id, t.trans_time, t.trans_amount::float8 as trans_amount,
-                t.business_short_code, t.bill_ref_number, t.msisdn,
-                t.first_name, t.last_name, t.match_status, t.match_method,
-                t.match_confidence::float8 as match_confidence, t.matched_tenant_id, t.created_at
-         from public.c2b_transactions t
-         join public.paybills p on p.id = t.paybill_id
-         ${where}
-         order by t.trans_id desc
-         limit 20`,
-        params,
-      )) as unknown as C2BRow[]
-      return rows
-    } catch {
-      return []
-    }
-  }
   const supa = await createClient()
-  let q = supa
+  let query = supa
     .from("c2b_transactions")
     .select("trans_id, trans_time, trans_amount, business_short_code, bill_ref_number, msisdn, first_name, last_name, match_status, match_method, match_confidence, matched_tenant_id, created_at, paybill_id, paybills!inner(user_id)")
     .eq("paybills.user_id", userId)
     .order("trans_id", { ascending: false })
     .limit(20)
-  if (after) q = q.gt("trans_id", after)
-  const { data } = await q
-  return (data ?? []).map((r: any) => ({
-    trans_id: r.trans_id,
-    trans_time: r.trans_time,
-    trans_amount: Number(r.trans_amount),
-    business_short_code: r.business_short_code,
-    bill_ref_number: r.bill_ref_number,
-    msisdn: r.msisdn,
-    first_name: r.first_name,
-    last_name: r.last_name,
-    match_status: r.match_status,
-    match_method: r.match_method,
-    match_confidence: r.match_confidence ? Number(r.match_confidence) : null,
-    matched_tenant_id: r.matched_tenant_id,
-    created_at: r.created_at,
+  if (after) query = query.gt("trans_id", after)
+
+  const { data, error } = await query
+  if (error) throw new Error(`Could not poll C2B transactions: ${error.message}`)
+  return (data ?? []).map((row: any) => ({
+    trans_id: row.trans_id,
+    trans_time: row.trans_time,
+    trans_amount: Number(row.trans_amount),
+    business_short_code: row.business_short_code,
+    bill_ref_number: row.bill_ref_number,
+    msisdn: row.msisdn,
+    first_name: row.first_name,
+    last_name: row.last_name,
+    match_status: row.match_status,
+    match_method: row.match_method,
+    match_confidence: row.match_confidence == null ? null : Number(row.match_confidence),
+    matched_tenant_id: row.matched_tenant_id,
+    created_at: row.created_at,
   }))
 }
