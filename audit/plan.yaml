@@ -285,8 +285,8 @@ tasks:
          @supabase/supabase-js ^2.116.0, stripe ^23.0.0, ws ^8.22.0, docx ^9.9.0,
          next-auth is NOT used).
       10. DESIGN FLAWS — architectural issues that create risk: the dual
-          retired_sql_provider/Supabase database fallback (retired_database_client_module returns legacy_database_url_variable ||
-          legacy_database_url_variable || legacy_database_url_variable, and lib/supabase/server.ts is a
+          retired_sql_provider/Supabase database fallback (retired_database_client_module returns retired_connection_setting ||
+          retired_connection_setting || retired_connection_setting, and lib/supabase/server.ts is a
           fallback path) meaning two sources of truth and two different security
           models; the fact that the app enforces tenancy in application code with no
           RLS as a safety net; the "backup" feature exporting the whole database to
