@@ -28,7 +28,8 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
   const [properties, setProperties] = useState<any[]>([])
   const [formData, setFormData] = useState({
     tenant_id: payment?.tenant_id || "",
-    property_id: payment?.property_id || "",\n    unit_id: payment?.unit_id || "",
+    property_id: payment?.property_id || "",
+    unit_id: payment?.unit_id || "",
     amount: payment?.amount || "",
     due_date: payment?.due_date || "",
     paid_date: payment?.paid_date || "",
@@ -78,7 +79,8 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
     try {
       const paymentData = {
         tenant_id: formData.tenant_id || null,
-        property_id: formData.property_id || null,\n        unit_id: formData.unit_id || null,
+        property_id: formData.property_id || null,
+        unit_id: formData.unit_id || null,
         amount: formData.amount ? Number.parseFloat(formData.amount) : null,
         due_date: formData.due_date || null,
         paid_date: formData.paid_date || null,
