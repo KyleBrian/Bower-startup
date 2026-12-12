@@ -233,7 +233,7 @@ export default function FinancesPage() {
               <EmptyBlock
                 icon={Receipt}
                 title="No rent payments this month"
-                description="Payments with a due date in the current month show up here as soon as they are recorded."
+                description="Payments and upcoming dues."
                 actionHref="/dashboard/finances/payments/new"
                 actionLabel="Record a payment"
               />
