@@ -13,6 +13,8 @@ const DOCUMENT_FIELDS = [
   "mime_type",
   "property_id",
   "tenant_id",
+  "unit_id",
+  "management_arrangement_id",
   "category",
   "notes",
   "expiry_date",
@@ -106,7 +108,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   let query = supabase
     .from("documents")
-    .select("*, properties(name, address), tenants(full_name)")
+    .select("*, properties(name, address), tenants(full_name), property_units(unit_code, name)")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
 
@@ -153,6 +155,8 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     mime_type: blankToNull(fields.mime_type),
     property_id: blankToNull(fields.property_id),
     tenant_id: blankToNull(fields.tenant_id),
+    unit_id: blankToNull(fields.unit_id),
+    management_arrangement_id: blankToNull(fields.management_arrangement_id),
     notes: blankToNull(fields.notes),
     expiry_date: blankToNull(fields.expiry_date),
     reminder_days_before: fields.reminder_days_before !== undefined
