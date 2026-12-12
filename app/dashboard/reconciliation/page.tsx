@@ -137,7 +137,7 @@ export default async function ReconciliationPage() {
         <ReconciliationRules />
       </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="space-y-2">
         <Panel title="Decision history" description="Recent manual and automated decisions, newest first.">
           {events.length === 0 ? (
             <EmptyBlock
@@ -172,41 +172,9 @@ export default async function ReconciliationPage() {
           )}
         </Panel>
 
-        <Panel title="Decision history" description="Recent manual and automated decisions, newest first.">
-          {events.length === 0 ? (
-            <EmptyBlock
-              icon={History}
-              title="No decisions recorded yet"
-              description="No reconciliation decisions have been recorded."
-            />
-          ) : (
-            <ul className="space-y-2">
-              {events.map((event) => (
-                <li
-                  key={event.id}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-border/70 px-3 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <StatusPill tone={decisionTone(event.decision)}>
-                      {String(event.decision).replace(/_/g, " ")}
-                    </StatusPill>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      {event.notes || "Decision recorded"}
-                    </p>
-                  </div>
-                  <time
-                    dateTime={event.created_at}
-                    className="shrink-0 text-[11px] tabular text-muted-foreground"
-                  >
-                    {new Date(event.created_at).toLocaleString()}
-                  </time>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-        <p className="text-xs text-muted-foreground">Rule changes apply to future payments only; existing matches remain logged.</p>
 
+
+        <p className="text-xs text-muted-foreground">Rule changes apply to future payments only; existing matches remain logged.</p>
       </div>
     </div>
   )
