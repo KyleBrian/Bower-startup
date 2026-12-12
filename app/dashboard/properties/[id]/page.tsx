@@ -124,7 +124,7 @@ export default function PropertyPage() {
         }
       />
 
-      <Panel title="People & legal relationships" description="Legal owners and the people or organisations appointed to manage this property.">
+      <Panel title="People & legal relationships" description="Ownership and management.">
         {relationshipsError ? (
           <p className="text-sm text-destructive">Property relationships could not be loaded: {relationshipsError}</p>
         ) : (
@@ -157,7 +157,7 @@ export default function PropertyPage() {
             ) : (
               <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3">
                 <p className="text-sm text-foreground">No legal owner is recorded yet.</p>
-                <p className="mt-1 text-xs text-muted-foreground">Add the verified legal owner or co-owners before treating this property’s ownership record as complete.</p>
+                <p className="mt-1 text-xs text-muted-foreground">Add the legal owner to complete this record.</p>
               </div>
             )}
             {relationships.some((item) => item.role !== "owner") ? (
