@@ -30,6 +30,7 @@ test("Supabase is the only runtime database provider", () => {
   const migrationRollback = read("app/api/migrations/rollback/route.ts")
   const encryptionBackfill = read("scripts/backfill-encryption.ts")
   const reconciliationMigration = read("supabase-setup/55-reconciliation-atomic-actions.sql")
+  const databaseGuardMigration = read("supabase-setup/56-reconciliation-guards-and-index-cleanup.sql")
   const matchMethodMigration = read("supabase-setup/56-reconciliation-closest-amount-method.sql")
   const intakeMigration = read("supabase-setup/57-public-intake-tables.sql")
   const publicSubmissions = read("lib/api/public-submissions.ts")
@@ -52,6 +53,11 @@ test("Supabase is the only runtime database provider", () => {
   assert.match(bulkRoute, /reconciliation_reject_many/)
   assert.match(resolveRoute, /reconciliation_save_decision/)
   assert.match(matchRoute, /reconciliation_save_match/)
+  assert.match(databaseGuardMigration, /p_decision IS NULL OR p_decision NOT IN/)
+  assert.match(databaseGuardMigration, /p_match_method IS NULL OR p_match_method NOT IN/)
+  assert.match(databaseGuardMigration, /DROP INDEX IF EXISTS public\\.backups_user_idx/)
+  assert.match(databaseGuardMigration, /DROP INDEX IF EXISTS public\\.managed_landlords_id_uidx/)
+  assert.match(databaseGuardMigration, /DROP INDEX IF EXISTS public\\.property_photos_property_idx/)
   assert.match(matchMethodMigration, /\x27closest_amount\x27::text/)
 
   for (const table of ["newsletter_subscribers", "contact_submissions", "support_tickets", "customer_requests", "customer_request_votes"]) {
