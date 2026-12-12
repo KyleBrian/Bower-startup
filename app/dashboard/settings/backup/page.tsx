@@ -25,7 +25,7 @@ export default async function BackupPage() {
       <PageHeader
         title="Backup & restore"
         eyebrow="Settings"
-        description="A plain JSON copy of your workspace that you can keep anywhere, and restore at any time."
+        description="Export or restore workspace data."
       />
 
       <BackupManager initialBackups={backups} appVersion={APP_VERSION} />
