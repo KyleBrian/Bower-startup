@@ -1,0 +1,40 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { existsSync, readFileSync } from "node:fs"
+import { resolve } from "node:path"
+
+const root = resolve(import.meta.dirname, "..")
+const read = (path) => readFileSync(resolve(root, path), "utf8")
+
+test("Supabase is the only runtime database provider", () => {
+  const packageJson = JSON.parse(read("package.json"))
+  const pnpmLock = read("pnpm-lock.yaml")
+  const npmLock = read("package-lock.json")
+  const oldDriver = ["@", "neo", "ndatabase", "/serverless"].join("")
+  const oldEnvNames = [["DATABASE", "_URL"].join(""), ["POSTGRES", "_URL"].join("")]
+
+  assert.equal(Object.keys(packageJson.dependencies ?? {}).includes(oldDriver), false)
+  assert.equal(pnpmLock.includes(oldDriver), false)
+  assert.equal(npmLock.includes(oldDriver), false)
+  for (const key of oldEnvNames) assert.equal(read(".env.example").includes(key), false)
+
+  assert.equal(existsSync(resolve(root, "lib/db", ["n", "e", "o", "n"].join("") + ".ts")), false)
+  assert.equal(existsSync(resolve(root, "lib/db/migrate.ts")), false)
+  assert.equal(existsSync(resolve(root, "lib/api/with-db-auth.ts")), false)
+  assert.equal(existsSync(resolve(root, "db/migrations")), false)
+
+  const backup = read("lib/backup.ts")
+  const health = read("lib/system-health.ts")
+  const migrationRun = read("app/api/migrations/run/route.ts")
+  const migrationReset = read("app/api/migrations/reset/route.ts")
+  const migrationRollback = read("app/api/migrations/rollback/route.ts")
+  const encryptionBackfill = read("scripts/backfill-encryption.ts")
+
+  assert.match(backup, /function getDbLayer\(\): Db\s*\{\s*return supabaseDb\s*\}/)
+  assert.match(health, /db: "supabase"/)
+  for (const route of [migrationRun, migrationReset, migrationRollback]) {
+    assert.match(route, /createServiceClient/)
+  }
+  assert.match(encryptionBackfill, /SUPABASE_SERVICE_ROLE_KEY/)
+  assert.match(encryptionBackfill, /createClient\(supabaseUrl, serviceRoleKey/)
+})
