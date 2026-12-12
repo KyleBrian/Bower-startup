@@ -1,6 +1,5 @@
 import { type NextRequest } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { neonConfigured, getDb } from "@/lib/db/neon"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
