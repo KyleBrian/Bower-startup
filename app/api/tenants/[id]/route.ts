@@ -9,6 +9,7 @@ const TENANT_FIELDS = [
   "national_id",
   "id_number",
   "property_id",
+  "unit_id",
   "emergency_contact_name",
   "emergency_contact_phone",
   "emergency_contact_email",
@@ -21,19 +22,18 @@ const TENANT_FIELDS = [
   "notes",
 ] as const
 
-export const GET = withAuth(async (_req, { supabase, userId }, params) => {
+export const GET = withAuth(async (_req, { supabase }, params) => {
   const { data, error } = await supabase
     .from("tenants")
-    .select("*, properties(name, address)")
+    .select("*, properties(name, address), property_units(unit_code, name)")
     .eq("id", params.id)
-    .eq("user_id", userId)
     .single()
 
   if (error) return errorResponse("Tenant not found", 404)
   return successResponse(data)
 })
 
-export const PUT = withAuth(async (req, { supabase, userId }, params) => {
+export const PUT = withAuth(async (req, { supabase }, params) => {
   const body = await req.json().catch(() => null)
   const fields = pickFields<Record<string, any>>(body, TENANT_FIELDS)
 
@@ -52,7 +52,18 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
     if (merged) update.full_name = merged
   }
 
-  if (fields.property_id !== undefined) update.property_id = blankToNull(fields.property_id)
+  if (fields.property_id !== undefined) {
+    const propertyId = blankToNull(fields.property_id) as string | null
+    update.property_id = propertyId
+    if (!propertyId) { update.company_id = null; update.unit_id = null }
+    else {
+      const { data: property, error: propertyError } = await supabase.from("properties").select("id, company_id").eq("id", propertyId).maybeSingle()
+      if (propertyError || !property) throw new HttpError("The selected property is not available in this workspace", 404)
+      update.company_id = property.company_id
+      update.unit_id = fields.unit_id === undefined ? null : blankToNull(fields.unit_id)
+    }
+  }
+  if (fields.unit_id !== undefined && fields.property_id === undefined) update.unit_id = blankToNull(fields.unit_id)
   if (fields.email !== undefined) update.email = blankToNull(fields.email)
   if (fields.national_id !== undefined || fields.id_number !== undefined) {
     update.national_id = blankToNull(fields.national_id) || blankToNull(fields.id_number)
@@ -70,8 +81,7 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
     .from("tenants")
     .update(update)
     .eq("id", params.id)
-    .eq("user_id", userId)
-    .select("*, properties(name, address)")
+.select("*, properties(name, address), property_units(unit_code, name)")
     .single()
 
   if (error) return dbError("tenants/[id]", error, 500)
@@ -79,7 +89,7 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
   return successResponse(data)
 })
 
-export const DELETE = withAuth(async (_req, { supabase, userId }, params) => {
+export const DELETE = withAuth(async (_req, { supabase }, params) => {
   const { error, count } = await supabase
     .from("tenants")
     .delete({ count: "exact" })
