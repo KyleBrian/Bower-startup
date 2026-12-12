@@ -1,58 +1,45 @@
-# Environment facts for the PropDesk Africa audit & hardening pass
+# Bower environment and architecture facts
 
-Working copy: `/workspace/propdesk` (git baseline commit `467c500` = the code exactly as uploaded).
+This document describes the current Bower application, not the historical
+PropDesk/Neon audit environment.
 
-## Already set up for you — do NOT re-do these
+## Canonical production setup
 
-- `node_modules/` **IS installed** (258 packages + `vite` 8.3.5 added as a devDependency).
-  `npm test` and `npx tsc --noEmit` work out of the box.
-- **Baseline `npx tsc --noEmit` = 54 pre-existing errors**, captured at
-  `audit/baseline/tsc-baseline.log`. These are PRE-EXISTING and are not yours.
-  Your obligation is **zero NEW errors**, not zero errors.
-  Highest-error files in the baseline: `app/api/templates/[id]/preview/route.ts` (16),
-  `app/dashboard/damages/page.tsx` (10), `app/api/stripe/webhook/route.ts` (6),
-  `app/api/paybill/test-payment/route.ts` (5), `app/api/paybill/route.ts` (5),
-  `components/dashboard-sidebar.tsx` (3).
-- **Baseline `npm test` = 1 test file, 3 tests, all passing** (`lib/reconcile.test.ts`).
-  The suite must still pass after your changes. Note: `vitest` 5.0.1 requires `vite`
-  as a peer dependency and the original `package.json` did not declare it — that is
-  one of the real findings; the `vite` devDependency has been added so the suite runs.
-- `next.config.mjs` sets `typescript.ignoreBuildErrors: true`, so `npm run build`
-  will NOT fail on type errors. You must check types explicitly with `npx tsc --noEmit`.
+- **Application:** Next.js App Router deployed through Vercel.
+- **Canonical app origin:** `https://v0-bower-startup.vercel.app/`.
+- **Identity:** Firebase Authentication for sign-in, registration, verification,
+  recovery and session identity.
+- **Database:** Supabase Postgres only. Firebase identity is validated by
+  Supabase's third-party auth integration; application data is stored in
+  Supabase and protected by Postgres RLS.
+- **Storage:** Supabase Storage, with private buckets and scoped access policies.
+- **Repository:** `tdeztroy77-exd/Bower-startup`.
 
-## Ground rules for every task
+## Required server and public configuration
 
-- Do NOT `git commit`. Leave changes in the working tree so the owner can diff them.
-- Do NOT edit files under `audit/findings/` except the two files you own.
-- Do NOT modify the baseline capture in `audit/baseline/`.
-- Do NOT weaken existing assertions in `lib/reconcile.test.ts`.
-- Use `git -C /workspace/propdesk diff 467c500 -- <path>` to see your own changes.
+- `NEXT_PUBLIC_APP_URL` must match the canonical production origin.
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` identify the
+  Supabase project and public Data API key.
+- `SUPABASE_SERVICE_ROLE_KEY` is server-only and is used only for privileged
+  maintenance operations.
+- `NEXT_PUBLIC_FIREBASE_*` contains the Firebase web app configuration.
+- `FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON` are server-only
+  Firebase Admin configuration.
+- `MIGRATION_SECRET` is required for production migration maintenance routes.
 
-## Architecture cheat-sheet
+There is no supported `DATABASE_URL`, `POSTGRES_URL`, Neon client, or
+fallback database. Do not add a second data provider or bypass Supabase RLS.
 
-| Concern | Implementation |
-|---|---|
-| Framework | Next.js 16 App Router, React 19, TypeScript strict, Tailwind v4 |
-| Auth | Supabase (`@supabase/ssr`), cookie session, server check = `supabase.auth.getUser()` |
-| Primary DB | Neon Postgres via `@neondatabase/serverless` HTTP driver — **NO row-level security**; the app scopes every query by `user_id` in code (`lib/api/with-db-auth.ts`) |
-| Fallback DB | `lib/supabase/server.ts` (Supabase Postgres) when `DATABASE_URL` is absent — a second security model |
-| File storage | Supabase Storage (avatars, tenant documents, property photos) |
-| Billing | Stripe (`lib/stripe.ts`), webhook at `app/api/stripe/webhook/route.ts` |
-| Mobile money | Safaricom Daraja M-Pesa (`lib/mpesa/daraja.ts`), callbacks under `app/api/mpesa/**` |
-| Validation | zod 3.25.76 |
-| Tests | vitest 5.0.1 |
-| Route helpers | `lib/api/with-db-auth.ts` (`withDbAuth`), `DbHttpError`, `jsonError` |
-| ~90 API routes | `app/api/**/route.ts` |
-| 85 pages | `app/(marketing)/**` + `app/dashboard/**` |
+## Production change discipline
 
-## Severity ladder (use it consistently)
+- Inspect the deployed Vercel project's Supabase URL before querying or
+  changing a database; project display names are not authoritative.
+- Inspect live columns, constraints, policies and existing data before writing
+  migrations.
+- Keep additive migrations in `supabase-setup/`, verify them against the live
+  Supabase project and keep contract tests with the implementation.
+- Run the GitHub CI workflow and verify the exact Vercel Preview commit before
+  promoting a change to Production.
+- A successful build does not replace end-to-end checks for authentication,
+  RLS, Storage, company workspace access and financial workflows.
 
-- **CRITICAL** — unauthenticated access to tenant data, auth bypass, cross-tenant
-  read/write, SQL injection, live credential exposure, unauthenticated payment
-  mutation. Launch blocker.
-- **HIGH** — authenticated IDOR / missing ownership check, privilege escalation,
-  SSRF, unverified webhook with financial impact, upload bypass, mock data in a
-  production path, PII leak.
-- **MEDIUM** — missing defence-in-depth, missing security header, missing rate
-  limit, verbose errors, weak secret comparison, config weakness.
-- **LOW** — hardening nits, dead code, demo copy.
