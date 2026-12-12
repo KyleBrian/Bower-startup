@@ -4,6 +4,9 @@ import type { NextRequest } from "next/server"
 const MAINTENANCE_FIELDS = [
   "property_id",
   "tenant_id",
+  "unit_id",
+  "management_arrangement_id",
+  "assigned_member_id",
   "title",
   "description",
   "category",
@@ -18,7 +21,7 @@ const MAINTENANCE_FIELDS = [
   "notes",
 ] as const
 
-export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
+export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   const { searchParams } = new URL(req.url)
   const propertyId = searchParams.get("property_id")
   const status = searchParams.get("status")
@@ -26,8 +29,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   let query = supabase
     .from("maintenance_requests")
-    .select("*, properties(name, address), tenants(full_name)")
-    .eq("user_id", userId)
+    .select("*, properties(name, address), tenants(full_name), property_units(unit_code, name)")
     .order("created_at", { ascending: false })
 
   if (propertyId) query = query.eq("property_id", propertyId)
@@ -47,9 +49,18 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   if (!blankToNull(fields.title)) throw new HttpError("title is required", 400)
   if (!blankToNull(fields.description)) throw new HttpError("description is required", 400)
 
+  const propertyId = blankToNull(fields.property_id) as string
+  const { data: property, error: propertyError } = await supabase.from("properties").select("id, company_id").eq("id", propertyId).maybeSingle()
+  if (propertyError || !property) throw new HttpError("Property not found in this workspace", 404)
+
   const insert = {
     ...fields,
     user_id: userId,
+    property_id: propertyId,
+    company_id: property.company_id,
+    unit_id: blankToNull(fields.unit_id),
+    management_arrangement_id: blankToNull(fields.management_arrangement_id),
+    assigned_member_id: blankToNull(fields.assigned_member_id),
     tenant_id: blankToNull(fields.tenant_id),
     status: blankToNull(fields.status) || "open",
     priority: blankToNull(fields.priority) || "medium",
@@ -66,7 +77,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const { data, error } = await supabase
     .from("maintenance_requests")
     .insert([insert])
-    .select("*, properties(name, address), tenants(full_name)")
+    .select("*, properties(name, address), tenants(full_name), property_units(unit_code, name)")
     .single()
 
   if (error) return dbError("maintenance", error, 500)
