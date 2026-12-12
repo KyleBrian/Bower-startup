@@ -94,7 +94,7 @@ BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Authenticated Bower identity required' USING ERRCODE = '42501';
   END IF;
-  IF p_decision IS NULL OR p_decision NOT IN ('matched', 'rejected') THEN
+  IF p_decision NOT IN ('matched', 'rejected') THEN
     RAISE EXCEPTION 'Unsupported reconciliation decision' USING ERRCODE = '22023';
   END IF;
 
@@ -171,9 +171,6 @@ BEGIN
   END IF;
   IF p_match_confidence IS NULL OR p_match_confidence < 0 OR p_match_confidence > 1 THEN
     RAISE EXCEPTION 'Match confidence must be between zero and one' USING ERRCODE = '22023';
-  END IF;
-  IF p_match_method IS NULL OR p_match_method NOT IN ('phone', 'account_ref', 'amount_property', 'amount_tenant', 'closest_amount', 'manual', 'unmatched') THEN
-    RAISE EXCEPTION 'Unsupported reconciliation match method' USING ERRCODE = '22023';
   END IF;
   IF p_tenant_id IS NOT NULL AND NOT EXISTS (
     SELECT 1
