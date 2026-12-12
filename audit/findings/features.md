@@ -1,3 +1,5 @@
+> **Historical snapshot — not current implementation guidance.** This material was captured before Bower consolidated on Supabase Postgres. Its provider, schema and deployment findings describe a retired code path; verify every finding against the current repository and live Supabase database before acting. Current architecture: `docs/architecture/bower-system-architecture.md` and `db/README.md`.
+
 # Feature-completion findings
 
 **Track:** `features` · **Findings:** 18 · **Machine-readable register:** `audit/findings/features.json`
@@ -246,7 +248,7 @@ source them from real data.
 
 **File:** `app/(marketing)/legal/privacy/page.tsx`
 
-The primary database is Neon Postgres with **no row-level security** — tenancy
+The primary database is retired SQL provider Postgres with **no row-level security** — tenancy
 is enforced in application code — and there is no region pinning.
 
 **Decision needed:** correct the copy to describe what the platform actually
