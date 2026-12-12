@@ -3,6 +3,8 @@ import type { NextRequest } from "next/server"
 
 const EXPENSE_FIELDS = [
   "property_id",
+  "unit_id",
+  "management_arrangement_id",
   "category",
   "amount",
   "description",
@@ -14,7 +16,7 @@ const EXPENSE_FIELDS = [
   "notes",
 ] as const
 
-export const GET = withAuth(async (_req, { supabase, userId }) => {
+export const GET = withAuth(async (_req, { supabase }) => {
   const { searchParams } = new URL(_req.url)
   const propertyId = searchParams.get("property_id")
   const month = searchParams.get("month") // YYYY-MM
@@ -22,8 +24,7 @@ export const GET = withAuth(async (_req, { supabase, userId }) => {
 
   let query = supabase
     .from("expenses")
-    .select("*, properties(name, address)")
-    .eq("user_id", userId)
+    .select("*, properties(name, address), property_units(unit_code, name)")
     .order("expense_date", { ascending: false })
 
   if (propertyId) query = query.eq("property_id", propertyId)
@@ -60,6 +61,8 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     user_id: userId,
     amount,
     property_id: blankToNull(fields.property_id),
+    unit_id: blankToNull(fields.unit_id),
+    management_arrangement_id: blankToNull(fields.management_arrangement_id),
     vendor: blankToNull(fields.vendor),
     recurring_frequency: fields.is_recurring
       ? blankToNull(fields.recurring_frequency)
@@ -71,7 +74,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const { data, error } = await supabase
     .from("expenses")
     .insert([insert])
-    .select("*, properties(name, address)")
+    .select("*, properties(name, address), property_units(unit_code, name)")
     .single()
 
   if (error) return dbError("expenses", error, 500)
