@@ -870,7 +870,7 @@ drop policy if exists tenants_select_company on public.tenants;
 drop policy if exists tenants_select_property_access on public.tenants;
 create policy tenants_select_property_service
 on public.tenants for select to authenticated
-using (property_id is not null and private.can_access_property_service(property_id, unit_id, array['leasing','tenant_relations']::text[]));
+using (property_id is not null and private.can_access_property_service(property_id, unit_id, array['leasing','tenant_relations','rent_collection']::text[]));
 
 drop policy if exists tenants_manage_property_access on public.tenants;
 create policy tenants_insert_property_service
