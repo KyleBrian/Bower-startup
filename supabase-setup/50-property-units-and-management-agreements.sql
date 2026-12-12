@@ -505,6 +505,7 @@ set search_path = pg_catalog, public
 as $
 declare
   v_services text[];
+  v_primary_company_id uuid;
   v_arrangement public.property_management_arrangements%rowtype;
 begin
   if new.property_id is null then
@@ -545,6 +546,18 @@ begin
        and (cardinality(a.service_scope) = 0 or a.service_scope && v_services)
      order by (a.unit_id is not null) desc
      limit 1;
+  end if;
+
+  if v_arrangement.id is null and tg_table_name in ('tenants','maintenance_requests') and new.assigned_member_id is not null then
+    select p.company_id into v_primary_company_id
+      from public.properties p where p.id = new.property_id;
+    if v_primary_company_id is null or not exists (
+      select 1 from public.team_members m
+      where m.id = new.assigned_member_id and m.company_id = v_primary_company_id
+        and m.status = 'active' and m.accepted_at is not null
+    ) then
+      raise exception 'assigned_member_must_be_active_member_of_property_company' using errcode = '23503';
+    end if;
   end if;
 
   if v_arrangement.id is not null then
