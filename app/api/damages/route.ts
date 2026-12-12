@@ -17,9 +17,9 @@ const Severity = z.enum(["low", "medium", "high"])
 const CreateSchema = z.object({
   title: z.string().trim().min(4).max(160),
   property_id: z.string().uuid(),
-  unit_id: z.string().uuid().optional(),
-  management_arrangement_id: z.string().uuid().optional(),
-  tenant_id: z.string().uuid().optional(),
+  unit_id: z.string().uuid().nullable().optional(),
+  management_arrangement_id: z.string().uuid().nullable().optional(),
+  tenant_id: z.string().uuid().nullable().optional(),
   location: z.string().trim().max(200),
   severity: Severity,
   description: z.string().trim().max(4000).optional(),
@@ -33,7 +33,7 @@ export const GET = withAuth(async (_request, { supabase }) => {
   const { data, error } = await supabase
     .from("damages")
     .select(
-      "id, title, property_id, tenant_id, unit_id, location, severity, status, cost, estimated_cost, photos, description, reported_at, resolved_at",
+      "id, title, property_id, tenant_id, unit_id, management_arrangement_id, location, severity, status, cost, estimated_cost, photos, description, reported_at, resolved_at, property_units(unit_code, name)",
     )
     .order("reported_at", { ascending: false })
 
@@ -59,8 +59,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
   const { title, property_id, unit_id, management_arrangement_id, tenant_id, location, severity, description, estimated_cost, photos } =
     parsed.data
 
-  // The property must belong to the caller. Without this check a landlord
-  // could attach a damage record to somebody else's property id.
+  // The property must be visible through the caller's property or management-agreement access.
   const { data: property } = await supabase
     .from("properties")
     .select("id")
