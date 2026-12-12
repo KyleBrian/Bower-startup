@@ -62,12 +62,12 @@ test("Supabase is the only runtime database provider", () => {
   assert.match(matchMethodMigration, /\x27closest_amount\x27::text/)
 
   for (const table of ["newsletter_subscribers", "contact_submissions", "support_tickets", "customer_requests", "customer_request_votes"]) {
-    assert.match(intakeMigration, new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table}`, "i"))
-    assert.match(intakeMigration, new RegExp(`ALTER TABLE public\\.${table} ENABLE ROW LEVEL SECURITY`, "i"))
+    assert.ok(intakeMigration.includes(`CREATE TABLE IF NOT EXISTS public.${table}`), table)
+    assert.ok(intakeMigration.includes(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY`), table)
   }
   assert.match(intakeMigration, /REVOKE ALL ON TABLE[\s\S]*FROM anon, authenticated/)
   assert.match(intakeMigration, /TO service_role/)
-  assert.match(publicSubmissions, /createServiceClient\\(\\)/)
+  assert.ok(publicSubmissions.includes("createServiceClient()"))
   assert.match(quotationMigration, /ALTER TABLE public\.quotations[\s\S]*ADD COLUMN IF NOT EXISTS contractor_ids uuid\[\]/i)
   for (const column of ["email_blind_index", "phone_blind_index", "msisdn_blind_index"]) {
     assert.ok(blindIndexMigration.includes(column), column)
