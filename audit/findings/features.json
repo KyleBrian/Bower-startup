@@ -206,7 +206,7 @@
       "title": "The public copy claims row-level security on every table and three data-residency regions",
       "file": "app/(marketing)/legal/privacy/page.tsx",
       "lines": "49-55",
-      "evidence": "The primary database is Neon Postgres with no row-level security — tenancy is enforced in application code — and there is no region pinning.",
+      "evidence": "The primary database is retired SQL provider Postgres with no row-level security — tenancy is enforced in application code — and there is no region pinning.",
       "impact": "A false claim in a legal document about the security architecture of a platform holding national ID numbers.",
       "fix": "Correct the copy to describe what the platform actually does, or implement what it claims. The application-level tenancy model is defensible; saying it is RLS is not.",
       "effort": "SMALL",
@@ -237,5 +237,7 @@
       "effort": "SMALL",
       "status": "OPEN"
     }
-  ]
+  ],
+  "historical_snapshot": true,
+  "current_architecture": "docs/architecture/bower-system-architecture.md"
 }
