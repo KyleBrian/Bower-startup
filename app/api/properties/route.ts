@@ -29,7 +29,7 @@ const PROPERTY_FIELDS = [
   "assigned_member_id",
 ] as const
 
-export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
+export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   const { searchParams } = new URL(req.url)
   const status = searchParams.get("status")
   const type = searchParams.get("type")
