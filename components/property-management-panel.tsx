@@ -223,7 +223,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
   }
 
   const feeDescription = (agreement: Arrangement) => {
-    if (agreement.fee_model === "percentage") return `${agreement.fee_percentage}% of rent collected`
+    if (agreement.fee_model === "percentage") return `${agreement.fee_percentage}% rate`
     if (agreement.fee_model === "fixed") return `${agreement.currency} ${agreement.fixed_fee_amount} · ${agreement.billing_frequency}`
     if (agreement.fee_model === "hybrid") return `${agreement.fee_percentage}% + ${agreement.currency} ${agreement.fixed_fee_amount} · ${agreement.billing_frequency}`
     if (agreement.fee_model === "per_unit") return `${agreement.currency} ${agreement.per_unit_fee_amount} per unit · ${agreement.billing_frequency}`
@@ -334,7 +334,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
               </fieldset>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <label><span className={labelClass}>Fee model *</span><select className={inputClass} value={agreementForm.fee_model} onChange={(e) => setAgreementForm({ ...agreementForm, fee_model: e.target.value })}><option value="none">No fee recorded</option><option value="percentage">Percentage of rent</option><option value="fixed">Fixed fee</option><option value="hybrid">Percentage + fixed</option><option value="per_unit">Per unit</option></select></label>
+                <label><span className={labelClass}>Fee model *</span><select className={inputClass} value={agreementForm.fee_model} onChange={(e) => setAgreementForm({ ...agreementForm, fee_model: e.target.value })}><option value="none">No fee recorded</option><option value="percentage">Percentage fee</option><option value="fixed">Fixed fee</option><option value="hybrid">Percentage + fixed</option><option value="per_unit">Per unit</option></select></label>
                 {(agreementForm.fee_model === "percentage" || agreementForm.fee_model === "hybrid") ? <label><span className={labelClass}>Fee percentage *</span><input required type="number" min="0.01" max="100" step="0.01" className={inputClass} value={agreementForm.fee_percentage} onChange={(e) => setAgreementForm({ ...agreementForm, fee_percentage: e.target.value })} /></label> : null}
                 {(agreementForm.fee_model === "fixed" || agreementForm.fee_model === "hybrid") ? <label><span className={labelClass}>Fixed fee *</span><input required type="number" min="0.01" step="0.01" className={inputClass} value={agreementForm.fixed_fee_amount} onChange={(e) => setAgreementForm({ ...agreementForm, fixed_fee_amount: e.target.value })} /></label> : null}
                 {agreementForm.fee_model === "per_unit" ? <label><span className={labelClass}>Fee per unit *</span><input required type="number" min="0.01" step="0.01" className={inputClass} value={agreementForm.per_unit_fee_amount} onChange={(e) => setAgreementForm({ ...agreementForm, per_unit_fee_amount: e.target.value })} /></label> : null}
@@ -342,7 +342,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
                 <label><span className={labelClass}>Billing frequency</span><select className={inputClass} value={agreementForm.billing_frequency} onChange={(e) => setAgreementForm({ ...agreementForm, billing_frequency: e.target.value })}><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="annually">Annually</option><option value="one_off">One-off</option></select></label>
                 <label><span className={labelClass}>Effective from *</span><input required type="date" className={inputClass} value={agreementForm.effective_from} onChange={(e) => setAgreementForm({ ...agreementForm, effective_from: e.target.value })} /></label>
                 <label><span className={labelClass}>Effective to</span><input type="date" className={inputClass} value={agreementForm.effective_to} onChange={(e) => setAgreementForm({ ...agreementForm, effective_to: e.target.value })} /></label>
-                <label><span className={labelClass}>Initial status</span><select className={inputClass} value={agreementForm.status} onChange={(e) => setAgreementForm({ ...agreementForm, status: e.target.value })}><option value="pending">Pending approval</option><option value="active">Active</option></select></label>
+                <label><span className={labelClass}>Initial status</span><select className={inputClass} value={agreementForm.status} onChange={(e) => setAgreementForm({ ...agreementForm, status: e.target.value })}><option value="pending">Pending</option><option value="active">Active</option></select></label>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
