@@ -17,7 +17,7 @@ export default function SignUpPage() {
   return (
     <main className="auth-page grid min-h-screen bg-white lg:grid-cols-2">
       <section className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-20">
-        <div className="mx-auto w-full max-w-sm">
+        <div className="mx-auto w-full max-w-md">
           <BrandWordmark href="/" size="lg" />
           <h1 className="mt-10 text-3xl font-semibold tracking-tight text-foreground">Create your account</h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">Your account and property data are kept secure.</p>

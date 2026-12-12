@@ -1102,3 +1102,31 @@
   color: #687069 !important;
   -webkit-text-fill-color: #687069 !important;
 }
+
+
+/* Auth forms use the available column width rather than a narrow embedded panel. */
+.auth-page .auth-firebase {
+  width: 100%;
+  max-width: none;
+}
+.auth-page .auth-firebase form {
+  width: 100%;
+  max-width: none;
+}
+.auth-page .auth-firebase input,
+.auth-page .auth-firebase input[type="email"],
+.auth-page .auth-firebase input[type="password"],
+.auth-page .auth-firebase input[type="text"] {
+  display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+}
+.auth-page .auth-firebase button[type="submit"] {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+}

@@ -17,12 +17,12 @@ export default function LoginPage() {
   return (
     <main className="auth-page grid min-h-screen bg-white lg:grid-cols-2">
       <section className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-20">
-        <div className="mx-auto w-full max-w-sm">
+        <div className="mx-auto w-full max-w-md">
           <BrandWordmark href="/" size="lg" />
-          <h1 className="mt-10 text-3xl font-semibold tracking-tight text-foreground">Welcome back</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">Sign in to your workspace.</p>
+          <h1 className="mt-10 text-3xl font-semibold tracking-tight text-[#151b17]">Welcome back</h1>
+          <p className="mt-2 text-base leading-6 text-[#151b17]">Sign in to your account</p>
           <div className="mt-8">
-            <Suspense fallback={<p className="text-sm text-muted-foreground">Loading sign-in…</p>}>
+            <Suspense fallback={<p className="text-sm text-[#151b17]">Loading sign-in…</p>}>
               <FirebaseSignIn />
             </Suspense>
           </div>
