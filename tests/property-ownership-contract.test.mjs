@@ -72,8 +72,10 @@ test("property form supports co-owners and enforces exactly 100 percent", () => 
   const propertyDetail = read("../app/dashboard/properties/[id]/page.tsx")
   const propertyList = read("../app/dashboard/properties/page.tsx")
   assert.match(propertyDetail, /People & legal relationships/)
-  assert.match(propertyDetail, /ownership_status === "verified"/)
-  assert.match(propertyList, /Ownership unverified/)
+  assert.match(propertyDetail, /Declared owner shares total 100%\./)
+  assert.match(propertyDetail, /Shares complete/)
+  assert.doesNotMatch(propertyDetail, /"Verified" : "Unverified"/)
+  assert.match(propertyList, /Ownership details incomplete/)
 })
 
 test("tenant emergency contact email remains wired to the contacts directory", () => {
