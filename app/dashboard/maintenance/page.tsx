@@ -35,6 +35,7 @@ interface MaintenanceRequestRow {
   estimated_cost: number | null
   contractor_name: string | null
   properties?: { name?: string | null; address?: string | null } | null
+  property_units?: { unit_code?: string | null; name?: string | null } | null
   tenants?: { full_name?: string | null; first_name?: string | null; last_name?: string | null } | null
 }
 
