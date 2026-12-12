@@ -86,7 +86,7 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
       .finally(() => { if (active) setLoadingUnits(false) })
 
     return () => { active = false }
-  }, [formData.property_id])
+  }, [formData.property_id, formData.unit_id])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
