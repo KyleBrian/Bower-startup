@@ -83,11 +83,17 @@ create unique index if not exists property_management_arrangements_company_ref_u
 
 -- Every operational record can now point to a specific property unit.
 alter table public.tenants add column if not exists unit_id uuid references public.property_units(id) on delete set null;
+alter table public.tenants add column if not exists management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null;
 alter table public.rent_payments add column if not exists unit_id uuid references public.property_units(id) on delete set null;
+alter table public.rent_payments add column if not exists management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null;
 alter table public.maintenance_requests add column if not exists unit_id uuid references public.property_units(id) on delete set null;
+alter table public.maintenance_requests add column if not exists management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null;
 alter table public.damages add column if not exists unit_id uuid references public.property_units(id) on delete set null;
+alter table public.damages add column if not exists management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null;
 alter table public.documents add column if not exists unit_id uuid references public.property_units(id) on delete set null;
+alter table public.documents add column if not exists management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null;
 alter table public.expenses add column if not exists unit_id uuid references public.property_units(id) on delete set null;
+alter table public.expenses add column if not exists management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null;
 
 create index if not exists tenants_unit_idx on public.tenants(unit_id) where unit_id is not null;
 create index if not exists rent_payments_unit_idx on public.rent_payments(unit_id) where unit_id is not null;
@@ -95,6 +101,12 @@ create index if not exists maintenance_requests_unit_idx on public.maintenance_r
 create index if not exists damages_unit_idx on public.damages(unit_id) where unit_id is not null;
 create index if not exists documents_unit_idx on public.documents(unit_id) where unit_id is not null;
 create index if not exists expenses_unit_idx on public.expenses(unit_id) where unit_id is not null;
+create index if not exists tenants_management_arrangement_idx on public.tenants(management_arrangement_id) where management_arrangement_id is not null;
+create index if not exists rent_payments_management_arrangement_idx on public.rent_payments(management_arrangement_id) where management_arrangement_id is not null;
+create index if not exists maintenance_requests_management_arrangement_idx on public.maintenance_requests(management_arrangement_id) where management_arrangement_id is not null;
+create index if not exists damages_management_arrangement_idx on public.damages(management_arrangement_id) where management_arrangement_id is not null;
+create index if not exists documents_management_arrangement_idx on public.documents(management_arrangement_id) where management_arrangement_id is not null;
+create index if not exists expenses_management_arrangement_idx on public.expenses(management_arrangement_id) where management_arrangement_id is not null;
 
 -- Company managers assigned through an active management agreement can
 -- manage the property's units and operations. Reads are granted separately.
@@ -377,6 +389,10 @@ end;
 $$;
 
 drop trigger if exists tenants_unit_property_guard on public.tenants;
+drop trigger if exists zz_tenants_management_arrangement_assign on public.tenants;
+create trigger zz_tenants_management_arrangement_assign
+before insert or update of property_id, unit_id, management_arrangement_id on public.tenants
+for each row execute function public.assign_management_arrangement_to_record();
 create trigger tenants_unit_property_guard
 before insert or update of property_id, unit_id on public.tenants
 for each row execute function public.validate_unit_property_link();
@@ -391,6 +407,11 @@ create trigger rent_payments_unit_property_guard
 before insert or update of property_id, unit_id on public.rent_payments
 for each row execute function public.validate_unit_property_link();
 
+drop trigger if exists zz_rent_payments_management_arrangement_assign on public.rent_payments;
+create trigger zz_rent_payments_management_arrangement_assign
+before insert or update of property_id, unit_id, management_arrangement_id on public.rent_payments
+for each row execute function public.assign_management_arrangement_to_record();
+
 drop trigger if exists maintenance_requests_tenant_unit_sync on public.maintenance_requests;
 create trigger maintenance_requests_tenant_unit_sync
 before insert or update of tenant_id, property_id, unit_id on public.maintenance_requests
@@ -400,6 +421,11 @@ drop trigger if exists maintenance_requests_unit_property_guard on public.mainte
 create trigger maintenance_requests_unit_property_guard
 before insert or update of property_id, unit_id on public.maintenance_requests
 for each row execute function public.validate_unit_property_link();
+
+drop trigger if exists zz_maintenance_requests_management_arrangement_assign on public.maintenance_requests;
+create trigger zz_maintenance_requests_management_arrangement_assign
+before insert or update of property_id, unit_id, management_arrangement_id on public.maintenance_requests
+for each row execute function public.assign_management_arrangement_to_record();
 
 drop trigger if exists damages_tenant_unit_sync on public.damages;
 create trigger damages_tenant_unit_sync
@@ -411,6 +437,11 @@ create trigger damages_unit_property_guard
 before insert or update of property_id, unit_id on public.damages
 for each row execute function public.validate_unit_property_link();
 
+drop trigger if exists zz_damages_management_arrangement_assign on public.damages;
+create trigger zz_damages_management_arrangement_assign
+before insert or update of property_id, unit_id, management_arrangement_id on public.damages
+for each row execute function public.assign_management_arrangement_to_record();
+
 drop trigger if exists documents_tenant_unit_sync on public.documents;
 create trigger documents_tenant_unit_sync
 before insert or update of tenant_id, property_id, unit_id on public.documents
@@ -421,10 +452,87 @@ create trigger documents_unit_property_guard
 before insert or update of property_id, unit_id on public.documents
 for each row execute function public.validate_unit_property_link();
 
+drop trigger if exists zz_documents_management_arrangement_assign on public.documents;
+create trigger zz_documents_management_arrangement_assign
+before insert or update of property_id, unit_id, management_arrangement_id on public.documents
+for each row execute function public.assign_management_arrangement_to_record();
+
 drop trigger if exists expenses_unit_property_guard on public.expenses;
 create trigger expenses_unit_property_guard
 before insert or update of property_id, unit_id on public.expenses
 for each row execute function public.validate_unit_property_link();
+
+drop trigger if exists zz_expenses_management_arrangement_assign on public.expenses;
+create trigger zz_expenses_management_arrangement_assign
+before insert or update of property_id, unit_id, management_arrangement_id on public.expenses
+for each row execute function public.assign_management_arrangement_to_record();
+
+-- Attach each operational record to the active agreement that owns its
+-- unit/service scope. A caller may specify an agreement explicitly; otherwise
+-- the database resolves the unique non-overlapping active agreement.
+create or replace function public.assign_management_arrangement_to_record()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+declare
+  v_service text;
+  v_arrangement public.property_management_arrangements%rowtype;
+begin
+  if new.property_id is null then
+    new.management_arrangement_id := null;
+    return new;
+  end if;
+
+  v_service := case tg_table_name
+    when 'tenants' then 'leasing'
+    when 'rent_payments' then 'rent_collection'
+    when 'maintenance_requests' then 'maintenance'
+    when 'damages' then 'maintenance'
+    when 'expenses' then 'accounting'
+    else null
+  end;
+
+  if new.management_arrangement_id is not null then
+    select * into v_arrangement
+      from public.property_management_arrangements a
+     where a.id = new.management_arrangement_id
+       and a.property_id = new.property_id
+       and a.status = 'active'
+       and (a.unit_id is null or a.unit_id = new.unit_id)
+       and (
+         cardinality(a.service_scope) = 0
+         or v_service is null
+         or v_service = any(a.service_scope)
+       );
+    if not found then
+      raise exception 'management_arrangement_does_not_cover_record_scope' using errcode = '23514';
+    end if;
+  elsif v_service is not null then
+    select * into v_arrangement
+      from public.property_management_arrangements a
+     where a.property_id = new.property_id
+       and a.status = 'active'
+       and (a.unit_id is null or (new.unit_id is not null and a.unit_id = new.unit_id))
+       and (cardinality(a.service_scope) = 0 or v_service = any(a.service_scope))
+     order by (a.unit_id is not null) desc
+     limit 1;
+  end if;
+
+  if v_arrangement.id is not null then
+    new.management_arrangement_id := v_arrangement.id;
+    if tg_table_name in ('tenants','maintenance_requests') then
+      new.company_id := v_arrangement.company_id;
+    end if;
+    if tg_table_name in ('tenants','maintenance_requests') and new.assigned_member_id is null then
+      new.assigned_member_id := v_arrangement.assigned_member_id;
+    end if;
+  end if;
+
+  return new;
+end;
+$;
 
 -- Validate the agency, assigned staff, unit scope and non-overlapping
 -- service/date scopes for every management agreement.
