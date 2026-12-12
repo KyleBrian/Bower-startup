@@ -581,6 +581,8 @@ begin
 end;
 $;
 
+revoke all on function public.assign_management_arrangement_to_record() from public, anon, authenticated;
+
 -- Validate the agency, assigned staff, unit scope and non-overlapping
 -- service/date scopes for every management agreement.
 create or replace function public.guard_property_management_arrangement()
@@ -665,6 +667,8 @@ begin
   return new;
 end;
 $$;
+
+revoke all on function public.guard_property_management_arrangement() from public, anon, authenticated;
 
 drop trigger if exists property_management_arrangement_guard on public.property_management_arrangements;
 create trigger property_management_arrangement_guard
