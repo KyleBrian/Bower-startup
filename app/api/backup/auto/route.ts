@@ -19,7 +19,7 @@ function checkSecret(request: NextRequest): NextResponse | null {
     return null
   }
   const got = request.headers.get("x-cron-secret")
-    ?? request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "")
+    ?? request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
   return timingSafeEqualString(got, expected)
     ? null
     : NextResponse.json({ error: "Forbidden" }, { status: 403 })
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
       let storageError: string | undefined
 
       if (sizeBytes > BACKUP_SIZE_LIMIT) {
-        const filename = backupFilename().replace(/\\.json$/, "")
+        const filename = backupFilename().replace(/\.json$/, "")
         const uploaded = await uploadBackup(candidate.userId, filename, json)
         if (uploaded.ok) {
           storageKind = "storage"
