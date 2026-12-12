@@ -68,7 +68,7 @@ export function assertAllowedBackupTable(table: unknown): string {
  * All backup tables, including `user_profiles`, are scoped by `user_id`.
 
  */
-export function ownerColumnFor(table: string): string {
+export function ownerColumnFor(_table: string): string {
   return "user_id"
 }
 
