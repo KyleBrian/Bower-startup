@@ -410,7 +410,7 @@ for each row execute function public.validate_unit_property_link();
 
 drop trigger if exists zz_rent_payments_management_arrangement_assign on public.rent_payments;
 create trigger zz_rent_payments_management_arrangement_assign
-before insert or update of property_id, unit_id, management_arrangement_id on public.rent_payments
+before insert or update of tenant_id, property_id, unit_id, management_arrangement_id on public.rent_payments
 for each row execute function public.assign_management_arrangement_to_record();
 
 drop trigger if exists maintenance_requests_tenant_unit_sync on public.maintenance_requests;
@@ -425,7 +425,7 @@ for each row execute function public.validate_unit_property_link();
 
 drop trigger if exists zz_maintenance_requests_management_arrangement_assign on public.maintenance_requests;
 create trigger zz_maintenance_requests_management_arrangement_assign
-before insert or update of property_id, unit_id, management_arrangement_id on public.maintenance_requests
+before insert or update of tenant_id, property_id, unit_id, management_arrangement_id on public.maintenance_requests
 for each row execute function public.assign_management_arrangement_to_record();
 
 drop trigger if exists damages_tenant_unit_sync on public.damages;
@@ -440,7 +440,7 @@ for each row execute function public.validate_unit_property_link();
 
 drop trigger if exists zz_damages_management_arrangement_assign on public.damages;
 create trigger zz_damages_management_arrangement_assign
-before insert or update of property_id, unit_id, management_arrangement_id on public.damages
+before insert or update of tenant_id, property_id, unit_id, management_arrangement_id on public.damages
 for each row execute function public.assign_management_arrangement_to_record();
 
 drop trigger if exists documents_tenant_unit_sync on public.documents;
@@ -455,7 +455,7 @@ for each row execute function public.validate_unit_property_link();
 
 drop trigger if exists zz_documents_management_arrangement_assign on public.documents;
 create trigger zz_documents_management_arrangement_assign
-before insert or update of property_id, unit_id, management_arrangement_id on public.documents
+before insert or update of tenant_id, property_id, unit_id, management_arrangement_id on public.documents
 for each row execute function public.assign_management_arrangement_to_record();
 
 drop trigger if exists expenses_unit_property_guard on public.expenses;
