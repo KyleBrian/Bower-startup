@@ -5,7 +5,7 @@ import {
   parseBillRef,
   type C2BValidationRequest,
 } from "@/lib/mpesa/daraja"
-import { createClient } from "@/lib/supabase/server"
+import { createServiceClient } from "@/lib/supabase/service"
 
 /**
  * POST /api/mpesa/c2b/validation
