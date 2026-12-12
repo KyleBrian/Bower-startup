@@ -103,3 +103,5 @@ create trigger tenants_refresh_unit_occupancy
 after insert or update of unit_id, status or delete on public.tenants
 for each row execute function public.refresh_property_unit_occupancy();
 
+
+notify pgrst, 'reload schema';
