@@ -134,6 +134,9 @@ export const GET = withAuth<{ id: string }>(async (_req, { supabase, userId }, p
  * multipart/form-data: `file` (image) + optional `caption` + `isCover` flag.
  */
 export const POST = withAuth<{ id: string }>(async (req: NextRequest, { supabase, userId }, params) => {
+  const contentLength = Number(req.headers.get("content-length") || 0)
+  if (contentLength > MAX_BYTES + 64 * 1024) throw new HttpError("Image too large (max 8 MB)", 413)
+
   // The property id ends up in the Storage object key, so it must be a
   // real UUID — otherwise a crafted id could inject path segments.
   if (!isUuid(params.id)) throw new HttpError("Invalid property id", 400)
@@ -184,7 +187,10 @@ export const POST = withAuth<{ id: string }>(async (req: NextRequest, { supabase
     throw new HttpError("Image content does not match its declared type", 415)
   }
 
-  const caption = (form.get("caption") as string | null) || null
+  const captionValue = form.get("caption")
+  if (captionValue !== null && typeof captionValue !== "string") throw new HttpError("Invalid image caption", 400)
+  if (typeof captionValue === "string" && captionValue.length > 500) throw new HttpError("Caption is too long (max 500 characters)", 400)
+  const caption = typeof captionValue === "string" && captionValue.trim() ? captionValue.trim() : null
   const isCover = form.get("isCover") === "true"
 
   // The object path starts with the caller's user id, so it satisfies the
