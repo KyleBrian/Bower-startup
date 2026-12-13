@@ -104,7 +104,6 @@ export default async function SettingsPage() {
       <Tabs defaultValue="profile" orientation="vertical" className="space-y-4">
         <div className="grid gap-5 md:grid-cols-[232px_minmax(0,1fr)] md:items-start">
         <div className="rounded-2xl border border-border/70 bg-card p-2 md:sticky md:top-24">
-        <p className="px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">Your settings</p>
         <TabsList className="flex h-auto w-full flex-row items-stretch gap-1 overflow-x-auto rounded-none border-0 bg-transparent p-0 md:flex-col md:overflow-visible">
           <TabsTrigger value="profile" className={tabTriggerClass}>
             <User className="size-4" />
@@ -142,7 +141,7 @@ export default async function SettingsPage() {
 
         <div className="min-w-0 space-y-4">
         <TabsContent value="profile" className="mt-0">
-          <Panel title="Profile & workspace" description="The information people see when they work with you.">
+          <Panel title="Profile & workspace">
             <form action={updateProfile} className="space-y-5">
               <div className="grid gap-5 md:grid-cols-2">
                 <div className="md:col-span-2 border-b border-border/70 pb-2">
@@ -184,7 +183,6 @@ export default async function SettingsPage() {
 
                 <div className="md:col-span-2 border-b border-border/70 pb-2 pt-2">
                   <p className="text-[13px] font-semibold text-foreground">Workspace identity</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">The organisation name and address used across your workspace.</p>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="company_name">Workspace name</Label>
@@ -232,7 +230,7 @@ export default async function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="preferences" className="mt-0">
-          <Panel title="Regional preferences" description="Set the defaults Bower uses when showing amounts, dates and local times.">
+          <Panel title="Regional preferences">
             <form action={updatePreferences} className="space-y-5">
               <div className="grid gap-5 md:grid-cols-2">
                 <div className="space-y-1.5">
@@ -289,7 +287,7 @@ export default async function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="notifications" className="mt-0 space-y-4">
-          <Panel title="Notifications" description="Choose what reaches you, and nothing else.">
+          <Panel title="Notifications">
             <form action={updateNotifications} className="space-y-5">
               <div className="space-y-2">
                 {notificationRows.map((item) => (
@@ -351,7 +349,7 @@ export default async function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="data" className="mt-0">
-          <Panel title="Workspace data" description="Understand your records and take them with you when needed.">
+          <Panel>
             <div className="grid grid-cols-3 divide-x divide-border/70 overflow-hidden rounded-xl border border-border/80 bg-background/60">
               {workspaceCounts.map((item) => (
                 <div key={item.label} className="px-3 py-4 text-center">
