@@ -148,7 +148,7 @@ export function CompanyDirectory({
     <>
       <Panel
         title="Team"
-        description="Everyone with access to this company workspace."
+        
         bodyClassName="p-0"
         action={
           canInvite && !can(viewerRole, "invite_members") ? null : null
