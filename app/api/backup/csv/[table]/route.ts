@@ -24,7 +24,7 @@ export const GET = withAuth(async (_request, { userId, supabase }, { table }) =>
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  const payload = await exportBackup(userId, user?.email, { tables: [table] })
+  const payload = await exportBackup(userId, user?.email, { tables: [table], include_assets: false })
   const rows = payload.data[table] ?? []
   const csv = toCSV(rows)
   const today = new Date().toISOString().slice(0, 10)

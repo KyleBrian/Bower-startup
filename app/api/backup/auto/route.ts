@@ -1,14 +1,14 @@
 import { timingSafeEqualString } from "@/lib/api/secure-compare"
 import { NextResponse, type NextRequest } from "next/server"
-import { exportBackup, recordBackup } from "@/lib/backup"
+import { exportBackup, recordBackup, pruneBackupHistory, recordBackupRun } from "@/lib/backup"
 import { createServiceClient } from "@/lib/supabase/service"
 import { backupFilename } from "@/lib/system"
-import { BACKUP_SIZE_LIMIT, uploadBackup } from "@/lib/storage"
+import { BACKUP_SIZE_LIMIT, deleteBackupObject, uploadBackup } from "@/lib/storage"
 
 export const runtime = "nodejs"
 
 function checkSecret(request: NextRequest): NextResponse | null {
-  const expected = process.env.BACKUP_CRON_SECRET
+  const expected = process.env.BACKUP_CRON_SECRET || process.env.CRON_SECRET
   if (!expected) {
     if (process.env.NODE_ENV === "production") {
       return NextResponse.json(
@@ -86,6 +86,7 @@ export async function POST(request: NextRequest) {
   const results: Array<{ userId: string; status: "ok" | "failed"; backupId?: string; error?: string }> = []
 
   for (const candidate of due) {
+    let storedPath: string | null = null
     try {
       const payload = await exportBackup(candidate.userId, undefined, {}, supabase)
       const rowCount = Object.values(payload.counts).reduce((total, count) => total + count, 0)
@@ -93,19 +94,17 @@ export async function POST(request: NextRequest) {
       const sizeBytes = new TextEncoder().encode(json).length
 
       let storageKind: "inline" | "storage" = "inline"
-      let storagePath: string | null = null
       let inlinePayload: typeof payload | null = payload
-      let storageError: string | undefined
 
       if (sizeBytes > BACKUP_SIZE_LIMIT) {
         const filename = backupFilename().replace(/\.json$/, "")
         const uploaded = await uploadBackup(candidate.userId, filename, json)
         if (uploaded.ok) {
           storageKind = "storage"
-          storagePath = uploaded.path
+          storedPath = uploaded.path
           inlinePayload = null
         } else {
-          storageError = uploaded.error || "Storage upload failed; retained the backup inline."
+          throw new Error(`Private storage upload failed: ${uploaded.error ?? "unknown storage error"}`)
         }
       }
 
@@ -116,22 +115,33 @@ export async function POST(request: NextRequest) {
         size_bytes: sizeBytes,
         row_count: rowCount,
         storage_kind: storageKind,
-        storage_path: storagePath,
+        storage_path: storedPath,
         payload: inlinePayload,
         metadata: {
           app_version: payload.app_version,
           schema_version: payload.schema_version,
           counts: payload.counts,
+          asset_count: payload.assets?.length ?? 0,
+          asset_bytes: payload.assets?.reduce((total, asset) => total + asset.size_bytes, 0) ?? 0,
           frequency: candidate.frequency,
-          storage_error: storageError,
+
         },
         source: "scheduled",
       }, supabase)
 
+      await recordBackupRun(candidate.userId, "success", sizeBytes, rowCount, undefined, supabase)
+      try { await pruneBackupHistory(candidate.userId, supabase) }
+      catch (pruneError) { console.error("[backup/auto] retention cleanup failed", pruneError) }
+
       results.push({ userId: candidate.userId, status: "ok", backupId })
     } catch (error) {
+      if (storedPath) {
+        try { await deleteBackupObject(candidate.userId, storedPath) }
+        catch (cleanupError) { console.error("[backup/auto] orphaned object cleanup failed", cleanupError) }
+      }
       const message = error instanceof Error ? error.message : "Unknown backup error"
       console.error("[backup/auto] scheduled backup failed", { userId: candidate.userId, error: message })
+      await recordBackupRun(candidate.userId, "failed", undefined, undefined, message, supabase)
       results.push({ userId: candidate.userId, status: "failed", error: message })
     }
   }
@@ -143,32 +153,7 @@ export async function POST(request: NextRequest) {
   )
 }
 
+// Vercel Cron invokes GET. Keep POST available for a manually triggered run.
 export async function GET(request: NextRequest) {
-  const denied = checkSecret(request)
-  if (denied) return denied
-
-  const supabase = createServiceClient()
-  if (!supabase) {
-    return NextResponse.json({ error: "Supabase service access is not configured." }, { status: 503 })
-  }
-
-  const [{ count: optedUsers, error: countError }, { data: latest, error: latestError }] = await Promise.all([
-    supabase.from("user_profiles").select("*", { count: "exact", head: true }).eq("auto_backup", true),
-    supabase.from("backups")
-      .select("id, created_at, row_count, size_bytes")
-      .eq("source", "scheduled")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ])
-  if (countError || latestError) {
-    console.error("[backup/auto] status lookup failed", { countError, latestError })
-    return NextResponse.json({ error: "Could not load scheduled backup status." }, { status: 500 })
-  }
-
-  return NextResponse.json({
-    ok: true,
-    opted_in_users: optedUsers ?? 0,
-    latest_scheduled: latest ?? null,
-  })
+  return POST(request)
 }

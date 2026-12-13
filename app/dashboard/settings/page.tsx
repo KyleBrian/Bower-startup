@@ -99,7 +99,6 @@ export default async function SettingsPage() {
       <PageHeader
         title="Settings"
         eyebrow="Workspace"
-        description="The details and controls behind how you run Bower."
       />
 
       <Tabs defaultValue="profile" orientation="vertical" className="space-y-4">

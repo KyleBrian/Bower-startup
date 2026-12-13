@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { withAuth } from "@/lib/api"
-import { restoreBackup } from "@/lib/backup"
+import { createSafetyBackup, restoreBackup } from "@/lib/backup"
 import { BackupPayloadSchema, RestoreOptionsSchema } from "@/lib/system"
 
 /**
@@ -18,7 +18,7 @@ import { BackupPayloadSchema, RestoreOptionsSchema } from "@/lib/system"
  */
 export const runtime = "nodejs"
 
-export const POST = withAuth(async (request, { userId }) => {
+export const POST = withAuth(async (request, { userId, supabase }) => {
   const body = (await request.json().catch(() => null)) as {
     payload?: unknown
     options?: unknown
@@ -50,7 +50,35 @@ export const POST = withAuth(async (request, { userId }) => {
     return NextResponse.json({ error: "Invalid restore options" }, { status: 400 })
   }
 
+  let safetyBackupId: string | null = null
+
+  if (!optionsParsed.data.dry_run) {
+    try {
+      safetyBackupId = await createSafetyBackup(userId)
+    } catch (error) {
+      console.error("[backup/import] safety copy could not be created", error)
+      return NextResponse.json(
+        { error: "A safety copy could not be created. Restore was not started." },
+        { status: 503 },
+      )
+    }
+  }
+
   const result = await restoreBackup(userId, parse.data, optionsParsed.data)
+  if (!optionsParsed.data.dry_run) {
+    const audit = await supabase.from("restore_runs").insert({
+      user_id: userId,
+      backup_id: null,
+      status: result.status,
+      before_counts: result.before_counts,
+      after_counts: result.after_counts,
+      tables_restored: result.tables_restored,
+      error_message: result.errors?.map((entry) => `${entry.table}: ${entry.error}`).join("; ") ?? null,
+      finished_at: new Date().toISOString(),
+    })
+    if (audit.error) console.error("[backup/import] restore audit could not be recorded", audit.error)
+  }
+
   const status = result.status === "success" ? 200 : result.status === "partial" ? 207 : 422
-  return NextResponse.json({ ok: result.status === "success", result }, { status })
+  return NextResponse.json({ ok: result.status === "success", result, safety_backup_id: safetyBackupId }, { status })
 })

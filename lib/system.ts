@@ -20,7 +20,15 @@ import { z } from "zod"
 // ====================================================================
 
 export const BACKUP_TABLES = [
+  "companies",
+  "team_members",
+  "managed_landlords",
   "properties",
+  "contacts",
+  "property_units",
+  "property_management_arrangements",
+  "property_party_roles",
+  "managed_landlord_properties",
   "tenants",
   "rent_payments",
   "expenses",
@@ -28,14 +36,28 @@ export const BACKUP_TABLES = [
   "notes",
   "documents",
   "notifications",
+  "property_photos",
+  "tenant_users",
+  "mpesa_transactions",
   "paybills",
+  "paybill_properties",
   "c2b_transactions",
   "quotations",
   "damages",
-  "contacts",
   "reconciliation_rules",
   "reconciliation_audit",
-  "property_photos",
+  "company_events",
+  "landlord_assignments",
+  "company_tasks",
+  "company_channels",
+  "company_messages",
+  "esign_requests",
+  "esign_events",
+  "sms_settings",
+  "sms_messages",
+  "late_fee_policies",
+  "late_fee_charges",
+  "support_tickets",
   "user_profiles",
 ] as const
 
@@ -116,6 +138,14 @@ export function describePatches(): Array<{ id: string; description: string; kind
 // Backup schemas
 // ====================================================================
 
+export const BackupAssetSchema = z.object({
+  bucket: z.enum(["documents", "avatars"]),
+  path: z.string().min(1),
+  content_type: z.string(),
+  size_bytes: z.number().int().nonnegative(),
+  content_base64: z.string(),
+})
+
 export const BackupPayloadSchema = z.object({
   schema_version: z.number().int().nonnegative(),
   app_version: z.string(),
@@ -126,6 +156,7 @@ export const BackupPayloadSchema = z.object({
   }),
   counts: z.record(z.string(), z.number()),
   data: z.record(z.string(), z.array(z.record(z.string(), z.any()))),
+  assets: z.array(BackupAssetSchema).optional(),
 })
 
 export type BackupPayload = z.infer<typeof BackupPayloadSchema>
@@ -150,6 +181,14 @@ const NEVER_BACKUP = new Set([
   "api_key",
   "private_key",
   "access_token",
+  "token_hash",
+  "raw",
+  "raw_response",
+  "raw_callback",
+  "signer_ip",
+  "signer_agent",
+  "ip",
+  "user_agent",
 ])
 
 export function sanitiseRow(row: Record<string, unknown>): SanitisedRow {

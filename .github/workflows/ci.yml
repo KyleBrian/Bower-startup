@@ -34,6 +34,7 @@ jobs:
       - run: pnpm test:canonical-url
       - run: pnpm test:property-ownership
       - run: pnpm test:dashboard-ui
+      - run: pnpm test:backup-contract
       - run: pnpm test:property-units-agreements
       - name: Assert Supabase Auth credential and migration paths are absent
         run: |

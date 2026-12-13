@@ -18,7 +18,26 @@ export default async function BackupPage() {
   } = await supabase.auth.getUser()
   if (!user) redirect("/auth/login")
 
-  const backups = await listBackups(user.id)
+  const [backups, scheduleResult, runResult] = await Promise.all([
+    listBackups(user.id),
+    supabase.from("user_profiles")
+      .select("auto_backup, auto_backup_frequency")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase.from("backup_runs")
+      .select("status, finished_at, error_message")
+      .eq("user_id", user.id)
+      .order("started_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ])
+
+  const initialSchedule = {
+    enabled: scheduleResult.data?.auto_backup ?? false,
+    frequency: (scheduleResult.data?.auto_backup_frequency ?? "weekly") as "daily" | "weekly" | "monthly",
+  }
+
+  const initialRun = runResult.data ?? null
 
   return (
     <div className="space-y-5">
@@ -28,7 +47,7 @@ export default async function BackupPage() {
         description="Export or restore workspace data."
       />
 
-      <BackupManager initialBackups={backups} appVersion={APP_VERSION} />
+      <BackupManager initialBackups={backups} initialSchedule={initialSchedule} initialRun={initialRun} appVersion={APP_VERSION} />
     </div>
   )
 }

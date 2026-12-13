@@ -40,7 +40,8 @@
     "test:canonical-url": "node --test tests/canonical-url.test.mjs",
     "test:property-ownership": "node --test tests/property-ownership-contract.test.mjs",
     "test:property-units-agreements": "node tests/property-units-agreements-contract.test.mjs",
-    "test:dashboard-ui": "node --test tests/dashboard-ui-copy-contract.test.mjs"
+    "test:dashboard-ui": "node --test tests/dashboard-ui-copy-contract.test.mjs",
+    "test:backup-contract": "node --test tests/backup-supabase-contract.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

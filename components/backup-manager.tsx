@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Panel } from "@/components/dashboard/panel"
+import { createClient } from "@/lib/supabase/client"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
@@ -53,17 +54,26 @@ function formatDateOnly(iso: string): string {
 }
 
 const KIND_TABLES: Record<Backup["kind"], string[]> = {
-  full: ["All tables"],
-  properties: ["properties", "property_photos"],
-  tenants: ["tenants"],
-  payments: ["rent_payments", "c2b_transactions"],
-  expenses: ["expenses", "recurring_expenses"],
-  maintenance: ["maintenance_requests"],
-  documents: ["documents", "document_expiry_reminders"],
+  full: ["Workspace records + files"],
+  properties: ["properties", "property_units", "property_party_roles", "property_management_arrangements"],
+  tenants: ["tenants", "tenant_users"],
+  payments: ["rent_payments", "mpesa_transactions", "paybills", "c2b_transactions"],
+  expenses: ["expenses", "late_fee_policies", "late_fee_charges"],
+  maintenance: ["maintenance_requests", "damages", "quotations"],
+  documents: ["documents", "property_photos"],
   contacts: ["contacts"],
   damages: ["damages"],
   quotations: ["quotations"],
 }
+
+const CSV_GROUPS = [
+  { label: "Portfolio", tables: ["properties", "property_units", "property_party_roles", "property_management_arrangements", "managed_landlord_properties"] },
+  { label: "People", tables: ["tenants", "contacts", "managed_landlords", "team_members", "tenant_users"] },
+  { label: "Operations", tables: ["rent_payments", "expenses", "maintenance_requests", "notes", "documents", "damages"] },
+  { label: "Finance", tables: ["paybills", "paybill_properties", "mpesa_transactions", "c2b_transactions", "reconciliation_rules", "reconciliation_audit", "late_fee_policies", "late_fee_charges"] },
+  { label: "Company", tables: ["companies", "company_events", "landlord_assignments", "company_tasks", "company_channels", "company_messages"] },
+  { label: "Communication", tables: ["notifications", "sms_settings", "sms_messages", "esign_requests", "esign_events", "support_tickets", "user_profiles"] },
+] as const
 
 const SOURCE_TONE: Record<Backup["source"], "neutral" | "info" | "warning"> = {
   manual: "neutral",
@@ -72,16 +82,22 @@ const SOURCE_TONE: Record<Backup["source"], "neutral" | "info" | "warning"> = {
   "pre-migration": "warning",
 }
 
-export function BackupManager({ initialBackups, appVersion }: { initialBackups: Backup[]; appVersion: string }) {
+export function BackupManager({ initialBackups, initialSchedule, initialRun, appVersion }: {
+  initialBackups: Backup[]
+  initialSchedule: { enabled: boolean; frequency: "daily" | "weekly" | "monthly" }
+  initialRun: { status: string; finished_at: string | null; error_message: string | null } | null
+  appVersion: string
+}) {
   const [backups, setBackups] = useState<Backup[]>(initialBackups)
   const [isCreating, startCreating] = useTransition()
   const [isImporting, setIsImporting] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
   const [importSuccess, setImportSuccess] = useState<string | null>(null)
   const [importMode, setImportMode] = useState<"skip" | "replace" | "merge">("skip")
-  const [autoBackup, setAutoBackup] = useState(false)
-  const [autoFrequency, setAutoFrequency] = useState<"daily" | "weekly" | "monthly">("weekly")
+  const [autoBackup, setAutoBackup] = useState(initialSchedule.enabled)
+  const [autoFrequency, setAutoFrequency] = useState<"daily" | "weekly" | "monthly">(initialSchedule.frequency)
   const [autoSaveStatus, setAutoSaveStatus] = useState<string | null>(null)
+  const [isSavingSchedule, setIsSavingSchedule] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   function createBackup() {
@@ -98,14 +114,19 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
         return
       }
       const data = await res.json()
-      // Save the payload to disk immediately so the user has a copy
-      const blob = new Blob([JSON.stringify(data.payload, null, 2)], { type: "application/json" })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = data.filename ?? "bower-backup.json"
-      a.click()
-      URL.revokeObjectURL(url)
+      if (data.payload) {
+        const blob = new Blob([JSON.stringify(data.payload, null, 2)], { type: "application/json" })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement("a")
+        a.href = url
+        a.download = data.filename ?? "bower-backup.json"
+        a.click()
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      } else if (data.id) {
+        await downloadBackup({ id: data.id, label: data.label ?? "Bower backup" } as Backup)
+      } else {
+        throw new Error("Backup was saved without a downloadable payload or record id.")
+      }
       // Refresh list
       const list = await fetch("/api/backup/list").then((r) => r.json())
       setBackups(list.backups ?? [])
@@ -141,7 +162,7 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
     a.href = url
     a.download = `${b.label.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.json`
     a.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   async function deleteBackup(id: string) {
@@ -160,49 +181,161 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
     setIsImporting(true)
     setImportError(null)
     setImportSuccess(null)
+    let temporaryPath: string | null = null
+
+    async function cleanTemporaryUpload() {
+      if (!temporaryPath) return
+      await fetch("/api/backup/import/stored", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: temporaryPath }),
+      }).catch(() => undefined)
+      temporaryPath = null
+    }
+
     try {
-      const text = await file.text()
-      const payload = JSON.parse(text)
-      const res = await fetch("/api/backup/import", {
+      if (file.size <= 0 || file.size > 120 * 1024 * 1024) {
+        throw new Error("Choose a Bower backup between 1 byte and 120 MB.")
+      }
+
+      const prepare = await fetch("/api/backup/import/upload-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payload, options: { on_conflict: importMode, dry_run: false } }),
+        body: JSON.stringify({ size_bytes: file.size }),
       })
-      const data = await res.json()
-      if (!res.ok) {
-        setImportError(data.error ?? "The restore could not be completed.")
+      const uploadTarget = await prepare.json()
+      if (!prepare.ok) throw new Error(uploadTarget.error ?? "Secure upload could not be prepared.")
+      temporaryPath = uploadTarget.path
+
+      const browserSupabase = createClient()
+      const { error: uploadError } = await browserSupabase.storage
+        .from("backups")
+        .uploadToSignedUrl(uploadTarget.path, uploadTarget.token, file, {
+          contentType: "application/json",
+          upsert: false,
+        })
+      if (uploadError) throw new Error("The backup file could not be uploaded securely.")
+
+      const endpoint = "/api/backup/import/stored"
+      const preflight = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: temporaryPath, on_conflict: importMode, dry_run: true }),
+      })
+      const preview = await preflight.json()
+      if (!preflight.ok || preview.result?.status !== "success") {
+        await cleanTemporaryUpload()
+        throw new Error(preview.error ?? preview.result?.errors?.[0]?.error ?? "This backup cannot be restored.")
+      }
+
+      const tableCount = preview.result.tables_restored?.length ?? 0
+      const rowCount = Object.values(preview.result.after_counts ?? {}).reduce(
+        (total: number, count: unknown) => total + Number(count || 0), 0,
+      )
+      const policyLabel = importMode === "skip"
+        ? "Skip existing records"
+        : importMode === "merge"
+          ? "Merge with current records"
+          : "Replace matching records"
+      const confirmed = window.confirm(
+        `Restore ${file.name}?\n${tableCount} data groups · approximately ${rowCount.toLocaleString()} records\n${policyLabel}. Bower will save a safety copy first.`,
+      )
+      if (!confirmed) {
+        await cleanTemporaryUpload()
         return
       }
-      const r = data.result
-      const restored = r.tables_restored?.length ?? 0
-      setImportSuccess(`Restored ${restored} table${restored === 1 ? "" : "s"}. Status: ${r.status}.`)
-      // Refresh
-      const list = await fetch("/api/backup/list").then((r) => r.json())
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: temporaryPath, on_conflict: importMode, dry_run: false }),
+      })
+      const data = await res.json()
+      temporaryPath = null // the server removes the temporary object after an actual restore
+      const list = await fetch("/api/backup/list").then((response) => response.json())
       setBackups(list.backups ?? [])
+      if (!res.ok || data.result?.status !== "success") {
+        const detail = data.result?.errors?.[0]
+        setImportError(data.error ?? (detail ? `${detail.table}: ${detail.error}` : "Restore completed with issues. Review the restore report."))
+        return
+      }
+      setImportSuccess(`Restored ${data.result.tables_restored?.length ?? 0} data groups. Safety copy saved.`)
     } catch (err) {
       console.error("[backup] import failed", err)
-      setImportError("That file is not a valid Bower backup. Check the file and try again.")
+      setImportError(err instanceof Error ? err.message : "That file is not a valid Bower backup.")
+      await cleanTemporaryUpload()
     } finally {
       setIsImporting(false)
     }
   }
 
-  async function saveAutoSchedule() {
-    setAutoSaveStatus(null)
-    const res = await fetch("/api/backup/auto", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ frequency: autoFrequency }),
-    })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      console.error("[backup] schedule save failed", data)
-      setAutoSaveStatus("Could not save the schedule. Please try again.")
-      return
+  async function restoreSavedBackup(backup: Backup) {
+    setIsImporting(true)
+    setImportError(null)
+    setImportSuccess(null)
+    try {
+      const endpoint = `/api/backup/${backup.id}/restore`
+      const preflight = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ on_conflict: importMode, dry_run: true }),
+      })
+      const preview = await preflight.json()
+      if (!preflight.ok || preview.result?.status !== "success") {
+        throw new Error(preview.error ?? preview.result?.errors?.[0]?.error ?? "This backup cannot be restored.")
+      }
+
+      const groups = preview.result.tables_restored?.length ?? 0
+      const rows = Object.values(preview.result.after_counts ?? {}).reduce(
+        (total: number, count: unknown) => total + Number(count || 0), 0,
+      )
+      const confirmed = window.confirm(
+        `Restore "${backup.label}"?\n${groups} data groups · approximately ${rows.toLocaleString()} records\nBower will save a safety copy first.`,
+      )
+      if (!confirmed) return
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ on_conflict: importMode, dry_run: false }),
+      })
+      const data = await res.json()
+      const list = await fetch("/api/backup/list").then((response) => response.json())
+      setBackups(list.backups ?? [])
+      if (!res.ok || data.result?.status !== "success") {
+        const detail = data.result?.errors?.[0]
+        throw new Error(data.error ?? (detail ? `${detail.table}: ${detail.error}` : "Restore completed with issues. Review the restore report."))
+      }
+      setImportSuccess(`Restored ${data.result.tables_restored?.length ?? 0} data groups. Safety copy saved.`)
+    } catch (error) {
+      console.error("[backup] saved restore failed", error)
+      setImportError(error instanceof Error ? error.message : "The saved backup could not be restored.")
+    } finally {
+      setIsImporting(false)
     }
-    setAutoSaveStatus(`Schedule saved. Next run within ${autoFrequency === "daily" ? "24h" : autoFrequency === "weekly" ? "7d" : "30d"}.`)
-    const list = await fetch("/api/backup/list").then((r) => r.json())
-    setBackups(list.backups ?? [])
+  }
+
+  async function saveAutoSchedule(enabled = autoBackup, revertOnFailure = false) {
+    setIsSavingSchedule(true)
+    setAutoSaveStatus(null)
+    try {
+      const res = await fetch("/api/backup/schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled, frequency: autoFrequency }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error ?? "Could not save schedule")
+      setAutoBackup(data.enabled)
+      setAutoFrequency(data.frequency)
+      setAutoSaveStatus("Saved")
+    } catch (error) {
+      console.error("[backup] schedule save failed", error)
+      if (revertOnFailure) setAutoBackup(!enabled)
+      setAutoSaveStatus("Not saved")
+    } finally {
+      setIsSavingSchedule(false)
+    }
   }
 
   const totalSize = backups.reduce((acc, b) => acc + b.size_bytes, 0)
@@ -221,16 +354,20 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
           label="Latest backup"
           value={latest ? formatDateOnly(latest.created_at) : "—"}
           icon={Clock}
-          hint={latest ? `${formatSize(latest.size_bytes)} · ${latest.row_count.toLocaleString()} rows` : "Nothing yet"}
+          hint={latest ? `${formatSize(latest.size_bytes)} · ${latest.row_count.toLocaleString()} rows · ${Number(latest.metadata.asset_count ?? 0)} files` : "Nothing yet"}
         />
-        <StatCard label="App version" value={`v${appVersion}`} icon={HardDrive} hint="Private workspace copy" />
+        <StatCard
+          label="Last run"
+          value={initialRun?.status === "success" ? "Success" : initialRun?.status === "failed" ? "Failed" : "Not run"}
+          icon={HardDrive}
+          hint={initialRun?.finished_at ? formatDate(initialRun.finished_at) : `Bower v${appVersion}`}
+        />
       </div>
 
-      <Panel title="Create backup" description="Every row you own, in one portable JSON file.">
+      <Panel title="Create backup" description="A dated copy of your workspace.">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-lg text-xs leading-5 text-muted-foreground">
-            Keep the file on your laptop, an external drive or a private cloud folder. Restoring is
-            non-destructive by default — rows that already exist are skipped.
+            Includes your saved workspace records. A copy is downloaded to your device.
           </p>
           <Button onClick={createBackup} disabled={isCreating} size="sm" className="rounded-lg">
             {isCreating ? (
@@ -258,19 +395,16 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="skip">Skip — keep what&apos;s there</SelectItem>
-                <SelectItem value="merge">Merge — update non-conflicting columns</SelectItem>
-                <SelectItem value="replace">Replace — overwrite</SelectItem>
+                <SelectItem value="merge">Merge — keep fields missing from the backup</SelectItem>
+                <SelectItem value="replace">Replace matching records</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-[11px] leading-4 text-muted-foreground">
-              Skip keeps current data. Merge updates matching rows. Replace overwrites them.
-            </p>
           </div>
 
           <div className="flex flex-col items-start gap-1.5 rounded-xl border border-dashed border-border/80 bg-background/60 px-4 py-3">
             <p className="text-[13px] font-medium text-foreground">Backup file</p>
             <p className="text-[11px] leading-4 text-muted-foreground">
-              A .json export from this workspace, up to 50 MB.
+              Bower JSON backup · up to 120 MB.
             </p>
             <input
               ref={fileInputRef}
@@ -320,17 +454,20 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
         ) : null}
       </Panel>
 
-      <Panel title="Automatic backups" description="Optional — keep a rolling copy without remembering.">
+      <Panel title="Automatic backups" description="A scheduled copy, kept alongside your manual backups.">
         <div className="flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-background/60 px-4 py-3">
           <div className="min-w-0">
             <Label htmlFor="auto-backup" className="text-[13px] font-medium">
               Schedule automatic backups
             </Label>
             <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-              Creates a fresh full backup on the cadence you choose.
+              {autoBackup ? `Running ${autoFrequency}.` : "Off"}
             </p>
           </div>
-          <Switch id="auto-backup" checked={autoBackup} onCheckedChange={setAutoBackup} />
+          <Switch id="auto-backup" checked={autoBackup} disabled={isSavingSchedule} onCheckedChange={(enabled) => {
+            setAutoBackup(enabled)
+            void saveAutoSchedule(enabled, true)
+          }} />
         </div>
 
         {autoBackup ? (
@@ -352,14 +489,14 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
                   </SelectContent>
                 </Select>
               </div>
-              <Button size="sm" variant="outline" className="rounded-lg bg-card" onClick={saveAutoSchedule}>
+              <Button size="sm" variant="outline" className="rounded-lg bg-card" onClick={() => void saveAutoSchedule()} disabled={isSavingSchedule}>
                 <Save className="size-3.5" />
                 Save schedule
               </Button>
               {autoSaveStatus ? (
                 <span
                   className={
-                    autoSaveStatus.startsWith("Could not")
+                    autoSaveStatus.startsWith("Not")
                       ? "text-xs text-destructive"
                       : "text-xs text-muted-foreground"
                   }
@@ -370,7 +507,7 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
             </div>
             <p className="flex items-start gap-1.5 text-[11px] leading-4 text-muted-foreground">
               <AlertTriangle className="mt-0.5 size-3 shrink-0" />
-              Automatic copies are created privately on the schedule you select.
+              Automatic copies are stored privately.
             </p>
           </div>
         ) : null}
@@ -378,7 +515,7 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
 
       <Panel
         title="Recent backups"
-        description="Up to 50 most recent backup records for your account."
+        description="Latest backup records for this workspace."
         bodyClassName="p-0"
       >
         {backups.length === 0 ? (
@@ -430,6 +567,10 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
                     </td>
                     <td>
                       <div className="flex justify-end gap-1">
+                        <Button size="sm" variant="outline" className="rounded-lg bg-card" onClick={() => restoreSavedBackup(b)} disabled={isImporting}>
+                          <RefreshCw className={`size-3.5 ${isImporting ? "animate-spin" : ""}`} />
+                          Restore
+                        </Button>
                         <Button size="sm" variant="outline" className="rounded-lg bg-card" onClick={() => downloadBackup(b)}>
                           <Download className="size-3.5" />
                           Download
@@ -454,27 +595,29 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
       </Panel>
 
       <Panel
-        title="What gets backed up"
-        description="The tables included in a full backup. Download any single table as CSV."
+        title="Included data"
+        description="Full workspace records, documents and property images."
       >
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {(["properties", "tenants", "rent_payments", "expenses", "maintenance_requests", "documents", "contacts", "damages", "quotations"] as const).map((t) => (
-            <a
-              key={t}
-              href={`/api/backup/csv/${t}`}
-              className="flex items-center gap-2 rounded-lg border border-border/70 bg-background/60 px-2.5 py-2 text-[12px] text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground"
-              download
-            >
-              <FileText className="size-3.5 shrink-0" />
-              <span className="truncate capitalize">{t.replace(/_/g, " ")}</span>
-              <Download className="ml-auto size-3 shrink-0" />
-            </a>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {CSV_GROUPS.map((group) => (
+            <div key={group.label} className="min-w-0 space-y-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{group.label}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {group.tables.map((table) => (
+                  <a
+                    key={table}
+                    href={`/api/backup/csv/${table}`}
+                    download
+                    className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/60 px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground"
+                  >
+                    {table.replace(/_/g, " ")}
+                    <Download className="size-3 opacity-60" />
+                  </a>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
-        <p className="mt-4 border-t border-border/70 pt-3 text-[11px] leading-5 text-muted-foreground">
-          Sensitive fields like passwords, tokens and API keys are stripped from every backup. The JSON is
-          self-describing — open it in any text editor to inspect.
-        </p>
       </Panel>
     </div>
   )
