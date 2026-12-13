@@ -11,7 +11,7 @@ import { formatDate, formatKenyaCurrency } from "@/lib/utils"
 import { createClient } from "@/lib/supabase/server"
 
 export const metadata: Metadata = {
-  title: "Quotations — Bower",
+  title: { absolute: "Bower" },
   description: "Track contractor quotes side by side. Approve, convert to invoices, pay.",
 }
 
@@ -161,7 +161,7 @@ export default async function QuotationsPage() {
           <EmptyBlock
             icon={ClipboardList}
             title="No quotations yet"
-            description="Create a quote request from a maintenance record and every contractor offer will be listed here, side by side."
+            description="Contractor quotes and comparisons."
             actionHref="/dashboard/maintenance"
             actionLabel="Open maintenance"
           />
@@ -209,43 +209,7 @@ export default async function QuotationsPage() {
         )}
       </Panel>
 
-      <Panel
-        title="How quotations work"
-        description="From request to invoice in four steps"
-      >
-        <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            {
-              n: 1,
-              title: "Request quotes",
-              body: "Pick the issue from a maintenance record. We send it to your contractor list.",
-            },
-            {
-              n: 2,
-              title: "Compare side by side",
-              body: "Multiple quotes show up in the record with line items and totals.",
-            },
-            {
-              n: 3,
-              title: "Approve with one click",
-              body: "One approval turns the winning quote into a draft invoice.",
-            },
-            {
-              n: 4,
-              title: "Track and pay",
-              body: "Pay via M-Pesa, attach the receipt, mark it complete — linked to the property.",
-            },
-          ].map((step) => (
-            <li key={step.n} className="rounded-xl border border-border/70 bg-muted/25 p-4">
-              <span className="grid size-7 place-items-center rounded-lg bg-secondary text-[12px] font-semibold text-secondary-foreground tabular">
-                {step.n}
-              </span>
-              <p className="mt-3 text-[13px] font-semibold text-foreground">{step.title}</p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">{step.body}</p>
-            </li>
-          ))}
-        </ol>
-      </Panel>
+
     </div>
   )
 }

@@ -17,8 +17,9 @@ const Severity = z.enum(["low", "medium", "high"])
 const CreateSchema = z.object({
   title: z.string().trim().min(4).max(160),
   property_id: z.string().uuid(),
-  unit_id: z.string().uuid().optional(),
-  tenant_id: z.string().uuid().optional(),
+  unit_id: z.string().uuid().nullable().optional(),
+  management_arrangement_id: z.string().uuid().nullable().optional(),
+  tenant_id: z.string().uuid().nullable().optional(),
   location: z.string().trim().max(200),
   severity: Severity,
   description: z.string().trim().max(4000).optional(),
@@ -28,13 +29,12 @@ const CreateSchema = z.object({
 
 export const runtime = "nodejs"
 
-export const GET = withAuth(async (_request, { supabase, userId }) => {
+export const GET = withAuth(async (_request, { supabase }) => {
   const { data, error } = await supabase
     .from("damages")
     .select(
-      "id, title, property_id, tenant_id, unit_id, location, severity, status, cost, estimated_cost, photos, description, reported_at, resolved_at",
+      "id, title, property_id, tenant_id, unit_id, management_arrangement_id, location, severity, status, cost, estimated_cost, photos, description, reported_at, resolved_at, property_units(unit_code, name)",
     )
-    .eq("user_id", userId)
     .order("reported_at", { ascending: false })
 
   if (error) {
@@ -56,33 +56,20 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     )
   }
 
-  const { title, property_id, unit_id, tenant_id, location, severity, description, estimated_cost, photos } =
+  const { title, property_id, unit_id, management_arrangement_id, tenant_id, location, severity, description, estimated_cost, photos } =
     parsed.data
 
-  // The property must belong to the caller. Without this check a landlord
-  // could attach a damage record to somebody else's property id.
+  // The property must be visible through the caller's property or management-agreement access.
   const { data: property } = await supabase
     .from("properties")
     .select("id")
     .eq("id", property_id)
-    .eq("user_id", userId)
     .maybeSingle()
   if (!property) {
     return NextResponse.json({ error: "Property not found." }, { status: 404 })
   }
 
-  // Same for the tenant, when one is referenced.
-  if (tenant_id) {
-    const { data: tenant } = await supabase
-      .from("tenants")
-      .select("id")
-      .eq("id", tenant_id)
-      .eq("user_id", userId)
-      .maybeSingle()
-    if (!tenant) {
-      return NextResponse.json({ error: "Tenant not found." }, { status: 404 })
-    }
-  }
+
 
   const { data: created, error } = await supabase
     .from("damages")
@@ -90,6 +77,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
       user_id: userId,
       property_id,
       unit_id: unit_id ?? null,
+      management_arrangement_id: management_arrangement_id ?? null,
       tenant_id: tenant_id ?? null,
       title,
       location,

@@ -10,6 +10,7 @@ const TENANT_FIELDS = [
   "national_id",
   "id_number",
   "property_id",
+  "unit_id",
   "emergency_contact_name",
   "emergency_contact_phone",
   "emergency_contact_email",
@@ -22,15 +23,14 @@ const TENANT_FIELDS = [
   "notes",
 ] as const
 
-export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
+export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   const { searchParams } = new URL(req.url)
   const propertyId = searchParams.get("property_id")
   const status = searchParams.get("status")
 
   let query = supabase
     .from("tenants")
-    .select("*, properties(name, address)")
-    .eq("user_id", userId)
+    .select("*, properties(name, address), property_units(unit_code, name)")
     .order("created_at", { ascending: false })
 
   if (propertyId) query = query.eq("property_id", propertyId)
@@ -56,6 +56,14 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   if (!fullName) throw new HttpError("full_name is required (or first_name + last_name)", 400)
   if (!fields.phone) throw new HttpError("phone is required", 400)
 
+  const propertyId = blankToNull(fields.property_id) as string | null
+  let propertyCompanyId: string | null = null
+  if (propertyId) {
+    const { data: property, error: propertyError } = await supabase.from("properties").select("id, company_id").eq("id", propertyId).maybeSingle()
+    if (propertyError || !property) throw new HttpError("The selected property is not available in this workspace", 404)
+    propertyCompanyId = property.company_id
+  }
+
   const insert: Record<string, any> = {
     user_id: userId,
     full_name: fullName,
@@ -64,15 +72,16 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     email: blankToNull(fields.email),
     phone: fields.phone,
     national_id: blankToNull(fields.national_id) || blankToNull(fields.id_number),
-    property_id: blankToNull(fields.property_id),
+    property_id: propertyId,
+    unit_id: blankToNull(fields.unit_id),
+    company_id: propertyCompanyId,
     emergency_contact_name: blankToNull(fields.emergency_contact_name),
     emergency_contact_phone: blankToNull(fields.emergency_contact_phone),
     emergency_contact_email: blankToNull(fields.emergency_contact_email),
     lease_start_date: blankToNull(fields.lease_start_date),
     lease_end_date: blankToNull(fields.lease_end_date),
-    monthly_rent:
-      toNumberOrNull(fields.monthly_rent) ?? toNumberOrNull(fields.deposit_paid),
-    deposit_amount: toNumberOrNull(fields.deposit_amount),
+    monthly_rent: toNumberOrNull(fields.monthly_rent),
+    deposit_amount: toNumberOrNull(fields.deposit_amount) ?? toNumberOrNull(fields.deposit_paid),
     status: blankToNull(fields.status) || "active",
     notes: blankToNull(fields.notes),
   }
@@ -80,7 +89,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const { data, error } = await supabase
     .from("tenants")
     .insert([insert])
-    .select("*, properties(name, address)")
+    .select("*, properties(name, address), property_units(unit_code, name)")
     .single()
 
   if (error) return dbError("tenants", error, 500)

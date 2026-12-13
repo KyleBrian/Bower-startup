@@ -21,24 +21,6 @@ import { PaybillAccountForm } from "@/components/paybill-account-form"
 import { createClient } from "@/lib/supabase/client"
 import { formatCurrency } from "@/lib/utils"
 
-const steps = [
-  {
-    n: 1,
-    title: "Pick one route",
-    body: "PayBill when every payment carries an account reference. Till when tenants pay straight to one number.",
-  },
-  {
-    n: 2,
-    title: "Share the instructions",
-    body: "Give tenants the number, the amount and — on PayBill only — the account reference to key in.",
-  },
-  {
-    n: 3,
-    title: "Match what arrives",
-    body: "Incoming payments land in this workspace, ready to be matched to a tenant.",
-  },
-]
-
 export default function PaybillPage() {
   const [paybills, setPaybills] = useState<any[]>([])
   const [transactions, setTransactions] = useState<any[]>([])
@@ -73,7 +55,7 @@ export default function PaybillPage() {
       <PageHeader
         eyebrow="Money"
         title="Payment destinations"
-        description="The PayBill and Till numbers your tenants pay into, and what has landed so far."
+        description="PayBill and Till destinations and incoming payments."
         actions={
           <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
             <Link href="/dashboard/reconciliation">
@@ -126,48 +108,6 @@ export default function PaybillPage() {
         )}
       </div>
 
-      <Panel
-        title="How it works"
-        description="PayBill and Till are different destinations. Set up the one your tenants already use."
-        bodyClassName="space-y-5"
-      >
-        <ol className="grid gap-3 lg:grid-cols-3">
-          {steps.map((step) => (
-            <li key={step.n} className="rounded-xl border border-border/70 bg-muted/30 p-4">
-              <span className="grid size-6 place-items-center rounded-full bg-secondary text-[11px] font-semibold text-primary">
-                {step.n}
-              </span>
-              <p className="mt-2.5 text-[13.5px] font-semibold text-foreground">{step.title}</p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">{step.body}</p>
-            </li>
-          ))}
-        </ol>
-
-        <div className="grid gap-3 border-t border-border/70 pt-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-border/70 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[13.5px] font-semibold text-foreground">PayBill</p>
-              <StatusPill tone="brand">reference required</StatusPill>
-            </div>
-            <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-              Best when each payment needs a unique account reference.
-            </p>
-            <p className="mt-2 text-xs leading-5 text-foreground">
-              Tenant enters: business number, account reference and amount.
-            </p>
-          </div>
-          <div className="rounded-xl border border-border/70 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[13.5px] font-semibold text-foreground">Till</p>
-              <StatusPill tone="neutral">no reference</StatusPill>
-            </div>
-            <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-              Best for direct payments to a single Till number.
-            </p>
-            <p className="mt-2 text-xs leading-5 text-foreground">Tenant enters: Till number and amount.</p>
-          </div>
-        </div>
-      </Panel>
 
       <PaybillAccountForm />
 

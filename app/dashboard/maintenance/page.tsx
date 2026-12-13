@@ -35,6 +35,7 @@ interface MaintenanceRequestRow {
   estimated_cost: number | null
   contractor_name: string | null
   properties?: { name?: string | null; address?: string | null } | null
+  property_units?: { unit_code?: string | null; name?: string | null } | null
   tenants?: { full_name?: string | null; first_name?: string | null; last_name?: string | null } | null
 }
 
@@ -80,7 +81,7 @@ function RequestCard({ request }: { request: MaintenanceRequestRow }) {
           </h3>
           <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
             <MapPin className="size-3 shrink-0" strokeWidth={2} />
-            <span className="truncate">{request.properties?.name || "No property linked"}</span>
+            <span className="truncate">{request.properties?.name || "No property linked"}{request.property_units?.unit_code ? ` · Unit ${request.property_units.unit_code}` : ""}</span>
             {request.category ? (
               <>
                 <span className="text-border">·</span>
@@ -357,7 +358,7 @@ export default function MaintenancePage() {
                   <EmptyBlock
                     icon={Wrench}
                     title="No maintenance requests yet"
-                    description="Log the first fault and it will show up here with its priority, status and property."
+                    description="Maintenance requests."
                     actionHref="/dashboard/maintenance/new"
                     actionLabel="Create first request"
                   />

@@ -4,6 +4,8 @@ import type { NextRequest } from "next/server"
 const PAYMENT_FIELDS = [
   "tenant_id",
   "property_id",
+  "unit_id",
+  "management_arrangement_id",
   "amount",
   "due_date",
   "paid_date",
@@ -15,7 +17,7 @@ const PAYMENT_FIELDS = [
   "notes",
 ] as const
 
-export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
+export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   const { searchParams } = new URL(req.url)
   const tenantId = searchParams.get("tenant_id")
   const propertyId = searchParams.get("property_id")
@@ -25,8 +27,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   let query = supabase
     .from("rent_payments")
-    .select("*, tenants(full_name, email), properties(name, address)")
-    .eq("user_id", userId)
+    .select("*, tenants(full_name, email), properties(name, address), property_units(unit_code, name)")
     .order("payment_date", { ascending: false })
 
   if (tenantId) query = query.eq("tenant_id", tenantId)
@@ -70,15 +71,13 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     .from("properties")
     .select("id")
     .eq("id", propertyId)
-    .eq("user_id", userId)
     .maybeSingle()
   if (!property) throw new HttpError("Property not found", 404)
 
   const { data: tenant } = await supabase
     .from("tenants")
-    .select("id, property_id")
+    .select("id, property_id, unit_id")
     .eq("id", tenantId)
-    .eq("user_id", userId)
     .maybeSingle()
   if (!tenant) throw new HttpError("Tenant not found", 404)
   if (tenant.property_id && tenant.property_id !== propertyId) {
@@ -102,7 +101,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const { data, error } = await supabase
     .from("rent_payments")
     .insert([insert])
-    .select("*, tenants(full_name, email), properties(name, address)")
+    .select("*, tenants(full_name, email), properties(name, address), property_units(unit_code, name)")
     .single()
 
   if (error) return dbError("payments", error, 500)

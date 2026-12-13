@@ -1,6 +1,5 @@
 import { withAuth, successResponse, pickFields, blankToNull, toNumberOrNull, HttpError, isMissingTableError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
-import { listCompanyContexts } from "@/lib/company/auth"
 
 const PROPERTY_FIELDS = [
   "name",
@@ -30,10 +29,8 @@ const PROPERTY_FIELDS = [
   "assigned_member_id",
 ] as const
 
-export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
+export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   const { searchParams } = new URL(req.url)
-  const contexts = await listCompanyContexts(supabase, userId)
-  const companyIds = contexts.map(({ company }) => company.id)
   const status = searchParams.get("status")
   const type = searchParams.get("type")
 
@@ -41,8 +38,6 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
     .from("properties")
     .select("*")
     .order("created_at", { ascending: false })
-  if (companyIds.length) query = query.or(`user_id.eq.${userId},company_id.in.(${companyIds.join(",")})`)
-  else query = query.eq("user_id", userId)
 
   if (status) query = query.eq("status", status)
   if (type) query = query.eq("type", type)
@@ -55,7 +50,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
   return successResponse(data || [])
 })
 
-export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
+export const POST = withAuth(async (req: NextRequest, { supabase }) => {
   const body = await req.json().catch(() => null)
   const fields = pickFields<Record<string, any>>(body, PROPERTY_FIELDS)
 
@@ -71,7 +66,6 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   if (rent === null) throw new HttpError("rent_amount is required", 400)
 
   const insert: Record<string, any> = {
-    user_id: userId,
     name: fields.name,
     address: fields.address,
     city: fields.city,
@@ -86,14 +80,6 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     size_sqft: toNumberOrNull(fields.size_sqft) ?? toNumberOrNull(fields.square_feet),
     amenities: Array.isArray(fields.amenities) ? fields.amenities : [],
   }
-
-  const { data, error } = await supabase
-    .from("properties")
-    .insert([insert])
-    .select()
-    .single()
-
-  if (error) return dbError("app/api/properties/route.ts", error, 500)
 
   const legacyName = blankToNull(fields.primary_party_name) as string | null
   const legacyRole = ["owner", "manager", "agent", "agency"].includes(fields.primary_party_role)
@@ -112,8 +98,8 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
         }]
       : []
 
-  const { data: managementResult, error: managementError } = await supabase.rpc("save_property_management", {
-    p_property_id: data.id,
+  const { data, error } = await supabase.rpc("create_property_with_management", {
+    p_property: insert,
     p_company_id: blankToNull(fields.company_id),
     p_landlord_id: blankToNull(fields.landlord_id),
     p_managing_agent_id: blankToNull(fields.managing_agent_id),
@@ -121,10 +107,6 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     p_relationships: relationships,
   })
 
-  if (managementError) {
-    await supabase.from("properties").delete().eq("id", data.id).eq("user_id", userId)
-    return dbError("app/api/properties/route.ts:save_property_management", managementError, 400)
-  }
-
-  return successResponse({ ...data, management: managementResult }, 201)
+  if (error) return dbError("app/api/properties/route.ts:create_property_with_management", error, 400)
+  return successResponse(data, 201)
 })

@@ -15,6 +15,7 @@ import { LifeBuoy } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 export const metadata: Metadata = {
+  title: { absolute: "Bower" },
   robots: { index: false, follow: false },
 }
 

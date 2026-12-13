@@ -193,7 +193,7 @@ export default function TenantsPage() {
                         </div>
                       </td>
                       <td className="hidden md:table-cell">
-                        <span className="text-[13px] text-muted-foreground">{tenant.properties?.name || "—"}</span>
+                        <span className="text-[13px] text-muted-foreground">{tenant.properties?.name || "—"}{tenant.property_units?.unit_code ? ` · Unit ${tenant.property_units.unit_code}` : ""}</span>
                       </td>
                       <td>
                         <StatusPill tone={statusTone(tenant.status)} dot>

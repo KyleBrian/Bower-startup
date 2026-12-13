@@ -131,7 +131,7 @@ export default async function SettingsPage() {
         </TabsList>
 
         <TabsContent value="profile">
-          <Panel title="Profile" description="How you appear across your workspace.">
+          <Panel title="Profile" description="Profile details.">
             <form action={updateProfile} className="space-y-5">
               <div className="grid gap-5 md:grid-cols-2">
                 <div className="space-y-1.5">
@@ -332,7 +332,7 @@ export default async function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="data">
-          <Panel title="Data" description="What is in your workspace, and how to take it with you.">
+          <Panel title="Data" description="Workspace data and backups.">
             <div className="grid grid-cols-3 divide-x divide-border/70 overflow-hidden rounded-xl border border-border/80 bg-background/60">
               {workspaceCounts.map((item) => (
                 <div key={item.label} className="px-3 py-4 text-center">

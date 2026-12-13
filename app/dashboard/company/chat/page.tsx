@@ -12,7 +12,7 @@ import { ChatSurface } from "@/components/company/chat-surface"
 import { Panel } from "@/components/dashboard/panel"
 
 export const metadata: Metadata = {
-  title: "Chat — Bower",
+  title: { absolute: "Bower" },
   description: "Where the team talks about the portfolio.",
 }
 

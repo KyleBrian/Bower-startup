@@ -62,14 +62,12 @@ export function TenantSmsCard({ tenantId }: { tenantId: string }) {
   return (
     <div className="space-y-3">
       <p className="text-[12.5px] leading-6 text-muted-foreground">
-        Use this for tenants who have no email on file. One reminder per tenant per 20 hours from the daily
-        job; manual sends are logged too.
+        For tenants without email. One reminder per 20 hours; manual sends are logged.
       </p>
 
       {configured === false ? (
         <p className="rounded-xl border border-warning/25 bg-warning/[0.06] px-3 py-2 text-[11.5px] text-warning">
-          SMS is not configured. Add <code>AFRICASTALKING_USERNAME</code> and{" "}
-          <code>AFRICASTALKING_API_KEY</code> to the deployment to enable sending.
+          SMS provider is not configured.
         </p>
       ) : null}
 

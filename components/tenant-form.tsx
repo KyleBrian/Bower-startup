@@ -25,12 +25,15 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [properties, setProperties] = useState<any[]>([])
+  const [availableUnits, setAvailableUnits] = useState<any[]>([])
+  const [loadingUnits, setLoadingUnits] = useState(false)
   const [formData, setFormData] = useState({
     first_name: tenant?.first_name || "",
     last_name: tenant?.last_name || "",
     email: tenant?.email || "",
     phone: tenant?.phone || "",
     property_id: tenant?.property_id || "",
+    unit_id: tenant?.unit_id || "",
     emergency_contact_name: tenant?.emergency_contact_name || "",
     emergency_contact_phone: tenant?.emergency_contact_phone || "",
     emergency_contact_email: tenant?.emergency_contact_email || "",
@@ -56,6 +59,35 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
     fetchProperties()
   }, [])
 
+  useEffect(() => {
+    let active = true
+    if (!formData.property_id) {
+      setAvailableUnits([])
+      setFormData((previous) => ({ ...previous, unit_id: "" }))
+      return
+    }
+
+    setLoadingUnits(true)
+    fetch(`/api/properties/${formData.property_id}/units`, { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Could not load property units")))
+      .then((units) => {
+        if (!active) return
+        setAvailableUnits(Array.isArray(units) ? units : [])
+        if (formData.unit_id && !units.some((unit: any) => unit.id === formData.unit_id)) {
+          setFormData((previous) => ({ ...previous, unit_id: "" }))
+        }
+      })
+      .catch((loadError) => {
+        if (active) {
+          setAvailableUnits([])
+          setError(loadError instanceof Error ? loadError.message : "Could not load property units")
+        }
+      })
+      .finally(() => { if (active) setLoadingUnits(false) })
+
+    return () => { active = false }
+  }, [formData.property_id, formData.unit_id])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
@@ -70,6 +102,7 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
         email: formData.email || null,
         phone: formData.phone,
         property_id: formData.property_id || null,
+        unit_id: formData.unit_id || null,
         emergency_contact_name: formData.emergency_contact_name || null,
         emergency_contact_phone: formData.emergency_contact_phone || null,
         emergency_contact_email: formData.emergency_contact_email || null,
@@ -161,20 +194,29 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="property_id">Property</Label>
-            <Select value={formData.property_id} onValueChange={(value) => handleChange("property_id", value)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select a property" />
-              </SelectTrigger>
-              <SelectContent>
-                {properties.map((property) => (
-                  <SelectItem key={property.id} value={property.id}>
-                    {property.name} - {property.address}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="property_id">Property</Label>
+              <Select value={formData.property_id} onValueChange={(value) => setFormData((previous) => ({ ...previous, property_id: value, unit_id: "" }))}>
+                <SelectTrigger id="property_id"><SelectValue placeholder="Select a property" /></SelectTrigger>
+                <SelectContent>
+                  {properties.map((property) => (
+                    <SelectItem key={property.id} value={property.id}>{property.name} - {property.address}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="unit_id">Unit (optional)</Label>
+              <Select value={formData.unit_id || "none"} onValueChange={(value) => handleChange("unit_id", value === "none" ? "" : value)} disabled={!formData.property_id || loadingUnits || availableUnits.length === 0}>
+                <SelectTrigger id="unit_id"><SelectValue placeholder={loadingUnits ? "Loading units…" : "Property-level tenant"} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No specific unit</SelectItem>
+                  {availableUnits.map((unit) => <SelectItem key={unit.id} value={unit.id}>{unit.unit_code}{unit.name ? ` · ${unit.name}` : ""}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {formData.property_id && !loadingUnits && availableUnits.length === 0 ? <p className="text-xs text-muted-foreground">No units recorded for this property.</p> : null}
+            </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">

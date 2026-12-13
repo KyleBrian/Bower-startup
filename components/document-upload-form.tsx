@@ -25,6 +25,8 @@ export function DocumentUploadForm() {
   const [uploading, setUploading] = useState(false)
   const [properties, setProperties] = useState<any[]>([])
   const [tenants, setTenants] = useState<any[]>([])
+  const [availableUnits, setAvailableUnits] = useState<any[]>([])
+  const [loadingUnits, setLoadingUnits] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [uploadedFile, setUploadedFile] = useState<{ file_url: string; file_size: number; mime_type: string } | null>(null)
@@ -34,6 +36,7 @@ export function DocumentUploadForm() {
     type: "other",
     property_id: "",
     tenant_id: "",
+    unit_id: "",
     notes: "",
     expiry_date: "",
     reminder_days_before: 30,
@@ -47,7 +50,7 @@ export function DocumentUploadForm() {
         supabase.from("properties").select("id, name, address").order("name"),
         supabase
           .from("tenants")
-          .select("id, full_name, first_name, last_name, property_id")
+          .select("id, full_name, first_name, last_name, property_id, unit_id")
           .eq("status", "active")
           .order("full_name"),
       ])
@@ -67,6 +70,22 @@ export function DocumentUploadForm() {
 
     fetchData()
   }, [])
+
+  useEffect(() => {
+    let active = true
+    if (!formData.property_id || formData.property_id === "none") {
+      setAvailableUnits([])
+      setFormData((previous) => ({ ...previous, unit_id: "" }))
+      return
+    }
+    setLoadingUnits(true)
+    fetch(`/api/properties/${formData.property_id}/units`, { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Could not load property units")))
+      .then((data) => { if (active) setAvailableUnits(Array.isArray(data) ? data : []) })
+      .catch(() => { if (active) setAvailableUnits([]) })
+      .finally(() => { if (active) setLoadingUnits(false) })
+    return () => { active = false }
+  }, [formData.property_id, formData.unit_id])
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -150,7 +169,8 @@ export function DocumentUploadForm() {
           file_url: uploadedFile.file_url,
           file_size: uploadedFile.file_size,
           mime_type: uploadedFile.mime_type,
-          property_id: formData.property_id || null,
+          property_id: formData.property_id && formData.property_id !== "none" ? formData.property_id : null,
+          unit_id: formData.unit_id || null,
           tenant_id: formData.tenant_id || null,
           notes: formData.notes || null,
           expiry_date: formData.expiry_date || null,
@@ -307,7 +327,7 @@ export function DocumentUploadForm() {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="property_id">Associated Property (Optional)</Label>
-              <Select value={formData.property_id} onValueChange={(value) => handleChange("property_id", value)}>
+              <Select value={formData.property_id || "none"} onValueChange={(value) => { handleChange("property_id", value); handleChange("unit_id", "") }}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select property" />
                 </SelectTrigger>
@@ -323,7 +343,7 @@ export function DocumentUploadForm() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="tenant_id">Associated Tenant (Optional)</Label>
-              <Select value={formData.tenant_id} onValueChange={(value) => handleChange("tenant_id", value)}>
+              <Select value={formData.tenant_id || "none"} onValueChange={(value) => { const tenant = tenants.find((item) => item.id === value); setFormData((previous) => ({ ...previous, tenant_id: value === "none" ? "" : value, property_id: tenant?.property_id || previous.property_id, unit_id: tenant?.unit_id || previous.unit_id })) }}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select tenant" />
                 </SelectTrigger>
@@ -334,6 +354,16 @@ export function DocumentUploadForm() {
                       {tenantName(tenant)}
                     </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="unit_id">Associated Unit (Optional)</Label>
+              <Select value={formData.unit_id || "none"} onValueChange={(value) => handleChange("unit_id", value === "none" ? "" : value)} disabled={!formData.property_id || formData.property_id === "none" || loadingUnits || availableUnits.length === 0}>
+                <SelectTrigger><SelectValue placeholder={loadingUnits ? "Loading units…" : "Property-level document"} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No specific unit</SelectItem>
+                  {availableUnits.map((unit) => <SelectItem key={unit.id} value={unit.id}>{unit.unit_code}{unit.name ? ` · ${unit.name}` : ""}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

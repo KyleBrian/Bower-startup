@@ -12,6 +12,7 @@ import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
 import { DeleteButton } from "@/components/delete-button"
 import { PropertyPhotoGallery } from "@/components/property-photo-gallery"
+import { PropertyManagementPanel } from "@/components/property-management-panel"
 import { createClient } from "@/lib/supabase/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
@@ -38,6 +39,8 @@ export default function PropertyPage() {
   const params = useParams<{ id: string }>()
   const [property, setProperty] = useState<any>(null)
   const [tenants, setTenants] = useState<any[]>([])
+  const [relationships, setRelationships] = useState<any[]>([])
+  const [relationshipsError, setRelationshipsError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
 
@@ -46,9 +49,10 @@ export default function PropertyPage() {
     const fetchData = async () => {
       try {
         const supabase = createClient()
-        const [propRes, tenantsRes] = await Promise.all([
+        const [propRes, tenantsRes, relationshipsRes] = await Promise.all([
           supabase.from("properties").select("*").eq("id", params.id).maybeSingle(),
-          supabase.from("tenants").select("*").eq("property_id", params.id).eq("status", "active"),
+          supabase.from("tenants").select("*, property_units(unit_code, name)").eq("property_id", params.id).eq("status", "active"),
+          supabase.from("property_party_roles").select("id, role, ownership_percentage, management_scope, is_primary, contact:contacts(name, email, phone)").eq("property_id", params.id).order("created_at", { ascending: true }),
         ])
         if (!propRes.data) {
           setNotFound(true)
@@ -56,6 +60,8 @@ export default function PropertyPage() {
           setProperty(propRes.data)
         }
         setTenants(tenantsRes.data || [])
+        setRelationships(relationshipsRes.data || [])
+        setRelationshipsError(relationshipsRes.error?.message ?? null)
       } catch (error) {
         console.error("[bower] fetch property error", error)
         setNotFound(true)
@@ -118,8 +124,71 @@ export default function PropertyPage() {
         }
       />
 
+      <Panel title="People & legal relationships" description="Ownership and management.">
+        {relationshipsError ? (
+          <p className="text-sm text-destructive">Property relationships could not be loaded: {relationshipsError}</p>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">Legal ownership</p>
+                <p className="text-xs text-muted-foreground">{property.ownership_status === "verified" ? "Declared owner shares total 100%." : "Owner details need completion."}</p>
+              </div>
+              <StatusPill tone={property.ownership_status === "verified" ? "success" : "warning"} dot>
+                {property.ownership_status === "verified" ? "Shares complete" : "Shares incomplete"}
+              </StatusPill>
+            </div>
+            {relationships.filter((item) => item.role === "owner").length ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {relationships.filter((item) => item.role === "owner").map((item) => {
+                  const contact = Array.isArray(item.contact) ? item.contact[0] : item.contact
+                  return (
+                    <div key={item.id} className="rounded-xl border border-border/70 p-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="font-medium text-foreground">{contact?.name || "Unnamed legal owner"}</p>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums">{item.ownership_percentage}%</span>
+                      </div>
+                      {contact?.email ? <p className="mt-1 text-xs text-muted-foreground">{contact.email}</p> : null}
+                      {contact?.phone ? <p className="text-xs text-muted-foreground">{contact.phone}</p> : null}
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3">
+                <p className="text-sm text-foreground">No legal owner is recorded yet.</p>
+                <p className="mt-1 text-xs text-muted-foreground">Add the legal owner to complete this record.</p>
+              </div>
+            )}
+            {relationships.some((item) => item.role !== "owner") ? (
+              <div className="border-t border-border/70 pt-3">
+                <p className="mb-2 text-sm font-medium text-foreground">Management and agency contacts</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {relationships.filter((item) => item.role !== "owner").map((item) => {
+                    const contact = Array.isArray(item.contact) ? item.contact[0] : item.contact
+                    return (
+                      <div key={item.id} className="rounded-xl border border-border/70 p-3">
+                        <p className="font-medium text-foreground">{contact?.name || "Unnamed contact"}</p>
+                        <p className="text-xs capitalize text-muted-foreground">{item.role}{item.management_scope ? ` · ${item.management_scope}` : ""}</p>
+                        {contact?.email ? <p className="mt-1 text-xs text-muted-foreground">{contact.email}</p> : null}
+                        {contact?.phone ? <p className="text-xs text-muted-foreground">{contact.phone}</p> : null}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : null}
+            <div className="flex justify-end">
+              <Button asChild size="sm" variant="outline" className="rounded-lg bg-card">
+                <Link href={`/dashboard/properties/${property.id}/edit`}>Edit relationships</Link>
+              </Button>
+            </div>
+          </div>
+        )}
+      </Panel>
+
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Property details" description="Recorded facts for this unit.">
+        <Panel title="Property details" description="Recorded facts for this property.">
           <dl className="divide-y divide-border/60">
             <Field label="Type">
               <span className="capitalize">{property.type || property.property_type || "—"}</span>
@@ -181,7 +250,7 @@ export default function PropertyPage() {
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-[13.5px] font-medium text-foreground">{tenantName(tenant)}</p>
-                      <p className="truncate text-xs text-muted-foreground">{tenant.email}</p>
+                      <p className="truncate text-xs text-muted-foreground">{tenant.email}{tenant.property_units?.unit_code ? ` · Unit ${tenant.property_units.unit_code}` : ""}</p>
                     </div>
                   </div>
                   <Button asChild variant="outline" size="sm" className="shrink-0 rounded-lg bg-card">
@@ -226,6 +295,8 @@ export default function PropertyPage() {
           ) : null}
         </div>
       ) : null}
+
+      <PropertyManagementPanel propertyId={params.id} />
 
       <PropertyPhotoGallery propertyId={params.id} />
     </div>
