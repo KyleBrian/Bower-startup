@@ -41,7 +41,8 @@
     "test:property-ownership": "node --test tests/property-ownership-contract.test.mjs",
     "test:property-units-agreements": "node tests/property-units-agreements-contract.test.mjs",
     "test:dashboard-ui": "node --test tests/dashboard-ui-copy-contract.test.mjs",
-    "test:backup-contract": "node --test tests/backup-supabase-contract.test.mjs"
+    "test:backup-contract": "node --test tests/backup-supabase-contract.test.mjs",
+    "test:image-upload-security": "node --experimental-strip-types --test tests/image-upload-security.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
