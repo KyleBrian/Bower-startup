@@ -109,6 +109,9 @@ function sanitiseFileName(name: string): string {
 }
 
 export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
+  const contentLength = Number(req.headers.get("content-length") || 0)
+  if (contentLength > MAX_BYTES + 64 * 1024) throw new HttpError("Upload too large (max 10 MB)", 413)
+
   const form = await req.formData().catch(() => null)
   if (!form) throw new HttpError("Expected multipart/form-data", 400)
 
