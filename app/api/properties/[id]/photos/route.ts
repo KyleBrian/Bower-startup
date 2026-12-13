@@ -29,6 +29,11 @@ const ALLOWED: Record<string, { ext: string; extensions: string[] }> = {
   "image/gif": { ext: "gif", extensions: ["gif"] },
 }
 
+/** Guards the property id before it is used in database or storage paths. */
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+}
+
 /**
  * Normalises a stored `file_url` into a Storage object path. Accepts the
  * new path format and the legacy public URL format so existing rows keep
@@ -177,7 +182,7 @@ export const POST = withAuth<{ id: string }>(async (req: NextRequest, { supabase
 
   // --- magic bytes --------------------------------------------------------
   const rawBuffer = Buffer.from(await file.arrayBuffer())
-  let safeImage
+  let safeImage: Awaited<ReturnType<typeof sanitizeUploadedImage>>
   try {
     safeImage = await sanitizeUploadedImage(rawBuffer)
   } catch {

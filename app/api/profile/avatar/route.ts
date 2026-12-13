@@ -41,7 +41,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     }
 
     const bytes = Buffer.from(await blob.arrayBuffer())
-    let safeImage
+    let safeImage: Awaited<ReturnType<typeof sanitizeUploadedImage>>
     try {
       safeImage = await sanitizeUploadedImage(bytes)
     } catch {
