@@ -8,20 +8,13 @@ import { usePresence } from "./presence-provider"
 import { ProfileSheet } from "@/components/profile/profile-sheet"
 
 /**
- * The company band.
- *
- * A workspace needs ONE surface with weight, or it reads as a settings
- * page. Slack puts its aubergine behind the sidebar; Linear puts
- * near-black behind the canvas. Here the company section gets a deep
- * ink surface with a brand-coloured sweep across it — and everything
- * else on the page stays light, so the contrast does the work.
- *
- * The avatar stack is the human signal: you can see who is here before
- * you read a single number.
+ * The company identity and live team presence surface.
+ * Navigation already establishes that this is the workspace, so the
+ * band keeps the company name and useful team context without another
+ * generic section label or introductory paragraph.
  */
 export function CompanyBand({
   companyName,
-  description,
   members,
   departmentCount,
   viewerMember,
@@ -55,10 +48,7 @@ export function CompanyBand({
         className,
       )}
     >
-      {/* Fine grain so the surface is not flat vector. */}
       <div className="brand-grain pointer-events-none absolute inset-0 opacity-[0.035]" aria-hidden="true" />
-
-      {/* A soft bloom in the top-left, the way light falls on a panel. */}
       <div
         className="pointer-events-none absolute -left-24 -top-32 size-80 rounded-full bg-live/20 blur-3xl"
         aria-hidden="true"
@@ -66,19 +56,10 @@ export function CompanyBand({
 
       <div className="relative flex flex-col gap-6 px-5 py-6 sm:px-7 sm:py-7 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-ink-muted">
-            Workspace
-          </p>
-          <h1 className="mt-2 text-[28px] font-semibold leading-[1.05] tracking-[-0.03em] text-brand-ink-foreground sm:text-[34px]">
+          <h1 className="text-[28px] font-semibold leading-[1.05] tracking-[-0.03em] text-brand-ink-foreground sm:text-[34px]">
             {companyName}
           </h1>
-          {description ? (
-            <p className="mt-2 max-w-xl text-[13.5px] leading-6 text-brand-ink-muted">
-              {description}
-            </p>
-          ) : null}
 
-          {/* Who is here, right now. */}
           <div className="mt-5 flex items-center gap-3">
             <div className="flex items-center -space-x-2">
               {stack.map((member) => (
