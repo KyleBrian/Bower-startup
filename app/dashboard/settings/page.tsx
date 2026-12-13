@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -5,7 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Switch } from "@/components/ui/switch"
-import { Archive, Bell, Database, Download, Shield, User } from "lucide-react"
+import { Archive, Bell, Database, Download, Shield, SlidersHorizontal, User, Users } from "lucide-react"
 import { redirect } from "next/navigation"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
@@ -23,7 +24,7 @@ import {
 export const dynamic = "force-dynamic"
 
 const tabTriggerClass =
-  "h-9 w-full rounded-lg px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none"
+  "group flex min-h-[58px] w-[190px] shrink-0 items-center justify-start gap-3 rounded-xl px-3 py-3 text-left text-[13px] font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground data-[state=active]:bg-primary/[0.07] data-[state=active]:text-foreground data-[state=active]:shadow-none md:w-full"
 
 export default async function SettingsPage() {
   const supabase = await createClient()
@@ -98,42 +99,57 @@ export default async function SettingsPage() {
       <PageHeader
         title="Settings"
         eyebrow="Workspace"
-        description="Your identity, workspace preferences, security and data — all in one place."
+        description="The details and controls behind how you run Bower."
       />
 
-      <Tabs defaultValue="profile" className="space-y-4">
-        <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-xl border border-border/80 bg-card p-1 sm:grid-cols-6">
+      <Tabs defaultValue="profile" orientation="vertical" className="space-y-4">
+        <div className="grid gap-5 md:grid-cols-[232px_minmax(0,1fr)] md:items-start">
+        <div className="rounded-2xl border border-border/70 bg-card p-2 md:sticky md:top-24">
+        <p className="px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">Your settings</p>
+        <TabsList className="flex h-auto w-full flex-row items-stretch gap-1 overflow-x-auto rounded-none border-0 bg-transparent p-0 md:flex-col md:overflow-visible">
           <TabsTrigger value="profile" className={tabTriggerClass}>
             <User className="size-4" />
-            <span>Profile</span>
+            <span className="flex min-w-0 flex-col items-start gap-0.5"><span>Profile & workspace</span><span className="text-[11px] font-normal text-muted-foreground">Identity and organisation</span></span>
           </TabsTrigger>
           <TabsTrigger value="preferences" className={tabTriggerClass}>
-            <span className="text-[13px] font-semibold">Prefs</span>
+            <SlidersHorizontal className="size-4 shrink-0" />
+            <span className="flex min-w-0 flex-col items-start gap-0.5"><span>Preferences</span><span className="text-[11px] font-normal text-muted-foreground">Currency, dates and time</span></span>
           </TabsTrigger>
           <TabsTrigger value="notifications" className={tabTriggerClass}>
             <Bell className="size-4" />
-            <span>Notifications</span>
+            <span className="flex min-w-0 flex-col items-start gap-0.5"><span>Notifications</span><span className="text-[11px] font-normal text-muted-foreground">Email and SMS updates</span></span>
           </TabsTrigger>
           <TabsTrigger value="security" className={tabTriggerClass}>
             <Shield className="size-4" />
-            <span>Security</span>
+            <span className="flex min-w-0 flex-col items-start gap-0.5"><span>Security</span><span className="text-[11px] font-normal text-muted-foreground">Password and sessions</span></span>
           </TabsTrigger>
           <TabsTrigger value="data" className={tabTriggerClass}>
             <Database className="size-4" />
-            <span>Data</span>
+            <span className="flex min-w-0 flex-col items-start gap-0.5"><span>Data & exports</span><span className="text-[11px] font-normal text-muted-foreground">Records and accounting</span></span>
           </TabsTrigger>
-          <TabsTrigger value="backup" asChild className={tabTriggerClass}>
-            <a href="/dashboard/settings/backup">
-              <Archive className="size-4" />
-              <span>Backup</span>
-            </a>
-          </TabsTrigger>
-        </TabsList>
+</TabsList>
+        <div className="mt-3 space-y-1 border-t border-border/70 pt-3">
+          <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">Workspace</p>
+          <Link href="/dashboard/company" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground">
+            <Users className="size-4 shrink-0" />
+            <span className="flex min-w-0 flex-col gap-0.5"><span>Team & access</span><span className="text-[11px] font-normal text-muted-foreground">Members, roles and workload</span></span>
+          </Link>
+          <Link href="/dashboard/settings/backup" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground">
+            <Archive className="size-4 shrink-0" />
+            <span className="flex min-w-0 flex-col gap-0.5"><span>Backup & restore</span><span className="text-[11px] font-normal text-muted-foreground">Protect workspace data</span></span>
+          </Link>
+        </div>
+        </div>
 
-        <TabsContent value="profile">
-          <Panel title="Profile" description="Profile details.">
+        <div className="min-w-0 space-y-4">
+        <TabsContent value="profile" className="mt-0">
+          <Panel title="Profile & workspace" description="The information people see when they work with you.">
             <form action={updateProfile} className="space-y-5">
               <div className="grid gap-5 md:grid-cols-2">
+                <div className="md:col-span-2 border-b border-border/70 pb-2">
+                  <p className="text-[13px] font-semibold text-foreground">Personal details</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Your name and direct contact information.</p>
+                </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="full_name">Full name</Label>
                   <Input
@@ -167,6 +183,10 @@ export default async function SettingsPage() {
                   />
                 </div>
 
+                <div className="md:col-span-2 border-b border-border/70 pb-2 pt-2">
+                  <p className="text-[13px] font-semibold text-foreground">Workspace identity</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">The organisation name and address used across your workspace.</p>
+                </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="company_name">Workspace name</Label>
                   <Input
@@ -212,8 +232,8 @@ export default async function SettingsPage() {
           </Panel>
         </TabsContent>
 
-        <TabsContent value="preferences">
-          <Panel title="Preferences" description="Defaults applied to money, dates and times.">
+        <TabsContent value="preferences" className="mt-0">
+          <Panel title="Regional preferences" description="Set the defaults Bower uses when showing amounts, dates and local times.">
             <form action={updatePreferences} className="space-y-5">
               <div className="grid gap-5 md:grid-cols-2">
                 <div className="space-y-1.5">
@@ -269,7 +289,7 @@ export default async function SettingsPage() {
           </Panel>
         </TabsContent>
 
-        <TabsContent value="notifications">
+        <TabsContent value="notifications" className="mt-0 space-y-4">
           <Panel title="Notifications" description="Choose what reaches you, and nothing else.">
             <form action={updateNotifications} className="space-y-5">
               <div className="space-y-2">
@@ -303,7 +323,7 @@ export default async function SettingsPage() {
           </Panel>
         </TabsContent>
 
-        <TabsContent value="security">
+        <TabsContent value="security" className="mt-0">
           <Panel title="Security" description="Password, account protection and active sessions.">
             <ChangePasswordForm />
 
@@ -331,8 +351,8 @@ export default async function SettingsPage() {
           </Panel>
         </TabsContent>
 
-        <TabsContent value="data">
-          <Panel title="Data" description="Workspace data and backups.">
+        <TabsContent value="data" className="mt-0">
+          <Panel title="Workspace data" description="Understand your records and take them with you when needed.">
             <div className="grid grid-cols-3 divide-x divide-border/70 overflow-hidden rounded-xl border border-border/80 bg-background/60">
               {workspaceCounts.map((item) => (
                 <div key={item.label} className="px-3 py-4 text-center">
@@ -376,6 +396,8 @@ export default async function SettingsPage() {
             </div>
           </Panel>
         </TabsContent>
+        </div>
+        </div>
       </Tabs>
 
       <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-2 text-[11px] text-muted-foreground">
