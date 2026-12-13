@@ -7,15 +7,15 @@
   "author": {
     "name": "Brian Kiarie",
     "url": "https://www.linkedin.com/in/brian-kiarie-00b3a3391",
-    "github": "https://github.com/Knighty7-ciper"
+    "github": "https://github.com/tdeztroy77-exd"
   },
-  "homepage": "https://github.com/Knighty7-ciper/bower",
+  "homepage": "https://v0-bower-startup.vercel.app/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Knighty7-ciper/bower.git"
+    "url": "https://github.com/tdeztroy77-exd/Bower-startup.git"
   },
   "bugs": {
-    "url": "https://github.com/Knighty7-ciper/bower/issues"
+    "url": "https://github.com/tdeztroy77-exd/Bower-startup/issues"
   },
   "scripts": {
     "build": "next build",

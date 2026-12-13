@@ -8,10 +8,9 @@ import { Button } from "@/components/ui/button"
 const STORAGE_KEY = "bower_cookie_consent_v2"
 
 /**
- * Pre-rebrand key. Consent is a legal record, so we never drop it on the
- * floor during a rename: read the old key once, copy it across, then remove
- * it. Without this, every existing visitor gets re-prompted for consent they
- * already gave.
+ * Pre-rebrand key. Preserve the existing banner dismissal during the rename:
+ * read the old key once, copy it across, then remove it so visitors are not
+ * unnecessarily shown the notice again.
  */
 const LEGACY_STORAGE_KEY = "imanage_cookie_consent_v1"
 
@@ -62,39 +61,25 @@ export function CookieConsent() {
   return (
     <div
       role="dialog"
-      aria-label="Cookie consent"
+      aria-label="Cookie notice"
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 px-5 py-5 shadow-[0_-18px_55px_-24px_hsl(var(--foreground)/0.35)] backdrop-blur sm:px-8"
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-5 md:flex-row md:items-center md:justify-between md:gap-10">
         <p className="max-w-3xl text-sm leading-6 text-foreground">
-          We use essential cookies to keep you signed in and a small set of analytics cookies to understand how the site
-          is used. We never use third-party advertising trackers. View our{" "}
-          <Link href="/legal/privacy" className="font-medium text-primary underline underline-offset-4">
-            Privacy Policy
+          We use essential browser storage to keep your session secure, remember your appearance and store your cookie
+          notice choice. View our{" "}
+          <Link href="/legal/cookies" className="font-medium text-primary underline underline-offset-4">
+            Cookie Policy
           </Link>{" "}
           for more information.
         </p>
         <div className="flex shrink-0 items-center justify-end gap-3">
-          <Link
-            href="/legal/cookies"
-            className="rounded-sm text-sm font-medium text-foreground underline underline-offset-4 hover:text-primary"
-          >
-            Preferences
-          </Link>
           <Button
-            variant="outline"
             size="sm"
             onClick={() => persist("essential")}
-            className="rounded-md bg-muted text-foreground hover:bg-muted/80"
-          >
-            Reject
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => persist("all")}
             className="rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            Accept
+            Got it
           </Button>
         </div>
       </div>

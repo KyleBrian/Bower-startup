@@ -3,8 +3,8 @@ export const BRAND = {
   company: "Bower",
   legalName: "Bower",
   creator: "Brian Kiarie",
-  domain: "bower.africa",
-  siteUrl: "https://bower.africa",
+  domain: "v0-bower-startup.vercel.app",
+  siteUrl: "https://v0-bower-startup.vercel.app",
   tagline: "A quieter way to run rentals.",
   description:
     "Bower is the property workspace for landlords and agencies in Africa — rent, tenants, leases, maintenance, documents and reporting in one calm place.",
