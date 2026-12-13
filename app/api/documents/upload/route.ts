@@ -1,5 +1,6 @@
 import { withAuth, successResponse, errorResponse, HttpError } from "@/lib/api"
 import type { NextRequest } from "next/server"
+import { sanitizeUploadedImage } from "@/lib/security/sanitize-uploaded-image"
 
 export const dynamic = "force-dynamic"
 
@@ -146,33 +147,49 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   // --- magic bytes --------------------------------------------------------
   const buffer = Buffer.from(await file.arrayBuffer())
-  const sniffed = sniffMime(buffer)
-  if (sniffed) {
-    if (sniffed !== declaredType) {
-      throw new HttpError(
-        `File content does not match its declared type (${declaredType})`,
-        415,
-      )
+  let storedBuffer = buffer
+  let storedType = declaredType
+  let storedExtension = allowed.ext
+
+  if (declaredType.startsWith("image/")) {
+    let safeImage
+    try {
+      safeImage = await sanitizeUploadedImage(buffer)
+    } catch {
+      throw new HttpError("The uploaded file is not a valid, safe image", 415)
     }
-  } else if (declaredType !== "text/plain") {
-    throw new HttpError("File content could not be verified", 415)
-  } else if (looksLikeMarkup(buffer)) {
-    throw new HttpError("Text file must not contain HTML or markup", 415)
+    if (safeImage.inputMimeType !== declaredType) {
+      throw new HttpError("Image content does not match its declared type", 415)
+    }
+    storedBuffer = safeImage.buffer
+    storedType = "image/webp"
+    storedExtension = "webp"
+  } else {
+    const sniffed = sniffMime(buffer)
+    if (sniffed) {
+      if (sniffed !== declaredType) {
+        throw new HttpError(`File content does not match its declared type (${declaredType})`, 415)
+      }
+    } else if (declaredType !== "text/plain") {
+      throw new HttpError("File content could not be verified", 415)
+    } else if (looksLikeMarkup(buffer)) {
+      throw new HttpError("Text file must not contain HTML or markup", 415)
+    }
   }
 
   // --- stored name --------------------------------------------------------
   const base = sanitiseFileName(rawName.replace(/\.[^.]*$/, ""))
-  const path = `${userId}/${Date.now()}-${base}.${allowed.ext}`
+  const path = `${userId}/${Date.now()}-${base}.${storedExtension}`
 
   // The user-scoped client is used on purpose: the storage INSERT policy
   // (`auth.uid() = foldername(name)[1]`) then applies to the write, so the
   // object physically cannot land outside the caller's own folder.
   const { error: uploadError } = await supabase.storage
     .from(BUCKET)
-    .upload(path, buffer, {
+    .upload(path, storedBuffer, {
       cacheControl: "3600",
       upsert: false,
-      contentType: declaredType,
+      contentType: storedType,
     })
 
   if (uploadError) {
@@ -185,8 +202,8 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   // public URL — reads go through a short-lived signed URL.
   return successResponse({
     file_url: path,
-    file_size: file.size,
-    mime_type: declaredType,
+    file_size: storedBuffer.byteLength,
+    mime_type: storedType,
     storage_path: path,
   }, 201)
 })
