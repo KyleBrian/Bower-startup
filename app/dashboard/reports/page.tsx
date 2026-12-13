@@ -84,7 +84,7 @@ export default async function ReportsPage({
       <PageHeader
         eyebrow={`Reports · ${periodLabel}`}
         title="Analytics"
-        description="Collection performance, arrears, concentration and service delivery — derived from the same records the workspace runs on."
+        description="Portfolio performance and arrears."
         actions={
           <>
             <div className="hidden items-center gap-1 rounded-lg border border-border bg-card p-0.5 sm:flex">

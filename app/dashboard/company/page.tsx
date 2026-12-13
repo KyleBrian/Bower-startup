@@ -15,7 +15,7 @@ import { SchemaNotice } from "@/components/company/schema-notice"
 import { NotificationBell } from "@/components/company/notification-bell"
 
 export const metadata: Metadata = {
-  title: "Company — Bower",
+  title: { absolute: "Bower" },
   description: "Your team, your landlords and the portfolio you run together.",
 }
 

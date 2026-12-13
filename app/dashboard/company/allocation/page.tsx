@@ -12,7 +12,7 @@ import { SchemaNotice } from "@/components/company/schema-notice"
 import { NotificationBell } from "@/components/company/notification-bell"
 
 export const metadata: Metadata = {
-  title: "Allocation — Bower",
+  title: { absolute: "Bower" },
   description: "Who is answerable for which landlord, and whether the load is fair.",
 }
 

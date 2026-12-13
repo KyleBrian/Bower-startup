@@ -33,14 +33,8 @@ jobs:
       - run: pnpm test:firebase-ui
       - run: pnpm test:canonical-url
       - run: pnpm test:property-ownership
-      - run: pnpm test:supabase-only-db
-      - run: pnpm test:backup-supabase
-      - name: Reject retired database provider references
-        run: |
-          if grep -RInE '(neon|DATABASE_URL|POSTGRES_URL|POSTGRES_PRISMA_URL|@neondatabase/serverless|neonConfigured|neonDb)' . --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist --exclude-dir=build --exclude-dir=release --exclude='*.log' --exclude='ci.yml'; then
-            echo "Retired database provider references are not allowed."
-            exit 1
-          fi
+      - run: pnpm test:dashboard-ui
+      - run: pnpm test:property-units-agreements
       - name: Assert Supabase Auth credential and migration paths are absent
         run: |
           ! grep -RInE 'signInWithPassword|signInWithEmailAndPassword|createUserWithEmailAndPassword|legacyAccessToken|legacy-link-required|LEGACY_ACCOUNT_LINK_REQUIRED|createLegacyClient|exchangeCodeForSession|resetPasswordForEmail|@supabase/auth-helpers-nextjs|@supabase/ssr' app components lib

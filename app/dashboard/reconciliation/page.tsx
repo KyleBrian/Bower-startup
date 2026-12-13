@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { redirect } from "next/navigation"
 import { AlertTriangle, CheckCircle2, History, ListOrdered, Settings2, Target } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -13,7 +12,7 @@ import { ReconciliationReviewQueue } from "@/components/reconciliation-review-qu
 import { createClient } from "@/lib/supabase/server"
 
 export const metadata: Metadata = {
-  title: "Reconciliation — Bower",
+  title: { absolute: "Bower" },
   description: "Per-tenant rules that match incoming paybill payments to the right tenant.",
 }
 
@@ -73,7 +72,7 @@ export default async function ReconciliationPage() {
       <PageHeader
         eyebrow="Money"
         title="Reconciliation"
-        description="Rules that match incoming PayBill and Till payments to the right tenant, and a queue for the ones that need a decision."
+        description="Payment matching and review."
         actions={
           <Button variant="outline" size="sm" className="rounded-lg bg-card">
             <Settings2 /> Default rules
@@ -128,7 +127,7 @@ export default async function ReconciliationPage() {
 
       <Panel
         title="Reconciliation rules"
-        description="Rules run top-down by priority. The first confident match wins; paused rules are skipped."
+        description="Priority-based payment matching."
         action={
           <Button size="sm" className="rounded-lg">
             <ListOrdered /> New rule
@@ -138,7 +137,7 @@ export default async function ReconciliationPage() {
         <ReconciliationRules />
       </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="space-y-2">
         <Panel title="Decision history" description="Recent manual and automated decisions, newest first.">
           {events.length === 0 ? (
             <EmptyBlock
@@ -173,23 +172,9 @@ export default async function ReconciliationPage() {
           )}
         </Panel>
 
-        <Panel title="How matching works" description="The engine stops at the first confident match." bodyClassName="space-y-3">
-          <p className="text-[13px] leading-6 text-muted-foreground">
-            Each incoming payment is evaluated against the active rule set in priority order. The first
-            rule that confidently identifies a tenant wins, and the engine stops there.
-          </p>
-          <p className="text-[13px] leading-6 text-muted-foreground">
-            Unmatched payments wait in this queue until you assign a tenant. They are also listed on the{" "}
-            <Link href="/dashboard/paybill" className="font-medium text-primary hover:underline">
-              PayBill page
-            </Link>
-            . You can assign the tenant by hand, or fix the rule and re-run.
-          </p>
-          <p className="flex items-start gap-2 rounded-xl bg-warning/10 px-3 py-2.5 text-[13px] leading-5 text-warning">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            Adjusting rules affects future transactions only. Past matches stay as logged.
-          </p>
-        </Panel>
+
+
+        <p className="text-xs text-muted-foreground">Rule changes apply to future payments only; existing matches remain logged.</p>
       </div>
     </div>
   )

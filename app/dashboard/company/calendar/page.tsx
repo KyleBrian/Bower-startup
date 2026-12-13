@@ -12,7 +12,7 @@ import { NotificationBell } from "@/components/company/notification-bell"
 import { SchemaNotice } from "@/components/company/schema-notice"
 
 export const metadata: Metadata = {
-  title: "Team calendar — Bower",
+  title: { absolute: "Bower" },
   description: "Meetings, viewings, inspections and holidays for your company team.",
 }
 

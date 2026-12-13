@@ -52,6 +52,9 @@ export function withAuth<P = Record<string, string>>(
       const params = (await ctx.params) as P
       return await handler(request, { supabase, userId: user.id }, params)
     } catch (err) {
+      if (err instanceof HttpError) {
+        return errorResponse(err.message, err.status)
+      }
       console.error("[api] unhandled error", err)
       return errorResponse(
         process.env.NODE_ENV === "production" ? "Internal server error" : err instanceof Error ? err.message : "Internal server error",

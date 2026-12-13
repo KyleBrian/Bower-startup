@@ -380,7 +380,7 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
             </div>
             <div className="border-t pt-4">
               <h4 className="font-semibold">Management company and team assignment</h4>
-              <p className="mb-3 text-sm text-muted-foreground">Connect this property to an agency workspace and accountable team members. Each legal owner will receive a managed-landlord portfolio record in that agency automatically.</p>
+              
               <div className="grid gap-3 md:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Management company / agency</Label>

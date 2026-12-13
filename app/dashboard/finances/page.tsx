@@ -214,7 +214,7 @@ export default function FinancesPage() {
                     {rentPayments.map((payment) => (
                       <tr key={payment.id}>
                         <td className="font-medium text-foreground">{tenantName(payment.tenants)}</td>
-                        <td className="text-muted-foreground">{payment.properties?.name || "—"}</td>
+                        <td className="text-muted-foreground">{payment.properties?.name || "—"}{payment.property_units?.unit_code ? ` · Unit ${payment.property_units.unit_code}` : ""}</td>
                         <td className="text-muted-foreground">{formatDate(payment.due_date)}</td>
                         <td>
                           <StatusPill tone={paymentTone(payment.status)} dot>
@@ -233,7 +233,7 @@ export default function FinancesPage() {
               <EmptyBlock
                 icon={Receipt}
                 title="No rent payments this month"
-                description="Payments with a due date in the current month show up here as soon as they are recorded."
+                description="Payments and upcoming dues."
                 actionHref="/dashboard/finances/payments/new"
                 actionLabel="Record a payment"
               />
@@ -276,7 +276,7 @@ export default function FinancesPage() {
                           ) : null}
                         </td>
                         <td className="capitalize text-muted-foreground">{expense.category || "—"}</td>
-                        <td className="text-muted-foreground">{expense.properties?.name || "General"}</td>
+                        <td className="text-muted-foreground">{expense.properties?.name || "General"}{expense.property_units?.unit_code ? ` · Unit ${expense.property_units.unit_code}` : ""}</td>
                         <td className="text-muted-foreground">{formatDate(expense.expense_date)}</td>
                         <td className="text-right font-medium tabular text-foreground">
                           {formatCurrency(expense.amount)}

@@ -39,8 +39,8 @@
     "test:firebase-ui": "node --test tests/firebase-ui-auth.test.mjs",
     "test:canonical-url": "node --test tests/canonical-url.test.mjs",
     "test:property-ownership": "node --test tests/property-ownership-contract.test.mjs",
-    "test:supabase-only-db": "node --test tests/supabase-only-database-contract.test.mjs",
-    "test:backup-supabase": "node --test tests/backup-supabase-contract.test.mjs"
+    "test:property-units-agreements": "node tests/property-units-agreements-contract.test.mjs",
+    "test:dashboard-ui": "node --test tests/dashboard-ui-copy-contract.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

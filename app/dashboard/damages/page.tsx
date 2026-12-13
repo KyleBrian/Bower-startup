@@ -21,7 +21,7 @@ import { formatDate, formatKenyaCurrency } from "@/lib/utils"
 import { createClient } from "@/lib/supabase/server"
 
 export const metadata: Metadata = {
-  title: "Damages & inspections — Bower",
+  title: { absolute: "Bower" },
   description: "Photo-document move-in condition, track damages, settle deposits fairly.",
 }
 
@@ -100,7 +100,7 @@ export default async function DamagesPage() {
       <PageHeader
         eyebrow="Inspections"
         title="Damages & inspections"
-        description="Photo-document move-in condition, log damages, attach repairs — evidence for a fair deposit settlement at exit."
+        description="Inspections and damage records."
         actions={
           <>
             <Button variant="outline" size="sm" className="rounded-lg bg-card">

@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/dashboard/page-header"
 
 export const dynamic = "force-dynamic"
 export const metadata = {
-  title: "Backup & restore • Bower",
+  title: { absolute: "Bower" },
   description: "Create a private copy of your workspace or restore from a previous backup.",
 }
 
@@ -25,7 +25,7 @@ export default async function BackupPage() {
       <PageHeader
         title="Backup & restore"
         eyebrow="Settings"
-        description="A plain JSON copy of your workspace that you can keep anywhere, and restore at any time."
+        description="Export or restore workspace data."
       />
 
       <BackupManager initialBackups={backups} appVersion={APP_VERSION} />

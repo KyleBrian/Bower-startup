@@ -138,7 +138,7 @@ export default function CheckoutPage() {
         <PageHeader
           eyebrow="Subscription"
           title={`Subscribe to ${plan?.name || "Bower"}`}
-          description="Pay by M-Pesa prompt or card. You can cancel from billing at any time."
+          description="M-Pesa or card payment."
         />
       </div>
 

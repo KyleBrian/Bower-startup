@@ -10,7 +10,7 @@ export default function UploadDocumentPage() {
       <PageHeader
         eyebrow="Vault"
         title="Upload document"
-        description="Attach a lease, policy or inspection to a property or tenant, and set an expiry date to be reminded before it lapses."
+        description="Upload and track property documents."
         actions={
           <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
             <Link href="/dashboard/documents">
