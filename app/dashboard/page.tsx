@@ -264,7 +264,7 @@ export default function DashboardPage() {
       <PageHeader
         eyebrow={data?.periodLabel ? `Workspace · ${data.periodLabel}` : "Workspace"}
         title="Overview"
-        description="Rent, occupancy and service delivery across your portfolio — one operating view."
+        description="Rent, occupancy and service delivery — one clear view of your portfolio."
         actions={
           <>
             <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">

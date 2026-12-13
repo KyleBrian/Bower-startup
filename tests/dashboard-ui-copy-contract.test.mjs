@@ -39,17 +39,17 @@ test("authentication routes keep their own browser titles", () => {
   assert.match(read("app/(marketing)/auth/sign-up/page.tsx"), /title:\s*\{\s*absolute:\s*["']Create account \| Bower Dashboard["']\s*\}/)
 })
 
-test("dashboard page headers do not repeat the active page name or introduction", () => {
+test("dashboard page headers omit repeated titles but retain concise context and actions", () => {
   const header = read("components/dashboard/page-header.tsx")
-  assert.match(header, /if\s*\(!actions\)\s*return\s+null/)
+  assert.match(header, /description \? \(/)
   assert.match(header, /\{actions\}/)
   assert.equal(header.includes("<h1"), false)
   assert.equal(header.includes("eyebrow ?"), false)
-  assert.equal(header.includes("description ?"), false)
+  assert.match(header, /\{description\}/)
 
   const companyBand = read("components/company/company-band.tsx")
   assert.equal(companyBand.includes(">Workspace<"), false)
-  assert.equal(companyBand.includes("description ?"), false)
+  assert.match(companyBand, /description \? \(/)
   assert.match(companyBand, /\{companyName\}/)
 })
 
