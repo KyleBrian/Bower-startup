@@ -3,6 +3,7 @@ import { createServiceClient } from "@/lib/supabase/service"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { NextRequest } from "next/server"
 import { randomUUID } from "node:crypto"
+import { sanitizeUploadedImage } from "@/lib/security/sanitize-uploaded-image"
 
 export const runtime = "nodejs"
 const MAX_BYTES = 8 * 1024 * 1024 // 8 MB per image
@@ -26,36 +27,6 @@ const ALLOWED: Record<string, { ext: string; extensions: string[] }> = {
   "image/jpeg": { ext: "jpg", extensions: ["jpg", "jpeg"] },
   "image/webp": { ext: "webp", extensions: ["webp"] },
   "image/gif": { ext: "gif", extensions: ["gif"] },
-}
-
-const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
-
-function startsWithBytes(buf: Buffer, magic: number[]): boolean {
-  if (buf.length < magic.length) return false
-  return magic.every((byte, i) => buf[i] === byte)
-}
-
-/** Guards the property id, which ends up inside the Storage object key. */
-function isUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
-}
-
-/**
- * Detects the real image type from the magic bytes — `file.type` is the
- * client-declared value and proves nothing.
- */
-function sniffImageMime(buf: Buffer): string | null {
-  if (startsWithBytes(buf, PNG_MAGIC)) return "image/png"
-  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg"
-  if (buf.length >= 3 && buf.subarray(0, 3).toString("ascii") === "GIF") return "image/gif"
-  if (
-    buf.length >= 12 &&
-    buf.subarray(0, 4).toString("ascii") === "RIFF" &&
-    buf.subarray(8, 12).toString("ascii") === "WEBP"
-  ) {
-    return "image/webp"
-  }
-  return null
 }
 
 /**
@@ -202,9 +173,14 @@ export const POST = withAuth<{ id: string }>(async (req: NextRequest, { supabase
   }
 
   // --- magic bytes --------------------------------------------------------
-  const buffer = Buffer.from(await file.arrayBuffer())
-  const sniffed = sniffImageMime(buffer)
-  if (sniffed !== declaredType) {
+  const rawBuffer = Buffer.from(await file.arrayBuffer())
+  let safeImage
+  try {
+    safeImage = await sanitizeUploadedImage(rawBuffer)
+  } catch {
+    throw new HttpError("The uploaded file is not a valid, safe image", 415)
+  }
+  if (safeImage.inputMimeType !== declaredType) {
     throw new HttpError("Image content does not match its declared type", 415)
   }
 
@@ -215,12 +191,11 @@ export const POST = withAuth<{ id: string }>(async (req: NextRequest, { supabase
   // storage policy `(storage.foldername(name))[1] = auth.uid()::text` and
   // the upload can use the USER-SCOPED client — the service role is not
   // used here any more, so the storage policy is a real control.
-  const ext = allowed.ext
-  const path = `${userId}/property-photos/${params.id}/${randomUUID()}.${ext}`
+  const path = `${userId}/property-photos/${params.id}/${randomUUID()}.webp`
 
   const { error: upErr } = await supabase.storage
     .from(BUCKET)
-    .upload(path, buffer, { contentType: declaredType, upsert: false, cacheControl: "3600" })
+    .upload(path, safeImage.buffer, { contentType: "image/webp", upsert: false, cacheControl: "3600" })
   if (upErr) return dbError("app/api/properties/[id]/photos/route.ts", upErr, 500)
 
   if (isCover) {
