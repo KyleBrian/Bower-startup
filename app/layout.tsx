@@ -47,7 +47,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default: "Bower | The property management platform",
-    template: "%s | Bower",
+    // Page titles own their complete wording. Appending the brand globally
+    // caused repeated labels such as "Bower — ... | Bower".
+    template: "%s",
   },
   description:
     "Bower is a quieter property workspace for landlords and agencies in Africa. Rent, tenants, leases, maintenance, documents and reporting in one place.",
