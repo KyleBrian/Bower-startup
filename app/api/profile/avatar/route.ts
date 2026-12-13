@@ -20,6 +20,9 @@ export const runtime = "nodejs"
 const MAX_BYTES = 4 * 1024 * 1024
 
 export const POST = withAuth(async (request, { supabase, userId }) => {
+  const contentLength = Number(request.headers.get("content-length") || 0)
+  if (contentLength > MAX_BYTES + 64 * 1024) return errorResponse("That image is larger than 4MB", 413)
+
   try {
     const form = await request.formData().catch(() => null)
     const file = form?.get("file")
