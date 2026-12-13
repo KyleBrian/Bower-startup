@@ -3,6 +3,7 @@ import { createServiceClient } from "@/lib/supabase/service"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { NextRequest } from "next/server"
 import { randomUUID } from "node:crypto"
+import { sanitizeUploadedImage } from "@/lib/security/sanitize-uploaded-image"
 
 export const runtime = "nodejs"
 const MAX_BYTES = 8 * 1024 * 1024 // 8 MB per image
@@ -28,34 +29,9 @@ const ALLOWED: Record<string, { ext: string; extensions: string[] }> = {
   "image/gif": { ext: "gif", extensions: ["gif"] },
 }
 
-const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
-
-function startsWithBytes(buf: Buffer, magic: number[]): boolean {
-  if (buf.length < magic.length) return false
-  return magic.every((byte, i) => buf[i] === byte)
-}
-
-/** Guards the property id, which ends up inside the Storage object key. */
+/** Guards the property id before it is used in database or storage paths. */
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
-}
-
-/**
- * Detects the real image type from the magic bytes — `file.type` is the
- * client-declared value and proves nothing.
- */
-function sniffImageMime(buf: Buffer): string | null {
-  if (startsWithBytes(buf, PNG_MAGIC)) return "image/png"
-  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg"
-  if (buf.length >= 3 && buf.subarray(0, 3).toString("ascii") === "GIF") return "image/gif"
-  if (
-    buf.length >= 12 &&
-    buf.subarray(0, 4).toString("ascii") === "RIFF" &&
-    buf.subarray(8, 12).toString("ascii") === "WEBP"
-  ) {
-    return "image/webp"
-  }
-  return null
 }
 
 /**
@@ -163,6 +139,9 @@ export const GET = withAuth<{ id: string }>(async (_req, { supabase, userId }, p
  * multipart/form-data: `file` (image) + optional `caption` + `isCover` flag.
  */
 export const POST = withAuth<{ id: string }>(async (req: NextRequest, { supabase, userId }, params) => {
+  const contentLength = Number(req.headers.get("content-length") || 0)
+  if (contentLength > MAX_BYTES + 64 * 1024) throw new HttpError("Image too large (max 8 MB)", 413)
+
   // The property id ends up in the Storage object key, so it must be a
   // real UUID — otherwise a crafted id could inject path segments.
   if (!isUuid(params.id)) throw new HttpError("Invalid property id", 400)
@@ -202,25 +181,32 @@ export const POST = withAuth<{ id: string }>(async (req: NextRequest, { supabase
   }
 
   // --- magic bytes --------------------------------------------------------
-  const buffer = Buffer.from(await file.arrayBuffer())
-  const sniffed = sniffImageMime(buffer)
-  if (sniffed !== declaredType) {
+  const rawBuffer = Buffer.from(await file.arrayBuffer())
+  let safeImage: Awaited<ReturnType<typeof sanitizeUploadedImage>>
+  try {
+    safeImage = await sanitizeUploadedImage(rawBuffer)
+  } catch {
+    throw new HttpError("The uploaded file is not a valid, safe image", 415)
+  }
+  if (safeImage.inputMimeType !== declaredType) {
     throw new HttpError("Image content does not match its declared type", 415)
   }
 
-  const caption = (form.get("caption") as string | null) || null
+  const captionValue = form.get("caption")
+  if (captionValue !== null && typeof captionValue !== "string") throw new HttpError("Invalid image caption", 400)
+  if (typeof captionValue === "string" && captionValue.length > 500) throw new HttpError("Caption is too long (max 500 characters)", 400)
+  const caption = typeof captionValue === "string" && captionValue.trim() ? captionValue.trim() : null
   const isCover = form.get("isCover") === "true"
 
   // The object path starts with the caller's user id, so it satisfies the
   // storage policy `(storage.foldername(name))[1] = auth.uid()::text` and
   // the upload can use the USER-SCOPED client — the service role is not
   // used here any more, so the storage policy is a real control.
-  const ext = allowed.ext
-  const path = `${userId}/property-photos/${params.id}/${randomUUID()}.${ext}`
+  const path = `${userId}/property-photos/${params.id}/${randomUUID()}.webp`
 
   const { error: upErr } = await supabase.storage
     .from(BUCKET)
-    .upload(path, buffer, { contentType: declaredType, upsert: false, cacheControl: "3600" })
+    .upload(path, safeImage.buffer, { contentType: "image/webp", upsert: false, cacheControl: "3600" })
   if (upErr) return dbError("app/api/properties/[id]/photos/route.ts", upErr, 500)
 
   if (isCover) {

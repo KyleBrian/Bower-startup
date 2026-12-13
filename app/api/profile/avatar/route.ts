@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { withAuth, dbError, errorResponse } from "@/lib/api"
 import { createServiceClient } from "@/lib/supabase/service"
+import { sanitizeUploadedImage } from "@/lib/security/sanitize-uploaded-image"
 
 export const runtime = "nodejs"
 
@@ -18,14 +19,10 @@ export const runtime = "nodejs"
 
 const MAX_BYTES = 4 * 1024 * 1024
 
-const ALLOWED: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-}
-
 export const POST = withAuth(async (request, { supabase, userId }) => {
+  const contentLength = Number(request.headers.get("content-length") || 0)
+  if (contentLength > MAX_BYTES + 64 * 1024) return errorResponse("That image is larger than 4MB", 413)
+
   try {
     const form = await request.formData().catch(() => null)
     const file = form?.get("file")
@@ -35,21 +32,30 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     }
 
     const blob = file as File
-    const extension = ALLOWED[blob.type]
-
-    if (!extension) {
+    const declaredType = (blob.type || "").toLowerCase().split(";")[0].trim()
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(declaredType)) {
       return errorResponse("Use a JPG, PNG, WebP or GIF image", 415)
     }
     if (blob.size > MAX_BYTES) {
       return errorResponse("That image is larger than 4MB", 413)
     }
 
-    const path = `${userId}/${Date.now()}-profile.${extension}`
-    const bytes = new Uint8Array(await blob.arrayBuffer())
+    const bytes = Buffer.from(await blob.arrayBuffer())
+    let safeImage: Awaited<ReturnType<typeof sanitizeUploadedImage>>
+    try {
+      safeImage = await sanitizeUploadedImage(bytes)
+    } catch {
+      return errorResponse("The uploaded file is not a valid, safe image", 415)
+    }
+    if (safeImage.inputMimeType !== declaredType) {
+      return errorResponse("Image content does not match its declared type", 415)
+    }
+
+    const path = `${userId}/${Date.now()}-profile.webp`
 
     const { error: uploadError } = await supabase.storage
       .from("avatars")
-      .upload(path, bytes, { contentType: blob.type, upsert: true })
+      .upload(path, safeImage.buffer, { contentType: "image/webp", upsert: true })
 
     if (uploadError) {
       return dbError("app/api/profile/avatar/route.ts", uploadError, 500)
