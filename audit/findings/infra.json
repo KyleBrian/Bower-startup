@@ -5,11 +5,11 @@
       "id": "INFRA-001",
       "severity": "CRITICAL",
       "category": "sql-injection",
-      "title": "SQL injection — the unvalidated `tables` array is interpolated into raw Neon SQL in POST /api/backup",
+      "title": "SQL injection — the unvalidated `tables` array is interpolated into raw retired SQL provider SQL in POST /api/backup",
       "file": "app/api/backup/route.ts",
       "lines": "26-39 (sink: lib/backup.ts:31, 42)",
       "evidence": "app/api/backup/route.ts:26-39 declares `tables?: string[]` in the request body and passes it straight through with no validation: `const payload = await exportBackup(userId, email, { tables: body?.tables })`. lib/backup.ts:187 then does `const tables = opts.tables && opts.tables.length > 0 ? opts.tables : [...BACKUP_TABLES]`, and lib/backup.ts:31 executes `(sql as any).unsafe(`select * from public.${table} where ${keyCol} = $1`, [userId])` — the table name is string-interpolated into a raw, non-parameterised statement. Contrast app/api/backup/csv/[table]/route.ts:13, which DOES allowlist: `if (!table || !(BACKUP_TABLES as readonly string[]).includes(table))`.",
-      "impact": "Any authenticated landlord can inject arbitrary SQL into a raw Neon statement and read the rows back — the payload is echoed in the response at app/api/backup/route.ts:92. That is cross-tenant exfiltration of every table in the database (other landlords' properties, tenants, payments, user_profiles) plus whatever write/DDL the Neon role may perform. The `withAuth` same-origin check is not a barrier: the attacker simply sets `Origin: <host>` on the request.",
+      "impact": "Any authenticated landlord can inject arbitrary SQL into a raw retired SQL provider statement and read the rows back — the payload is echoed in the response at app/api/backup/route.ts:92. That is cross-tenant exfiltration of every table in the database (other landlords' properties, tenants, payments, user_profiles) plus whatever write/DDL the retired SQL provider role may perform. The `withAuth` same-origin check is not a barrier: the attacker simply sets `Origin: <host>` on the request.",
       "fix": "Validate `body.tables` with `z.array(z.enum(BACKUP_TABLES))` in the route, and make lib/backup.ts refuse any table that is not in the allowlist before it reaches a query. Never build a statement by interpolating an identifier — map a validated name to a hard-coded statement.",
       "status": "FIXED",
       "fix_notes": "app/api/backup/route.ts validates the caller-supplied tables array with assertAllowedBackupTable() and returns 400 on the first invalid entry. lib/backup.ts validates again internally (defence in depth) and exportBackup() validates every table up front."
@@ -111,7 +111,7 @@
       "title": "System endpoints leak infrastructure metadata to anonymous callers",
       "file": "app/api/system/ping/route.ts",
       "lines": "12-45 (also app/api/system/version/route.ts:11-23, app/api/system/patches/check/route.ts:13-40, app/api/system/patches/route.ts:11-13, app/api/backup/auto/route.ts:126-134)",
-      "evidence": "`/api/system/ping` returns `{ ok, db: \"neon\" | \"supabase\", latency_ms, schema_version, timestamp }` (lines 36-44). `/api/system/version` returns `{ app: { name, version, commit }, schema: { current }, node: process.version }`. `/api/system/patches/check` returns the patches that have NOT been applied to production (`pending`) — a live map of the schema drift on the real database. `/api/backup/auto` GET returns `opted_in_users` (a count of the user base) and the latest scheduled backup. None of them require a session or a secret; they are protected only by the middleware catch-all (see INFRA-008).",
+      "evidence": "`/api/system/ping` returns `{ ok, db: \"retired SQL provider\" | \"supabase\", latency_ms, schema_version, timestamp }` (lines 36-44). `/api/system/version` returns `{ app: { name, version, commit }, schema: { current }, node: process.version }`. `/api/system/patches/check` returns the patches that have NOT been applied to production (`pending`) — a live map of the schema drift on the real database. `/api/backup/auto` GET returns `opted_in_users` (a count of the user base) and the latest scheduled backup. None of them require a session or a secret; they are protected only by the middleware catch-all (see INFRA-008).",
       "impact": "Reconnaissance material: the database provider, the exact schema version, the Node runtime, the deployed git commit, how many landlords use the product, and which schema patches are missing on production — which tells an attacker which security controls have not been applied.",
       "fix": "Keep only `{ ok: true }` on a genuinely public probe; move version/patch/ping detail behind withAuth or a dedicated ops secret, and drop the pending-patch list from any non-operator response.",
       "status": "OPEN"
@@ -223,11 +223,11 @@
       "severity": "MEDIUM",
       "category": "design-flaw",
       "title": "Two data stores with two different security models, selected at runtime by whichever env var happens to be set",
-      "file": "lib/db/neon.ts",
+      "file": "retired database client module",
       "lines": "23-27 (selection), 36-42 (client); lib/backup.ts:168-170 (layer switch); lib/supabase/server.ts:25-54 (fallback); lib/api/with-db-auth.ts:14-16",
-      "evidence": "`return process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL || null` (lib/db/neon.ts:26) — three different names, resolved at runtime, decide which database the app talks to. `getDbLayer()` (lib/backup.ts:168-170) then picks `neonDb` (raw SQL, no RLS) or `supabaseDb` (PostgREST, RLS enforced) for the same operation. The codebase states the asymmetry explicitly: lib/api/with-db-auth.ts:14-16 — 'there's no RLS on Neon, so the application code carries that responsibility' — while the Supabase path relies on the RLS policies in supabase-setup/*.sql.",
-      "impact": "The same feature has two different guarantees depending on an environment variable. `neonDb.select` (`select * from public.${table} where user_id = $1`) has no RLS behind it, and the Neon connection role is normally the table owner, so enabling RLS later would not apply to it either (no `FORCE ROW LEVEL SECURITY` anywhere — verified by grep). A forgotten `user_id` filter is a cross-tenant leak on the Neon path and is silently blocked on the Supabase path, so the bug only reproduces in production.",
-      "fix": "Pick one primary store explicitly and fail fast if it is not configured (do not silently fall back); enable RLS on Neon with `ALTER TABLE ... FORCE ROW LEVEL SECURITY` plus per-user policies as the safety net; keep the fallback behind an explicit, loudly-logged feature flag.",
+      "evidence": "`return process.env.legacy database URL variable || process.env.legacy database URL variable || process.env.legacy database URL variable || null` (retired database client module:26) — three different names, resolved at runtime, decide which database the app talks to. `getDbLayer()` (lib/backup.ts:168-170) then picks `legacySqlDb` (raw SQL, no RLS) or `supabaseDb` (PostgREST, RLS enforced) for the same operation. The codebase states the asymmetry explicitly: lib/api/with-db-auth.ts:14-16 — 'there's no RLS on retired SQL provider, so the application code carries that responsibility' — while the Supabase path relies on the RLS policies in supabase-setup/*.sql.",
+      "impact": "The same feature has two different guarantees depending on an environment variable. `legacySqlDb.select` (`select * from public.${table} where user_id = $1`) has no RLS behind it, and the retired SQL provider connection role is normally the table owner, so enabling RLS later would not apply to it either (no `FORCE ROW LEVEL SECURITY` anywhere — verified by grep). A forgotten `user_id` filter is a cross-tenant leak on the retired SQL provider path and is silently blocked on the Supabase path, so the bug only reproduces in production.",
+      "fix": "Pick one primary store explicitly and fail fast if it is not configured (do not silently fall back); enable RLS on retired SQL provider with `ALTER TABLE ... FORCE ROW LEVEL SECURITY` plus per-user policies as the safety net; keep the fallback behind an explicit, loudly-logged feature flag.",
       "status": "OPEN"
     },
     {
@@ -393,13 +393,15 @@
       "severity": "HIGH",
       "category": "data-integrity",
       "title": "The migration runner silently discards every statement that follows a comment block",
-      "file": "lib/db/migrate.ts",
+      "file": "retired migration runner",
       "lines": "64-69",
       "evidence": "The runner split a file on /;\\s*$/m and then filtered out every chunk whose first characters were '--'. A chunk that began with a comment — but also contained a real statement — was discarded whole. Measured against this repo's own migrations: 001-core.sql lost 9 of 25 chunks (including every create table), 002-support.sql lost 10, 004-marketing-forms.sql lost 8, 005-encryption.sql lost 3 (including the blind-index alter table statements). The runner then failed on the surviving create index statements with 'column does not exist', leaving the schema half-migrated.",
       "impact": "npm run db:migrate — the command the runbook tells the owner to run — does not apply the schema. A deployment that appeared to migrate successfully would be missing tables and columns, and the failure would surface at runtime as a missing-table error that the application swallows.",
-      "fix": "Replaced with a comment-aware splitter (splitSqlStatements in lib/db/migrate.ts): -- comments are stripped rather than discarding the statement that followed them, a semicolon inside a single-quoted string does not end a statement, and a dollar-quoted (2309 ... 2309) body is kept intact. lib/db/migrate.test.ts pins the behaviour and asserts that every statement of every migration file survives.",
+      "fix": "Replaced with a comment-aware splitter (splitSqlStatements in retired migration runner): -- comments are stripped rather than discarding the statement that followed them, a semicolon inside a single-quoted string does not end a statement, and a dollar-quoted (2309 ... 2309) body is kept intact. lib/db/migrate.test.ts pins the behaviour and asserts that every statement of every migration file survives.",
       "status": "FIXED",
-      "fix_notes": "lib/db/migrate.ts now exports splitSqlStatements(). 005-encryption.sql applies all 8 statements; 001-core.sql keeps its create table statements; the plpgsql function bodies in 002-support.sql arrive whole instead of in fragments."
+      "fix_notes": "retired migration runner now exports splitSqlStatements(). 005-encryption.sql applies all 8 statements; 001-core.sql keeps its create table statements; the plpgsql function bodies in 002-support.sql arrive whole instead of in fragments."
     }
-  ]
+  ],
+  "historical_snapshot": true,
+  "current_architecture": "docs/architecture/bower-system-architecture.md"
 }

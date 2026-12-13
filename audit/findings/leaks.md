@@ -1,3 +1,5 @@
+> **Historical snapshot — not current implementation guidance.** This material was captured before Bower consolidated on Supabase Postgres. Its provider, schema and deployment findings describe a retired code path; verify every finding against the current repository and live Supabase database before acting. Current architecture: `docs/architecture/bower-system-architecture.md` and `db/README.md`.
+
 # PropDesk Africa — Leak Audit (secrets, PII, placeholder/mock data)
 
 **Task:** `audit-leaks` · **Repo:** `/workspace/propdesk` · **Baseline commit:** `467c500` · **Mode:** read-only (no application source was modified)
@@ -8,7 +10,7 @@
 
 ## Executive summary
 
-The **secret-hygiene half of this codebase is genuinely good**. There is no `.env` file, no `.env.example`, no hardcoded API key, service-role key, Stripe key, M-Pesa credential, Neon/Postgres connection string, JWT or private key anywhere in the tree — including `scripts/`, `db/`, `supabase/`, `supabase-setup/`, `public/`, `.v0-assets/`, the SQL/DOCX/CSV assets, `package-lock.json`, `pnpm-lock.yaml` and `next.config.mjs`. I swept for ~25 live-credential patterns and for base64/JWT-shaped blobs; every hit was a package-lock integrity hash. **No credential is `NEXT_PUBLIC_`**. The only browser-exposed values are the Supabase project URL, the Supabase **anon** key (public by design — RLS is enabled on every table the app queries), and the app URL / git commit SHA.
+The **secret-hygiene half of this codebase is genuinely good**. There is no `.env` file, no `.env.example`, no hardcoded API key, service-role key, Stripe key, M-Pesa credential, retired SQL provider/Postgres connection string, JWT or private key anywhere in the tree — including `scripts/`, `db/`, `supabase/`, `supabase-setup/`, `public/`, `.v0-assets/`, the SQL/DOCX/CSV assets, `package-lock.json`, `pnpm-lock.yaml` and `next.config.mjs`. I swept for ~25 live-credential patterns and for base64/JWT-shaped blobs; every hit was a package-lock integrity hash. **No credential is `NEXT_PUBLIC_`**. The only browser-exposed values are the Supabase project URL, the Supabase **anon** key (public by design — RLS is enabled on every table the app queries), and the app URL / git commit SHA.
 
 The leaks are elsewhere:
 
@@ -25,7 +27,7 @@ The leaks are elsewhere:
 
 ## A.1 Hardcoded credentials — **CLEAN**
 
-Searched the whole tree (excluding `node_modules/`, `.git/`, `.next/`) for: hardcoded API keys, tokens, passwords, connection strings, private keys, Supabase service-role / anon keys, JWTs, Neon & Postgres URLs, Stripe `sk_/rk_/whsec_` keys, M-Pesa passkey / consumer secret / consumer key / business shortcode / security credential, AWS `AKIA`/`ASIA`, GitHub `ghp_`/`gho_`/`github_pat_`, GitLab `glpat-`, Slack `xox*`, Google `AIza`, SendGrid `SG.`, Square `sq0*`, `-----BEGIN … PRIVATE KEY-----`, and base64/JWT-shaped blobs ≥24 chars.
+Searched the whole tree (excluding `node_modules/`, `.git/`, `.next/`) for: hardcoded API keys, tokens, passwords, connection strings, private keys, Supabase service-role / anon keys, JWTs, retired SQL provider & Postgres URLs, Stripe `sk_/rk_/whsec_` keys, M-Pesa passkey / consumer secret / consumer key / business shortcode / security credential, AWS `AKIA`/`ASIA`, GitHub `ghp_`/`gho_`/`github_pat_`, GitLab `glpat-`, Slack `xox*`, Google `AIza`, SendGrid `SG.`, Square `sq0*`, `-----BEGIN … PRIVATE KEY-----`, and base64/JWT-shaped blobs ≥24 chars.
 
 **Result: zero hits.** The `eyJ…` matches in `package-lock.json:4407` and `pnpm-lock.yaml:1962` are `sha512-` integrity hashes. `package-lock.json` and `pnpm-lock.yaml` contain no registry auth tokens (`_authToken` / `npmAuthToken` absent) and no non-npmjs resolved hosts. `.v0-assets/favicon_io.zip` contains only 7 PNG/ICO icon files (`unzip -l`), no data export. There is **no** `public/backups/`, `*.dump`, `*.sql.gz` or DB-dump file in the tree.
 
@@ -36,7 +38,7 @@ Searched the whole tree (excluding `node_modules/`, `.git/`, `.next/`) for: hard
 | Variable | Read at | Exposure | Verdict |
 |---|---|---|---|
 | `SUPABASE_SERVICE_ROLE_KEY` | `lib/supabase/service.ts:17`, `app/api/mpesa/callback/route.ts:63`, `app/api/mpesa/c2b/confirmation/route.ts`, `app/api/stripe/webhook/route.ts:19`, `app/api/subscription/{checkout,checkout-status,stripe-checkout}/route.ts`, `app/api/properties/[id]/photos/route.ts:60`, `lib/storage.ts` | **server only** | OK — never `NEXT_PUBLIC_`, never sent to a client, never logged |
-| `DATABASE_URL` / `POSTGRES_URL` / `POSTGRES_PRISMA_URL` | `lib/db/neon.ts:26`, `lib/db/migrate.ts:31` | server only | OK |
+| `retired connection setting` / `retired connection setting` / `retired connection setting` | `retired database client module:26`, `retired migration runner:31` | server only | OK |
 | `STRIPE_SECRET_KEY` | `lib/stripe.ts:7` | server only | OK |
 | `STRIPE_WEBHOOK_SECRET` | `app/api/stripe/webhook/route.ts:7` | server only | OK |
 | `MPESA_CONSUMER_KEY` / `MPESA_CONSUMER_SECRET` / `MPESA_PASSKEY` / `MPESA_SHORTCODE` / `MPESA_SECURITY_CREDENTIAL` / `MPESA_INITIATOR_NAME` | `lib/mpesa/daraja.ts:51-54, 225-226, 503-504` | server only | OK — sent only to `api.safaricom.co.ke`; the derived STK `Password` is never logged or returned |
@@ -45,7 +47,7 @@ Searched the whole tree (excluding `node_modules/`, `.git/`, `.next/`) for: hard
 | `MPESA_ALLOWED_CALLBACK_IPS`, `MPESA_ENV`, `MPESA_SANDBOX_MOCK`, `MPESA_CALLBACK_URL` | `lib/mpesa/daraja.ts:47,56,269`, `app/api/mpesa/stkpush/route.ts:44` | server only | OK |
 | `NOMINATIM_EMAIL` | `app/api/properties/[id]/geocode/route.ts:41` | server only | OK |
 | `NEXT_PUBLIC_SUPABASE_URL` | 18 sites | **browser** | Public by design (project URL, not a secret) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 7 sites | **browser** | Public by design. Verified: RLS is enabled on **every** table the app touches — `properties, tenants, rent_payments, expenses, maintenance_requests, documents, notes, user_profiles, notifications, property_photos, tenant_users, mpesa_transactions, paybills, c2b_transactions, companies, managed_landlords, team_members, quotations, damages, contacts, reconciliation_rules, reconciliation_audit, system_version, patches, backups, backup_runs, restore_runs, plans, subscriptions, subscription_events, subscription_payments, payment_test_attempts, billing_webhook_events, paybill_properties`. The one table without RLS, `public.app_users` (`db/migrations/001-core.sql:24`, holds `email`/`full_name`), lives in the Neon schema and is **never queried** by the app. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 7 sites | **browser** | Public by design. Verified: RLS is enabled on **every** table the app touches — `properties, tenants, rent_payments, expenses, maintenance_requests, documents, notes, user_profiles, notifications, property_photos, tenant_users, mpesa_transactions, paybills, c2b_transactions, companies, managed_landlords, team_members, quotations, damages, contacts, reconciliation_rules, reconciliation_audit, system_version, patches, backups, backup_runs, restore_runs, plans, subscriptions, subscription_events, subscription_payments, payment_test_attempts, billing_webhook_events, paybill_properties`. The one table without RLS, `public.app_users` (`db/migrations/001-core.sql:24`, holds `email`/`full_name`), lives in the retired SQL provider schema and is **never queried** by the app. |
 | `NEXT_PUBLIC_APP_URL` | `app/api/subscription/stripe-checkout/route.ts:17` | browser-inlinable | Not a secret |
 | `NEXT_PUBLIC_APP_COMMIT` | `lib/system.ts:59` | **browser** | Not a secret — a git SHA. `next.config.mjs:41` also inlines `VERCEL_GIT_COMMIT_SHA` into the client bundle as `APP_COMMIT`. Low sensitivity, listed for completeness. |
 | `NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL` | `lib/actions.ts:74`, `app/(marketing)/auth/forgot-password/action.ts:10` | browser-inlinable | Not a secret — an OAuth redirect URL. |
@@ -161,7 +163,7 @@ lib/storage.ts:9-10
  * edge-cached file under /public/backups (dev mode only).
 ```
 
-**Impact** — `.env*` is a correct and effective block for `.env`, `.env.local`, `.env.production` (verified with `git check-ignore`), but the glob also swallows `.env.example` / `.env.sample`, so the repo has **no way to publish an env template**: 30 variables are read by the app (`lib/db/neon.ts:26`, `lib/mpesa/daraja.ts:51-56`, `lib/stripe.ts:7`, `lib/supabase/service.ts:17`, `lib/api/with-db-auth.ts:30`, `app/api/cron/run/route.ts:22`, `app/api/backup/auto/route.ts:27`, `app/api/mpesa/callback/route.ts:29`, `app/api/stripe/webhook/route.ts:7`, `app/api/geocode`/`app/api/properties/[id]/geocode/route.ts:41`, …) and **none of them is documented anywhere in the repo** (there is no README). A first deploy will fail on an undocumented variable set. There is also no exclusion for `*.dump`, `*.sql.gz`, `*.backup` or `public/backups/`, while `lib/storage.ts:9-10` documents a dev fallback that writes backup payloads under `/public/backups` — a directory that would be committed *and* served publicly. The `*.tsbuildinfo` rule (`.gitignore:26`) is correct and `tsconfig.tsbuildinfo` is correctly untracked.
+**Impact** — `.env*` is a correct and effective block for `.env`, `.env.local`, `.env.production` (verified with `git check-ignore`), but the glob also swallows `.env.example` / `.env.sample`, so the repo has **no way to publish an env template**: 30 variables are read by the app (`retired database client module:26`, `lib/mpesa/daraja.ts:51-56`, `lib/stripe.ts:7`, `lib/supabase/service.ts:17`, `lib/api/with-db-auth.ts:30`, `app/api/cron/run/route.ts:22`, `app/api/backup/auto/route.ts:27`, `app/api/mpesa/callback/route.ts:29`, `app/api/stripe/webhook/route.ts:7`, `app/api/geocode`/`app/api/properties/[id]/geocode/route.ts:41`, …) and **none of them is documented anywhere in the repo** (there is no README). A first deploy will fail on an undocumented variable set. There is also no exclusion for `*.dump`, `*.sql.gz`, `*.backup` or `public/backups/`, while `lib/storage.ts:9-10` documents a dev fallback that writes backup payloads under `/public/backups` — a directory that would be committed *and* served publicly. The `*.tsbuildinfo` rule (`.gitignore:26`) is correct and `tsconfig.tsbuildinfo` is correctly untracked.
 
 **Fix**
 
@@ -283,10 +285,10 @@ export interface C2BStatusResponse {
     }
 ```
 
-**Impact** — the Neon cache branch of this route correctly scopes by `user_id` (`route.ts:18-23`), but the **fallback branch has no ownership check at all**: any authenticated user who supplies an arbitrary `transId` causes the server to query Daraja for that transaction and return the whole payload — including the **payer's mobile number (`MSISDN`) and their first/middle/last name**. M-Pesa `TransID`s are short, partially sequential strings (`LKN…`, `WLK…`), so they are enumerable in the same way as an order id. The result is a cross-tenant disclosure of an end customer's phone number and legal name to an unrelated landlord. The mock branch (enabled by `MPESA_SANDBOX_MOCK=1`, `lib/mpesa/daraja.ts:56`) returns a hardcoded "Jane Doe / 254712345678", so a production deployment that leaves the mock flag on returns that literal to any caller.
+**Impact** — the retired SQL provider cache branch of this route correctly scopes by `user_id` (`route.ts:18-23`), but the **fallback branch has no ownership check at all**: any authenticated user who supplies an arbitrary `transId` causes the server to query Daraja for that transaction and return the whole payload — including the **payer's mobile number (`MSISDN`) and their first/middle/last name**. M-Pesa `TransID`s are short, partially sequential strings (`LKN…`, `WLK…`), so they are enumerable in the same way as an order id. The result is a cross-tenant disclosure of an end customer's phone number and legal name to an unrelated landlord. The mock branch (enabled by `MPESA_SANDBOX_MOCK=1`, `lib/mpesa/daraja.ts:56`) returns a hardcoded "Jane Doe / 254712345678", so a production deployment that leaves the mock flag on returns that literal to any caller.
 
 **Fix**
-- Scope the Daraja query to the caller: resolve `transId` → `c2b_transactions` → `paybill_id` → `paybills.user_id` **first**, and 404 if it does not belong to the caller, before ever calling Daraja. Keep the existing Neon query but run it unconditionally (not only as a cache lookup).
+- Scope the Daraja query to the caller: resolve `transId` → `c2b_transactions` → `paybill_id` → `paybills.user_id` **first**, and 404 if it does not belong to the caller, before ever calling Daraja. Keep the existing retired SQL provider query but run it unconditionally (not only as a cache lookup).
 - If a Daraja lookup is genuinely needed, request only the fields the UI shows (`TransactionStatus`, `Amount`, `TransactionDate`, `TransactionReceipt`) and drop `MSISDN` / `FirstName` / `MiddleName` / `LastName` from the response object before returning it.
 - Never return the upstream payload verbatim — map it to an explicit allow-list DTO.
 - Guard the mock branch: refuse to run when `NODE_ENV === "production"`, and make the mock return obviously-fake values (`MSISDN: "0000000000"`) rather than a plausible Kenyan number.
@@ -393,9 +395,9 @@ export function sanitiseRow(row: Record<string, unknown>): SanitisedRow {
 
 ```ts
 // lib/api/with-db-auth.ts:81-87
-    if (!neonConfigured()) {
+    if (!legacyDatabaseConfigured()) {
       return jsonError(
-        "DATABASE_URL is not configured. Add it to .env.local (Neon) " +
+        "retired connection setting is not configured. Add it to .env.local (retired SQL provider) " +
           "or remove withDbAuth to fall back to the Supabase path.",
         500,
       )
@@ -409,7 +411,7 @@ export function sanitiseRow(row: Record<string, unknown>): SanitisedRow {
     }
 ```
 
-**Impact** — any unexpected failure in a `withDbAuth` route returns the **raw exception message** to the client. On the Neon path that message is the HTTP driver's own error text, which embeds the failing **SQL statement**, table names, column names, constraint names and Postgres error codes (e.g. `column "foo" of relation "tenants" does not exist`, `duplicate key value violates unique constraint "tenants_pkey"`). It also discloses the backend topology ("Neon", "the Supabase path") to any caller, and the first message tells an anonymous prober exactly which env var is missing and which file to change. Unlike `lib/api/index.ts:56-59` — which correctly gates the raw message behind `NODE_ENV === "production"` — this helper has no such gate.
+**Impact** — any unexpected failure in a `withDbAuth` route returns the **raw exception message** to the client. On the retired SQL provider path that message is the HTTP driver's own error text, which embeds the failing **SQL statement**, table names, column names, constraint names and Postgres error codes (e.g. `column "foo" of relation "tenants" does not exist`, `duplicate key value violates unique constraint "tenants_pkey"`). It also discloses the backend topology ("retired SQL provider", "the Supabase path") to any caller, and the first message tells an anonymous prober exactly which env var is missing and which file to change. Unlike `lib/api/index.ts:56-59` — which correctly gates the raw message behind `NODE_ENV === "production"` — this helper has no such gate.
 
 **Fix**
 - Mirror the `withAuth` pattern: `const message = process.env.NODE_ENV === "production" ? "Internal server error" : (e instanceof Error ? e.message : "Internal error")`.
@@ -820,7 +822,7 @@ const regions = [
             { icon: Database, title: "Region-pinning", body: "Agency and Enterprise customers can pin a region. The platform never leaves it." },
 ```
 
-**Impact** — the page tells a prospect *"You pick the region. Your data stays there"*, lists three hosting regions with an "ISO 27001 certified facility", offers per-plan availability of "Solo / Agency / Enterprise" plans, and promises region pinning for Agency and Enterprise customers. In reality: `lib/pricing.ts:29-48` defines exactly **one** plan (`pro`) with no regional variants; there is **no** region selector control on the page (it is a static grid of three cards — `page.tsx:57-72` renders `<div>`s, not links or buttons); there is no `region` column, no region routing and no per-region deployment in the code; and the actual data plane is a single Neon database (`lib/db/neon.ts:26`) plus a single Supabase project (`lib/supabase/service.ts:16`). A prospect evaluating for GDPR or Kenya Data Protection Act compliance will read a commitment the product cannot honour — and the "Solo" plan it references does not exist.
+**Impact** — the page tells a prospect *"You pick the region. Your data stays there"*, lists three hosting regions with an "ISO 27001 certified facility", offers per-plan availability of "Solo / Agency / Enterprise" plans, and promises region pinning for Agency and Enterprise customers. In reality: `lib/pricing.ts:29-48` defines exactly **one** plan (`pro`) with no regional variants; there is **no** region selector control on the page (it is a static grid of three cards — `page.tsx:57-72` renders `<div>`s, not links or buttons); there is no `region` column, no region routing and no per-region deployment in the code; and the actual data plane is a single retired SQL provider database (`retired database client module:26`) plus a single Supabase project (`lib/supabase/service.ts:16`). A prospect evaluating for GDPR or Kenya Data Protection Act compliance will read a commitment the product cannot honour — and the "Solo" plan it references does not exist.
 
 **Fix**
 - Delete the page, or rewrite it to describe the **actual** single-region deployment (name the provider and the region), and delete the region-pinning and ISO-27001 claims.
@@ -861,11 +863,11 @@ export const subProcessors: SubProcessor[] = [
               <li><b>Resend / SendGrid</b> — to deliver transactional emails.</li>
 ```
 
-**Impact** — the published sub-processor register and the privacy policy name **Resend, SendGrid, Amazon Web Services, Cloudflare, Sentry, Airtel Money** and describe the stack as "Supabase … hosted on AWS". None of Resend, SendGrid, AWS, Cloudflare, Sentry or Airtel appear in `package.json` or anywhere in `app/` or `lib/` — a repo-wide grep for `resend|sentry|airtel|cloudflare|amazonaws` returns only these two content files. The actual stack is **Neon Postgres** (`lib/db/neon.ts:26`), Supabase (auth + storage), Vercel, Safaricom Daraja and Stripe. There is no transactional email provider at all — which is exactly why every lead form is a stub (`LEAK-014`). A sub-processor register is a compliance artefact: publishing processors that do not exist, and omitting the ones that do (Neon, Stripe), is worse than publishing none. It also tells a prospect the backups live on AWS when they live in a Supabase Storage bucket.
+**Impact** — the published sub-processor register and the privacy policy name **Resend, SendGrid, Amazon Web Services, Cloudflare, Sentry, Airtel Money** and describe the stack as "Supabase … hosted on AWS". None of Resend, SendGrid, AWS, Cloudflare, Sentry or Airtel appear in `package.json` or anywhere in `app/` or `lib/` — a repo-wide grep for `resend|sentry|airtel|cloudflare|amazonaws` returns only these two content files. The actual stack is **retired SQL provider Postgres** (`retired database client module:26`), Supabase (auth + storage), Vercel, Safaricom Daraja and Stripe. There is no transactional email provider at all — which is exactly why every lead form is a stub (`LEAK-014`). A sub-processor register is a compliance artefact: publishing processors that do not exist, and omitting the ones that do (retired SQL provider, Stripe), is worse than publishing none. It also tells a prospect the backups live on AWS when they live in a Supabase Storage bucket.
 
 **Fix**
-- Regenerate `subProcessors` from the actual deployment: Neon (database), Supabase (auth + storage), Vercel (hosting), Safaricom Daraja (M-Pesa), Stripe (card billing). Delete the rest.
-- Correct the privacy policy §3 and §4 to name Neon, Stripe and the real email provider (once one exists). If no email provider is configured, say "transactional email is not yet configured" rather than naming two.
+- Regenerate `subProcessors` from the actual deployment: retired SQL provider (database), Supabase (auth + storage), Vercel (hosting), Safaricom Daraja (M-Pesa), Stripe (card billing). Delete the rest.
+- Correct the privacy policy §3 and §4 to name retired SQL provider, Stripe and the real email provider (once one exists). If no email provider is configured, say "transactional email is not yet configured" rather than naming two.
 - Keep the register next to the code and add a CI check that every `subProcessors[].name` appears in `package.json` or in a `providers` map, so it cannot drift again.
 
 ---
@@ -873,7 +875,7 @@ export const subProcessors: SubProcessor[] = [
 ## LEAK-020 — MEDIUM — Public copy claims "row-level security on every table" for a database that has none
 
 - **Category:** `shipped-sample-data`
-- **Files:** `app/(marketing)/security/page.tsx:20-22`, `app/(marketing)/legal/privacy/page.tsx:50-55`, `lib/db/neon.ts:4-12`, `lib/api/with-db-auth.ts:14-15`
+- **Files:** `app/(marketing)/security/page.tsx:20-22`, `app/(marketing)/legal/privacy/page.tsx:50-55`, `retired database client module:4-12`, `lib/api/with-db-auth.ts:14-15`
 
 **Evidence**
 
@@ -896,10 +898,10 @@ export const subProcessors: SubProcessor[] = [
             </p>
 ```
 
-**Impact** — the primary database is **Neon Postgres**, which has no RLS at all; isolation is achieved entirely by `user_id` predicates written in application code (`lib/db/neon.ts:4-12`: *"There is NO row-level security on Neon. Every query must be scoped by the authenticated user's id in application code"* — `lib/api/with-db-auth.ts:14-15` says the same). The security page and the privacy policy both tell users that a database-enforced control guarantees tenant isolation. That is the exact guarantee a security reviewer will test, and the app's own code comments say it is not provided. The two claims can be true simultaneously only because the app runs on two database backends (`lib/db/neon.ts:9-12` documents the Neon→Supabase fallback), and the public copy describes only the Supabase half. "Staff access is logged and time-limited" is also unbacked — there is no staff access at all, and no access log (see `LEAK-017`).
+**Impact** — the primary database is **retired SQL provider Postgres**, which has no RLS at all; isolation is achieved entirely by `user_id` predicates written in application code (`retired database client module:4-12`: *"There is NO row-level security on retired SQL provider. Every query must be scoped by the authenticated user's id in application code"* — `lib/api/with-db-auth.ts:14-15` says the same). The security page and the privacy policy both tell users that a database-enforced control guarantees tenant isolation. That is the exact guarantee a security reviewer will test, and the app's own code comments say it is not provided. The two claims can be true simultaneously only because the app runs on two database backends (`retired database client module:9-12` documents the retired SQL provider→Supabase fallback), and the public copy describes only the Supabase half. "Staff access is logged and time-limited" is also unbacked — there is no staff access at all, and no access log (see `LEAK-017`).
 
 **Fix**
-- Rewrite the security principle and the privacy section to state the actual model: "Every query is scoped to your workspace by your account id, and every table on our Supabase project also has row-level security enabled." Name Neon explicitly in the privacy policy's "where it's stored" section.
+- Rewrite the security principle and the privacy section to state the actual model: "Every query is scoped to your workspace by your account id, and every table on our Supabase project also has row-level security enabled." Name retired SQL provider explicitly in the privacy policy's "where it's stored" section.
 - Remove "Staff access is logged and time-limited" (no staff access exists) or implement the access log.
 - Review every other security claim on that page against the code, and add a line in the audit process: *"no public security/compliance claim ships without a code citation."*
 
@@ -1113,7 +1115,7 @@ Separately and positively: **`@vercel/analytics` is installed (`package.json:57`
 | LEAK-006 | MEDIUM | pii-in-response | `app/api/tenants/route.ts:29-33` | Tenant list returns `national_id`, emergency contact and notes for every row |
 | LEAK-007 | MEDIUM | pii-in-response | `app/api/export/route.ts:21-23` | Export/backup include national ID; the redaction list only covers secret-shaped columns |
 | LEAK-008 | MEDIUM | pii-in-response | `app/api/documents/route.ts:26-30` | Document list hands out the public `file_url` and free-text notes |
-| LEAK-009 | MEDIUM | verbose-error | `lib/api/with-db-auth.ts:81-87, 104-108` | Raw exception text + "DATABASE_URL is not configured…" to the client |
+| LEAK-009 | MEDIUM | verbose-error | `lib/api/with-db-auth.ts:81-87, 104-108` | Raw exception text + "retired connection setting is not configured…" to the client |
 | LEAK-010 | MEDIUM | verbose-error | 41 sites (e.g. `app/api/tenants/route.ts:39`) | `errorResponse(error.message, 500)` leaks schema/constraint names |
 | LEAK-011 | MEDIUM | verbose-error | `app/api/mpesa/stkpush/route.ts:58,85` | Upstream Daraja error text and `raw_response` returned to the browser |
 | LEAK-012 | MEDIUM | verbose-error | `components/system-info.tsx:101,160` | SQL error text rendered in the dashboard UI |
@@ -1123,8 +1125,8 @@ Separately and positively: **`@vercel/analytics` is installed (`package.json:57`
 | LEAK-016 | HIGH | mock-feature | `components/payment-form.tsx:218` | "Airtel Money" payment method with no Airtel integration |
 | LEAK-017 | HIGH | mock-feature | `app/(marketing)/security/page.tsx:34-37` | Audit log + login rate limiting promised publicly, neither exists |
 | LEAK-018 | MEDIUM | mock-feature | `app/(marketing)/data/page.tsx:10-32` | Three-region residency / region pinning promised, does not exist |
-| LEAK-019 | MEDIUM | shipped-sample-data | `lib/content/marketing.ts:850-859` | Sub-processor register names six unintegrated vendors, omits Neon and Stripe |
-| LEAK-020 | MEDIUM | shipped-sample-data | `app/(marketing)/legal/privacy/page.tsx:50-55` | "Row-level security on every table" for a Neon DB that has none |
+| LEAK-019 | MEDIUM | shipped-sample-data | `lib/content/marketing.ts:850-859` | Sub-processor register names six unintegrated vendors, omits retired SQL provider and Stripe |
+| LEAK-020 | MEDIUM | shipped-sample-data | `app/(marketing)/legal/privacy/page.tsx:50-55` | "Row-level security on every table" for a retired SQL provider DB that has none |
 | LEAK-021 | MEDIUM | shipped-sample-data | `lib/content/site.ts:173-199` | Invented download counts, vote counts, changelog and status incidents |
 | LEAK-022 | MEDIUM | mock-feature | `app/(marketing)/community/page.tsx:15,22,36` | Placeholder Discord invite, dead `/community/*` and `/press/*` links |
 | LEAK-023 | LOW | placeholder-data | `components/marketing-site.tsx:240` | Fabricated portfolio figures in marketing mock-ups |
@@ -1136,7 +1138,7 @@ Separately and positively: **`@vercel/analytics` is installed (`package.json:57`
 - **Scope A.1 — hardcoded credentials: CLEAN.** No live key, token, password, connection string, JWT or private key in the tree, the lockfiles, `public/` or `.v0-assets/`.
 - **Scope A.2 — no secret is `NEXT_PUBLIC_`.** No client component reads `process.env`. No secret is logged, echoed in a response, or sent to the browser.
 - **Scope B.4 — analytics capture: CLEAN.** `@vercel/analytics` is declared but never imported; no analytics collector runs and no identifiable data is captured. (The cookie policy describes a cookie that is never set — covered as part of `LEAK-025`.)
-- **Scope B.2 — no SQL text, stack trace or table name is returned from the Neon/PostgREST error *values* in the dashboard pages**; the leaks are the `error.message` passthroughs listed above.
+- **Scope B.2 — no SQL text, stack trace or table name is returned from the retired SQL provider/PostgREST error *values* in the dashboard pages**; the leaks are the `error.message` passthroughs listed above.
 - **Scope C.4 — sample credentials: CLEAN.** No demo login, no default password, no `admin/admin`, no seeded credential, and no seed script that runs in production. Sign-up is blocked until `supabase-setup/00-signup-bootstrap.sql` is applied (`lib/actions.ts:83-85`).
 - **Scope C.5 — `.v0-assets/favicon_io.zip`: CLEAN.** Contains 7 icon files only.
 

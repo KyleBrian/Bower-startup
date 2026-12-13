@@ -1,3 +1,5 @@
+> **Historical snapshot — not current implementation guidance.** This material was captured before Bower consolidated on Supabase Postgres. Its provider, schema and deployment findings describe a retired code path; verify every finding against the current repository and live Supabase database before acting. Current architecture: `docs/architecture/bower-system-architecture.md` and `db/README.md`.
+
 # PropDesk Africa — Authentication, Authorization, Tenancy & IDOR Findings
 
 **Task:** `audit-authz` · **Track:** read-only security audit · **Date:** 2026-10-26
@@ -25,19 +27,19 @@ There are **three** independent gates, and it matters which one is doing the wor
 |---|---|---|---|
 | 1 | **Middleware** | `middleware.ts:9-11` → `lib/supabase/middleware.ts:18-118` | 401 for **all** `/api/**` except `/api/health`, `/api/cron/run`, `/api/mpesa/callback` (`:55-58`, `:82-87`); redirect for `/dashboard/**`; email-verification gate (`:90-94`); subscription gate (`:103-115`) |
 | 2 | **`withAuth`** | `lib/api/index.ts:22-62` | Server-side `supabase.auth.getUser()` → 401 if no user; same-origin check on every mutating verb (`:34-40`, `:76-89`) |
-| 3 | **`withDbAuth`** | `lib/api/with-db-auth.ts:69-109` | Same, plus a Neon handle. **Dead code — zero call sites.** `grep -rn "withDbAuth"` finds only the definition. |
+| 3 | **`withDbAuth`** | `lib/api/with-db-auth.ts:69-109` | Same, plus a retired SQL provider handle. **Dead code — zero call sites.** `grep -rn "withDbAuth"` finds only the definition. |
 
 **Consequence:** the middleware, not the route handlers, is what actually keeps anonymous
 callers out of the ~40 API routes that have no `withAuth` wrapper. Two structural facts follow,
 and both matter for the findings below:
 
-* **The API routes that use `withAuth` talk to Supabase Postgres (PostgREST), not Neon.**
+* **The API routes that use `withAuth` talk to Supabase Postgres (PostgREST), not retired SQL provider.**
   `supabase.from(...)` in a route handler sends the *user's* JWT, so the RLS policies in
   `supabase-setup/*.sql` apply **on the Supabase path only**.
-* **The Neon path has no RLS.** `db/migrations/001-core.sql:6-13` and
+* **The retired SQL provider path has no RLS.** `db/migrations/001-core.sql:6-13` and
   `lib/api/with-db-auth.ts:14-15` say so explicitly, and the `auth.uid()`-based policies in
-  `supabase-setup/*.sql` cannot even be created on Neon (`auth.uid()` does not exist there), so
-  those patches fail and RLS is never enabled on Neon. Every Neon query must therefore be scoped
+  `supabase-setup/*.sql` cannot even be created on retired SQL provider (`auth.uid()` does not exist there), so
+  those patches fail and RLS is never enabled on retired SQL provider. Every retired SQL provider query must therefore be scoped
   by `user_id` **in application code**.
 
 **What "tenant" means here:** a landlord's workspace is the set of rows whose `user_id` equals
@@ -110,7 +112,7 @@ authorization decision reads** — see §4 "Categories with zero findings".
 | `app/api/backup/import/route.ts` | POST | EA | `restoreBackup(userId, …)` re-stamps `user_id` | ❌ **AUTHZ-001** (SQLi) |
 | `app/api/paybill/route.ts` | GET, POST | EA + service role | `.eq("user_id")`; property ids validated `:53-57` | ✅ |
 | `app/api/paybill/test-payment/route.ts` | POST | EA + service role | `.eq("user_id")` | ✅ |
-| `app/api/paybill/stream/route.ts` | GET | `getUser()` | Neon join `p.user_id = $1` | ✅ |
+| `app/api/paybill/stream/route.ts` | GET | `getUser()` | retired SQL provider join `p.user_id = $1` | ✅ |
 | `app/api/mpesa/stkpush/route.ts` | POST | EA | tenant ownership verified `:35-42` | ⚠ `payment_id` unvalidated → AUTHZ-006 |
 | `app/api/mpesa/status/route.ts` | GET | EA | `.eq("checkout_request_id").eq("user_id")` | ✅ |
 | `app/api/mpesa/c2b/status/[transId]/route.ts` | GET | EA | cache path scoped | ❌ fallback path unscoped → AUTHZ-004 |
@@ -238,7 +240,7 @@ insert into public.properties ("id") values ($1,$2,$3)
   with a chosen `id`, `status`, `amount` or `file_url`.
 * The injected value is readable back through the ordinary APIs, so this is a read primitive as
   well as a write primitive.
-* The Neon database has **no RLS**, so nothing else stops it.
+* The retired SQL provider database has **no RLS**, so nothing else stops it.
 
 **Fix**
 
@@ -320,7 +322,7 @@ copy, so landlord A's tenant is left unportal-ed.
 `tenant_users` (`supabase-setup/08-tenant-portal.sql:26-56` defines select / insert / delete
 only), so RLS rejects the `DO UPDATE` and the route returns 500 instead of hijacking. That is the
 only thing standing between this route and a cross-tenant portal takeover — it is *not* an
-application-level check, and it does not exist on the Neon copy of the table
+application-level check, and it does not exist on the retired SQL provider copy of the table
 (`db/migrations/002-support.sql:280-288`, no RLS, same `unique(user_id)`).
 
 **Impact.** Tenant-portal identity takeover between landlords; a tenant can end up seeing
@@ -389,7 +391,7 @@ cannot tell it was a deletion rather than a no-op.
 **Current mitigation:** the `tenant_users_landlord_delete` RLS policy
 (`supabase-setup/08-tenant-portal.sql:44-51`) requires the tenant to be owned by `auth.uid()`,
 so on a correctly provisioned Supabase project the delete matches zero rows. That is an
-accidental backstop: the route is the only one in the file that trusts it, the Neon copy of the
+accidental backstop: the route is the only one in the file that trusts it, the retired SQL provider copy of the
 table has no RLS, and the response lies about what happened.
 
 **Fix.** Apply the same ownership check as the POST handler, and report the real outcome:
@@ -423,7 +425,7 @@ export const DELETE = withAuth(async (_req, { supabase, userId }, params) => {
 ```ts
 // app/api/mpesa/c2b/status/[transId]/route.ts:13-42
 export const GET = withAuth(async (_request, { userId }, { transId }) => {
-  if (neonConfigured()) {
+  if (legacyDatabaseConfigured()) {
     try {
       const sql = getDb()
       const rows = await sql`
@@ -456,8 +458,8 @@ Supabase fallback writer omits `user_id`
 (`app/api/mpesa/c2b/confirmation/route.ts:235-251`), but the column is
 `user_id uuid not null` (`supabase-setup/10-holy-grail.sql:92`), so the insert is rejected and
 **no `c2b_transactions` row is ever created**. The scoped cache lookup at `:18-23` therefore
-never matches, and every request falls through to the unscoped provider call. (The Neon writer
-does set `user_id` — `:163-175` — so on the Neon path the cache does work and only transactions
+never matches, and every request falls through to the unscoped provider call. (The retired SQL provider writer
+does set `user_id` — `:163-175` — so on the retired SQL provider path the cache does work and only transactions
 that belong to nobody fall through.)
 
 Any authenticated landlord can call
@@ -618,7 +620,7 @@ const insert = {
    exists).
 3. `POST /api/payments` with `tenant_id = A's tenant id`, `property_id = A's property id`,
    `amount = 1 000 000` → a forged rent-payment row now points at landlord A's tenant.
-4. The reconciliation engine, which runs on **Neon with no RLS**, selects its tenant candidates
+4. The reconciliation engine, which runs on **retired SQL provider with no RLS**, selects its tenant candidates
    by joining through the property:
 
 ```ts
@@ -717,9 +719,9 @@ installed on the Supabase project**.
 * The RLS policies live in `supabase-setup/*.sql`, which the operator must paste into the
   Supabase SQL Editor by hand. Nothing in the deploy path applies them to the Supabase
   project — the patch runner (`app/api/migrations/run/route.ts:110-143`) applies them to
-  **Neon**, where the `auth.uid()` policies cannot even be created.
-* The architecture states Neon is the primary database and that it has **no RLS**
-  (`db/migrations/001-core.sql:6-13`). If any of these screens is ever pointed at Neon — or if
+  **retired SQL provider**, where the `auth.uid()` policies cannot even be created.
+* The architecture states retired SQL provider is the primary database and that it has **no RLS**
+  (`db/migrations/001-core.sql:6-13`). If any of these screens is ever pointed at retired SQL provider — or if
   the Supabase policies were never applied — the URL `id` is the only thing standing between
   landlord A and landlord B's records.
 * These are the *detail* screens: `app/dashboard/notes/[id]/page.tsx:26-32` will render any
@@ -729,7 +731,7 @@ installed on the Supabase project**.
   agreements) and the storage bucket is public.
 
 **Impact.** If the Supabase RLS policies are absent (a manual step that is easy to miss) or
-the data lives on Neon, any authenticated user can read another landlord's notes, documents,
+the data lives on retired SQL provider, any authenticated user can read another landlord's notes, documents,
 tenant details, maintenance records, contacts, paybills and damages by changing the id in the
 URL. Nothing in the application layer stops it.
 
@@ -752,7 +754,7 @@ and filter on `company_id` the way `app/dashboard/company/page.tsx:25-36` alread
 
 ---
 
-### AUTHZ-008 — MEDIUM — `countAll()` counts every landlord's properties on Neon with no owner filter
+### AUTHZ-008 — MEDIUM — `countAll()` counts every landlord's properties on retired SQL provider with no owner filter
 
 **File:** `app/dashboard/properties/map/page.tsx:147-160`
 **Category:** missing-ownership-check
@@ -760,7 +762,7 @@ and filter on `company_id` the way `app/dashboard/company/page.tsx:25-36` alread
 ```ts
 // app/dashboard/properties/map/page.tsx:147-160
 async function countAll(): Promise<number> {
-  if (neonConfigured()) {
+  if (legacyDatabaseConfigured()) {
     try {
       const sql = getDb()
       const rows = await sql`select count(*)::int as n from public.properties`
@@ -773,14 +775,14 @@ async function countAll(): Promise<number> {
 }
 ```
 
-**Attack path.** `select count(*) from public.properties` on the Neon primary database, with no
+**Attack path.** `select count(*) from public.properties` on the retired SQL provider primary database, with no
 `user_id` predicate and no RLS behind it. Every authenticated user of the platform sees the
 **platform-wide** number of properties in the "Total properties" tile of the map screen
 (`app/dashboard/properties/map/page.tsx:125-137`), and the derived "Need geocoding" and
 "Coverage" percentages are computed against that global number.
 
 **Impact.** Low sensitivity (an aggregate count, no PII) but it is a genuine cross-tenant leak
-and it is guaranteed to work on the Neon path, where there is no RLS backstop at all. It also
+and it is guaranteed to work on the retired SQL provider path, where there is no RLS backstop at all. It also
 corrupts the user's own statistics: the tile mixes the caller's portfolio with the platform's.
 
 **Fix.**
@@ -1191,7 +1193,7 @@ admin secret, and rate-limit it.
 | AUTHZ-005 | HIGH | privilege-escalation | `app/api/mpesa/c2b/register/route.ts:22-46` | Any user can re-point the platform's Daraja C2B URLs |
 | AUTHZ-006 | HIGH | mass-assignment | `app/api/payments/route.ts:54-84` + 12 more | Foreign `property_id`/`tenant_id`/`payment_id` not ownership-checked |
 | AUTHZ-007 | MEDIUM | missing-ownership-check | `app/dashboard/notes/[id]/page.tsx:26-32` + 8 more | Dashboard screens rely on RLS only |
-| AUTHZ-008 | MEDIUM | missing-ownership-check | `app/dashboard/properties/map/page.tsx:147-160` | Unscoped platform-wide `count(*)` on Neon |
+| AUTHZ-008 | MEDIUM | missing-ownership-check | `app/dashboard/properties/map/page.tsx:147-160` | Unscoped platform-wide `count(*)` on retired SQL provider |
 | AUTHZ-009 | MEDIUM | privilege-escalation | `app/api/subscription/route.ts:98-144` | Self-service subscription / plan entitlement bypass |
 | AUTHZ-010 | MEDIUM | middleware-bypass | `lib/supabase/middleware.ts:131-137` | Open redirect via backslash-prefixed `next` |
 | AUTHZ-011 | MEDIUM | auth-bypass | `app/api/mpesa/c2b/confirmation/route.ts:23-26` | C2B callback trusts `x-forwarded-for`; allowlist fails open |
@@ -1269,7 +1271,7 @@ admin secret, and rate-limit it.
    whose secret is optional outside production.
 3. **Is the user id used to scope every SELECT/UPDATE/DELETE?** In the **API routes: yes** —
    every `.from(...)` call carries `.eq("user_id", userId)` or `.eq("id", …).eq("user_id", …)`,
-   and every Neon query carries `user_id = ${userId}` except the two counted in AUTHZ-001 and
+   and every retired SQL provider query carries `user_id = ${userId}` except the two counted in AUTHZ-001 and
    AUTHZ-008. In the **dashboard pages: no** (AUTHZ-007), and the writes accept foreign keys
    without an owner check (AUTHZ-006).
 4. **Can user A pass user B's id and read or mutate B's data?** Yes, three ways:

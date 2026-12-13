@@ -1,3 +1,5 @@
+> **Historical snapshot — not current implementation guidance.** This material was captured before Bower consolidated on Supabase Postgres. Its provider, schema and deployment findings describe a retired code path; verify every finding against the current repository and live Supabase database before acting. Current architecture: `docs/architecture/bower-system-architecture.md` and `db/README.md`.
+
 # Independent findings — owner-side verification pass
 
 These were found by a separate manual pass over the codebase, not by the five
@@ -14,7 +16,7 @@ Read this file in addition to `audit/findings/*.json`.
 **Status: FIXED** — `lib/backup.ts` now validates every row key against a strict identifier pattern AND against the table's real column list before any SQL is built, on all three insert branches. An unknown or unsafe column rejects the whole restore in a pre-flight pass. Regression tests: `lib/backup.security.test.ts` (27 assertions).
 
 **Where**
-- `lib/backup.ts` → `neonDb.insert(...)`, the three `sql.unsafe(...)` calls that
+- `lib/backup.ts` → `legacySqlDb.insert(...)`, the three `sql.unsafe(...)` calls that
   build the column list from `Object.keys(safe)`
 - `lib/system.ts:118` → `data: z.record(z.string(), z.array(z.record(z.any())))`
 - Reachable at `POST /api/backup/import` (`app/api/backup/import/route.ts`)

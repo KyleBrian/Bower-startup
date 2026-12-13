@@ -479,8 +479,6 @@ build, and nobody should read the schema as if they were:
   tenant and maintenance screens still offer no owner and no "who
   pays" choice. A maintenance request can be *stored* as company-,
   tenant- or landlord-funded; nobody can yet set it from the product.
-- **The Neon migration** — the company platform is on Supabase on
-  purpose (D48). Moving it is a project of its own, not a patch.
 
 The directory, the allocation board, the activity feed, both
 notification bells, the metric strips, the schema detection and the

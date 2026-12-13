@@ -1,8 +1,10 @@
+> **Historical snapshot — not current implementation guidance.** This material was captured before Bower consolidated on Supabase Postgres. Its provider, schema and deployment findings describe a retired code path; verify every finding against the current repository and live Supabase database before acting. Current architecture: `docs/architecture/bower-system-architecture.md` and `db/README.md`.
+
 # Infrastructure Exposure, Hardening Posture and Data-Plane Attack Surface
 
-**Track:** `audit-infra` · **Scope:** `/workspace/propdesk` (Next.js 16 App Router on Vercel, Neon Postgres over HTTP, Supabase auth + storage, Stripe + Safaricom Daraja)
+**Track:** `audit-infra` · **Scope:** `/workspace/propdesk` (Next.js 16 App Router on Vercel, retired SQL provider Postgres over HTTP, Supabase auth + storage, Stripe + Safaricom Daraja)
 **Findings:** 31 — 2 CRITICAL, 8 HIGH, 18 MEDIUM, 3 LOW · **Machine-readable:** `audit/findings/infra.json`
-**Method:** read-only. Every route handler under `app/api/**`, the middleware and auth helpers, the Neon/Supabase data layers, the storage layer, the Daraja client, the Supabase DDL in `supabase-setup/*.sql`, `next.config.mjs`, and `npm audit`. No application source was modified.
+**Method:** read-only. Every route handler under `app/api/**`, the middleware and auth helpers, the retired SQL provider/Supabase data layers, the storage layer, the Daraja client, the Supabase DDL in `supabase-setup/*.sql`, `next.config.mjs`, and `npm audit`. No application source was modified.
 
 ---
 
@@ -52,7 +54,7 @@ The two auth mechanisms do **not** agree, and the mismatch runs in both directio
 - Are they compared in constant time? **No** — `got === expected` / `got !== secret` at all five sites (INFRA-003). The codebase already has the correct pattern at `app/api/mpesa/callback/route.ts:34` (`timingSafeEqual` with a length guard); it was simply not applied here.
 - Is a secret accepted via query string? **No.** A repository-wide search for `searchParams.get("secret"|"token"|"key"|"password")` returns nothing. All three admin secrets are read from `x-migration-secret`, `x-cron-secret` or `Authorization: Bearer …` headers. This part is done correctly.
 
-### INFRA-001 — CRITICAL — SQL injection — unvalidated `tables` interpolated into raw Neon SQL
+### INFRA-001 — CRITICAL — SQL injection — unvalidated `tables` interpolated into raw retired SQL provider SQL
 
 - **File:** `app/api/backup/route.ts:26-39` (sink `lib/backup.ts:31, 42`)
 - **Evidence**
@@ -78,7 +80,7 @@ The two auth mechanisms do **not** agree, and the mismatch runs in both directio
   ```ts
   if (!table || !(BACKUP_TABLES as readonly string[]).includes(table)) { … 400 }
   ```
-- **Impact:** any authenticated landlord can inject arbitrary SQL into a raw Neon statement and read the rows back — the payload is echoed in the response at `app/api/backup/route.ts:92`. That is cross-tenant exfiltration of every table in the database (other landlords' properties, tenants, payments, `user_profiles`) plus whatever write/DDL the Neon role may perform. The `withAuth` same-origin check is not a barrier: the attacker sets `Origin: <host>` on the request.
+- **Impact:** any authenticated landlord can inject arbitrary SQL into a raw retired SQL provider statement and read the rows back — the payload is echoed in the response at `app/api/backup/route.ts:92`. That is cross-tenant exfiltration of every table in the database (other landlords' properties, tenants, payments, `user_profiles`) plus whatever write/DDL the retired SQL provider role may perform. The `withAuth` same-origin check is not a barrier: the attacker sets `Origin: <host>` on the request.
 - **Fix:** validate `body.tables` with `z.array(z.enum(BACKUP_TABLES))` in the route *and* make `lib/backup.ts` refuse any table outside the allowlist before it reaches a query. Never build a statement by interpolating an identifier — map a validated name to a hard-coded statement.
 
 ### INFRA-002 — CRITICAL — SQL injection — attacker-controlled column names in the restore `INSERT`
@@ -301,12 +303,12 @@ The two auth mechanisms do **not** agree, and the mismatch runs in both directio
 
 ## 2. SQL injection
 
-The Neon `sql` tagged template parameterises `${ }` **values**, so the risk is interpolation that builds the SQL *string*. Two such places exist, both in `lib/backup.ts` and both reachable from a normal user account (INFRA-001, INFRA-002 above). Everything else was traced and is clean:
+The retired SQL provider `sql` tagged template parameterises `${ }` **values**, so the risk is interpolation that builds the SQL *string*. Two such places exist, both in `lib/backup.ts` and both reachable from a normal user account (INFRA-001, INFRA-002 above). Everything else was traced and is clean:
 
 - `app/api/reconciliation/{bulk,match,resolve,rules}.ts` — all values are bound through the tagged template (`${userId}`, `${transaction.id}`, `${parsed.data.note ?? "…"}`); the `LIKE` pattern at `app/api/mpesa/c2b/validation/route.ts:78` is `like ${"%" + phone.slice(-9)}`, i.e. a *bound value*, not an identifier.
 - `app/api/paybill/stream/route.ts:114-129` — the only dynamic fragment is a locally-built `where` string containing `$1`/`$2` placeholders; the values are bound through the parameter array. Safe.
 - `app/api/migrations/{run,reset,rollback}.ts` — `sql.unsafe()` is used, but the SQL text comes from `supabase-setup/*.sql` files on disk or from `PATCH_LOG`; no user input reaches the statement.
-- `lib/db/migrate.ts:75` — `(sql as any).query(stmt)` executes statements split out of local `.sql` files. The file's own comment is wrong ("the neon() template literal handles parameter interpolation") — `query()` does not parameterise — but the input is a file on disk, not user input.
+- `retired migration runner:75` — `(sql as any).query(stmt)` executes statements split out of local `.sql` files. The file's own comment is wrong ("the retired SQL provider() template literal handles parameter interpolation") — `query()` does not parameterise — but the input is a file on disk, not user input.
 - `db/migrations/*.sql` and `supabase-setup/*.sql` — the dynamic SQL uses PL/pgSQL `format('%s', …)`, which is a *value* placeholder, not `format('%I')` identifier interpolation. No injection.
 - `lib/backup.ts:101` — `delete from public.${table} where …` has the same identifier-interpolation shape as line 31, but `deleteForUser` is currently unreachable (the restore options expose no wipe-first flag). It is a latent injection point and should be fixed with the same allowlist.
 
@@ -617,20 +619,20 @@ async headers() {
 
 ### INFRA-018 — MEDIUM — two data stores, two security models, chosen at runtime
 
-- **File:** `lib/db/neon.ts:23-27, 36-42`; `lib/backup.ts:168-170`; `lib/supabase/server.ts:25-54`; `lib/api/with-db-auth.ts:14-16`
+- **File:** `retired database client module:23-27, 36-42`; `lib/backup.ts:168-170`; `lib/supabase/server.ts:25-54`; `lib/api/with-db-auth.ts:14-16`
 - **Evidence**
   ```ts
-  // lib/db/neon.ts:26
-  return process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL || null
+  // retired database client module:26
+  return process.env.retired connection setting || process.env.retired connection setting || process.env.retired connection setting || null
   ```
   ```ts
   // lib/api/with-db-auth.ts:14-16
   * The handler must explicitly scope every query by `userId` — there's no
-  * RLS on Neon, so the application code carries that responsibility.
+  * RLS on retired SQL provider, so the application code carries that responsibility.
   ```
-  `getDbLayer()` (`lib/backup.ts:168-170`) then picks `neonDb` (raw SQL, no RLS) or `supabaseDb` (PostgREST, RLS enforced) for the same operation.
-- **Impact:** the same feature has two different guarantees depending on an environment variable. The Neon path has no RLS behind it, and the Neon connection role is normally the table owner, so enabling RLS later would not apply either — there is no `FORCE ROW LEVEL SECURITY` anywhere in the repo (verified by grep). A forgotten `user_id` filter is a cross-tenant leak on the Neon path and is silently blocked on the Supabase path, so the bug only reproduces in production.
-- **Fix:** pick one primary store and fail fast if it is not configured; enable `FORCE ROW LEVEL SECURITY` on Neon with per-user policies as the safety net; put the fallback behind an explicit, loudly-logged flag.
+  `getDbLayer()` (`lib/backup.ts:168-170`) then picks `legacySqlDb` (raw SQL, no RLS) or `supabaseDb` (PostgREST, RLS enforced) for the same operation.
+- **Impact:** the same feature has two different guarantees depending on an environment variable. The retired SQL provider path has no RLS behind it, and the retired SQL provider connection role is normally the table owner, so enabling RLS later would not apply either — there is no `FORCE ROW LEVEL SECURITY` anywhere in the repo (verified by grep). A forgotten `user_id` filter is a cross-tenant leak on the retired SQL provider path and is silently blocked on the Supabase path, so the bug only reproduces in production.
+- **Fix:** pick one primary store and fail fast if it is not configured; enable `FORCE ROW LEVEL SECURITY` on retired SQL provider with per-user policies as the safety net; put the fallback behind an explicit, loudly-logged flag.
 
 ### INFRA-016 — HIGH — `anon`-callable `SECURITY DEFINER` RPCs allow cross-tenant tampering and deletion
 

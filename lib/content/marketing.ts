@@ -486,7 +486,6 @@ export type SubProcessor = {
 export const subProcessors: SubProcessor[] = [
   { name: "Google Firebase", purpose: "Sign-up, sign-in and email verification", data: "Account email, verification status, sign-in sessions", region: "Provider-managed", policy: "firebase.google.com/support/privacy" },
   { name: "Supabase", purpose: "Property records and file storage", data: "Workspace records, uploaded files", region: "Provider-managed", policy: "supabase.com/legal/privacy" },
-  { name: "Neon", purpose: "Application database", data: "Workspace records", region: "Provider-managed", policy: "neon.com/privacy" },
   { name: "Resend", purpose: "Transactional email", data: "Recipient email address and message content", region: "Provider-managed", policy: "resend.com/legal/privacy-policy" },
   { name: "Vercel", purpose: "Application hosting and delivery", data: "Request logs, performance data", region: "Global edge", policy: "vercel.com/legal/privacy" },
   { name: "Safaricom (Daraja)", purpose: "M-Pesa collection and reconciliation", data: "Payer phone number, amount, account reference", region: "Kenya", policy: "safaricom.co.ke/privacy" },

@@ -1,3 +1,5 @@
+> **Status note — 2026-12-12:** This is the original Phase 1 execution record, not the current implementation guide. Firebase Authentication is now the active identity provider, Supabase Postgres is the only application database, and the deployed configuration must be verified from Vercel and the connected Supabase project. See `docs/architecture/bower-system-architecture.md` and `db/README.md` for current guidance.
+
 # Firebase Phase 1 — foundation plan and execution record
 
 > **Implementation status (2026-12-06):** The SDK/dependency blocker recorded below was resolved on `feat/firebase-auth-runtime` (PR #16). Firebase Web/Admin dependencies, lockfile, client/Admin initialization, and the auth contract are implemented and merged through PR #16 (`041448face1f7501a1d2fc092ca600b0abcb1f0c`). Supabase migrations 29, 30, 30c, 31 and 32 are applied. Firebase Web App configuration and the server-only Admin credential remain required before production authentication can be activated. Treat the old blocker text as historical; source code and CI are the current implementation record.
@@ -122,7 +124,7 @@ The Phase 1 code exit criteria are implemented and merged to `main` through PR #
 - Confirmed current auth boundary: browser Supabase SSR client, server Supabase SSR client, Supabase-driven middleware, Supabase Auth server actions, and a separate Firebase-token Supabase browser client not yet used by the application.
 - Confirmed middleware also enforces dashboard redirects, API 401 responses, email verification and subscription status; these are Phase 2 migration requirements.
 - Confirmed company authorization consumes canonical Bower UUIDs and service-role access is a separate privileged server boundary.
-- Confirmed Neon database coexistence is a separate migration workstream and must not be mixed into Firebase Phase 1.
+- Confirmed the database and identity concerns are separate: Firebase supplies identity and Supabase Postgres remains the single application data store.
 
 ### Historical blocker — resolved on PR #16
 

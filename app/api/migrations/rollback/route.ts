@@ -3,25 +3,12 @@ import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
 import { readFile } from "node:fs/promises"
 import path from "node:path"
-import { neonConfigured, getDb } from "@/lib/db/neon"
 import { createClient } from "@/lib/supabase/server"
+import { createServiceClient } from "@/lib/supabase/service"
 import { PATCH_LOG } from "@/lib/system"
 
 export const runtime = "nodejs"
 
-/**
- * POST /api/migrations/rollback
- *
- * Reverses a patch. The patch log in `lib/system.ts` may declare a
- * companion `<id>.rollback.sql` file alongside the original SQL; if
- * present, that's executed. Otherwise we just remove the patch from
- * the `patches` table and decrement the schema version — the user
- * is then expected to re-run the patch on top of their database if
- * they need it.
- *
- * Production is gated by `MIGRATION_SECRET`; development also requires an
- * authenticated dashboard session when the secret is absent.
- */
 const Schema = z.object({
   patch_id: z.string(),
   confirm: z.boolean().default(false),
@@ -29,10 +16,9 @@ const Schema = z.object({
 
 async function checkSecret(request: NextRequest) {
   const expected = process.env.MIGRATION_SECRET
-  // Fail CLOSED in production. Previously an unset MIGRATION_SECRET meant
-  // "allow everyone", which put an unauthenticated schema-rollback endpoint
-  // on the public internet whenever the env var was missing or mistyped.
-  const got = request.headers.get("x-migration-secret") ?? request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
+  const got = request.headers.get("x-migration-secret")
+    ?? request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
+
   if (expected && timingSafeEqualString(got, expected)) return null
   if (process.env.NODE_ENV === "production") {
     return NextResponse.json(
@@ -40,6 +26,7 @@ async function checkSecret(request: NextRequest) {
       { status: expected ? 403 : 503 },
     )
   }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   return user ? null : NextResponse.json({ error: "Forbidden" }, { status: 403 })
@@ -48,8 +35,8 @@ async function checkSecret(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const denied = await checkSecret(request)
   if (denied) return denied
-  const body = (await request.json().catch(() => ({}))) as z.infer<typeof Schema>
-  const parse = Schema.safeParse(body)
+
+  const parse = Schema.safeParse(await request.json().catch(() => ({})))
   if (!parse.success) {
     return NextResponse.json({ error: parse.error.issues[0]?.message ?? "Invalid input" }, { status: 400 })
   }
@@ -57,7 +44,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Set confirm: true to acknowledge this will downgrade the schema version." }, { status: 400 })
   }
 
-  const patch = PATCH_LOG.find((p) => p.id === parse.data.patch_id)
+  const patch = PATCH_LOG.find((item) => item.id === parse.data.patch_id)
   if (!patch) {
     return NextResponse.json({ error: `Unknown patch ${parse.data.patch_id}` }, { status: 404 })
   }
@@ -65,38 +52,73 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: `Patch ${patch.id} is marked irreversible` }, { status: 409 })
   }
 
-  // Try the companion rollback file first
+  const supabase = createServiceClient()
+  if (!supabase) {
+    return NextResponse.json(
+      { error: "The Supabase service connection is not configured; no rollback was run." },
+      { status: 503 },
+    )
+  }
+
   const rollbackFile = patch.sql ? patch.sql.replace(/\.sql$/, ".rollback.sql") : null
   let rollbackSql: string | null = null
   if (rollbackFile) {
     try {
       rollbackSql = await readFile(path.join(process.cwd(), "supabase-setup", rollbackFile), "utf8")
-    } catch {/* no companion file — fine */}
+    } catch {
+      // No companion rollback file: retain the documented bookkeeping-only
+      // recovery behaviour, and make that limitation explicit in the response.
+    }
   }
 
   let executed = false
   if (rollbackSql) {
-    if (neonConfigured()) {
-      const sql = getDb()
-      await (sql as any).unsafe(rollbackSql)
-      executed = true
-    } else {
-      const supa = await createClient()
-      const { error } = await supa.rpc("exec_sql", { sql: rollbackSql })
-      if (!error) executed = true
+    const { error } = await supabase.rpc("exec_sql", { p_sql: rollbackSql })
+    if (error) {
+      return NextResponse.json(
+        { error: "Rollback SQL failed; patch history was left unchanged: " + error.message },
+        { status: 500 },
+      )
     }
+    executed = true
   }
 
-  // Remove the patch from the log and decrement schema version
-  if (neonConfigured()) {
-    const sql = getDb()
-    await (sql as any).unsafe(`delete from public.patches where id = $1`, [patch.id])
-    await (sql as any).unsafe(
-      `update public.system_version set schema_version = greatest(schema_version - 1, 0), last_patch_id = null, installed_at = now() where id = 1`,
+  const { error: deleteError } = await supabase.from("patches").delete().eq("id", patch.id)
+  if (deleteError) {
+    return NextResponse.json(
+      { error: "Rollback SQL completed, but the patch history could not be updated: " + deleteError.message },
+      { status: 500 },
     )
-  } else {
-    const supa = await createClient()
-    await supa.from("patches").delete().eq("id", patch.id)
+  }
+
+  const { data: version, error: versionError } = await supabase
+    .from("system_version")
+    .select("schema_version")
+    .eq("id", 1)
+    .maybeSingle()
+
+  if (versionError) {
+    return NextResponse.json(
+      { error: "Patch history was removed, but the schema version could not be read: " + versionError.message },
+      { status: 500 },
+    )
+  }
+
+  if (version) {
+    const { error: updateError } = await supabase
+      .from("system_version")
+      .update({
+        schema_version: Math.max(0, Number(version.schema_version) - 1),
+        last_patch_id: null,
+        installed_at: new Date().toISOString(),
+      })
+      .eq("id", 1)
+    if (updateError) {
+      return NextResponse.json(
+        { error: "Patch history was removed, but the schema version could not be updated: " + updateError.message },
+        { status: 500 },
+      )
+    }
   }
 
   return NextResponse.json({
@@ -104,7 +126,7 @@ export async function POST(request: NextRequest) {
     patch_id: patch.id,
     rollback_executed: executed,
     note: executed
-      ? "Rollback SQL was applied. Schema version decremented."
-      : "No companion rollback file — the patch record was removed and schema version decremented. The schema changes (if any) remain in the DB; you may need to clean them up manually.",
+      ? "Rollback SQL was applied through Supabase. Schema version decremented."
+      : "No companion rollback file was found. Patch history and schema version were updated, but the schema changes remain in the database and may require manual cleanup.",
   })
 }

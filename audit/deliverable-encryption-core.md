@@ -1,3 +1,5 @@
+> **Historical snapshot — not current implementation guidance.** This material was captured before Bower consolidated on Supabase Postgres. Its provider, schema and deployment findings describe a retired code path; verify every finding against the current repository and live Supabase database before acting. Current architecture: `docs/architecture/bower-system-architecture.md` and `db/README.md`.
+
 # Deliverable — encryption-at-rest core (PropDesk Africa)
 
 **Task:** build the encryption-at-rest core — AES-256-GCM field encryption, key registry, blind
@@ -94,23 +96,23 @@ PropDesk encryption backfill
   batch size: 500
 
 No database configured — nothing to do.
-  Set DATABASE_URL (or POSTGRES_URL) to the Neon connection string and re-run.
+  Set retired connection setting (or retired connection setting) to the retired SQL provider connection string and re-run.
 $ echo $?
 0
 ```
 
 Exit code 0, clear message, no writes — that is the required behaviour when no database is
-configured. (This sandbox has no `DATABASE_URL`.)
+configured. (This sandbox has no `retired connection setting`.)
 
 ### 2.5 The backfill — against a database (verification, not part of the deliverable)
 
 Because no database is reachable from this sandbox, the database path was exercised against a
-**throwaway fake Neon HTTP endpoint** (the harness lives outside the repo, in the plan workspace,
+**throwaway fake retired SQL provider HTTP endpoint** (the harness lives outside the repo, in the plan workspace,
 and is not part of the deliverable). It speaks the driver's protocol, so the real
-`@neondatabase/serverless` client, the real script and the real SQL are all exercised.
+`retired standalone SQL driver` client, the real script and the real SQL are all exercised.
 
 ```
-$ DATABASE_URL="postgresql://user:pass@db.fake-neon.test/propdesk" \
+$ retired connection setting="postgresql://user:pass@db.fake-retired SQL provider.test/propdesk" \
   PROPDESK_ENCRYPTION_KEYS='{"v1":"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}' \
   PROPDESK_BLIND_INDEX_KEYS='{"b1":"YmxpbmQtaW5kZXgta2V5LWIxLTMyLWJ5dGVzLWFiY3g="}' \
   npx tsx scripts/backfill-encryption.ts --dry-run
@@ -190,7 +192,7 @@ $ echo $?
 ### 2.6 One deviation from the brief, with the reason
 
 The brief says to use "`sql.unsafe(text, params)` bound-parameter style used in lib/backup.ts".
-**In `@neondatabase/serverless` v1.2.0 `unsafe()` is not a bound-parameter call** — it takes a
+**In `retired standalone SQL driver` v1.2.0 `unsafe()` is not a bound-parameter call** — it takes a
 single raw-SQL string and returns an `UnsafeRawSql` interpolation marker for use inside a tagged
 template. Proof:
 
@@ -262,7 +264,7 @@ Old ciphertexts keep decrypting (`v1:…` names its own key); re-encrypt them wi
 Built from the schema that actually exists — the design's §7 list also mentioned Supabase-only
 tables (`contacts`, `managed_landlords`, `paybills`, `tenants.emergency_contact_*`) that are **not**
 in this project, so they are not in the plan. (`user_profiles` and `documents` DO exist in the
-primary Neon schema and ARE in the plan — see the owner-side correction below.)
+primary retired SQL provider schema and ARE in the plan — see the owner-side correction below.)
 
 | Table | Column | Mode | Blind index | Why |
 |---|---|---|---|---|
@@ -309,13 +311,13 @@ verbatim.)
 Properties: additive only, `if not exists` everywhere, no column dropped/renamed/re-typed, no
 constraint touched. The `c2b_transactions` block is guarded with `to_regclass()` because that table
 exists only on the Supabase-path database (`supabase-setup/10-holy-grail.sql:90-115`) — on a
-Neon-only deployment it is a no-op instead of an error.
+retired SQL provider-only deployment it is a no-op instead of an error.
 
 ### 4.3 Order to apply
 
 1. **Set the keys** in the environment (`PROPDESK_ENCRYPTION_KEYS`, `PROPDESK_BLIND_INDEX_KEYS`) —
    before anything that reads or writes an encrypted column.
-2. **Apply `db/migrations/005-encryption.sql`** — Neon SQL editor / psql on the Neon database, and
+2. **Apply `db/migrations/005-encryption.sql`** — retired SQL provider SQL editor / psql on the retired SQL provider database, and
    the same file on the Supabase database if that deployment is live. It is idempotent; re-running
    is harmless.
 3. **Wire the read/write paths** (§5 below). Until that is done the dashboard would show `v1:…`.
@@ -324,11 +326,11 @@ Neon-only deployment it is a no-op instead of an error.
 5. **Rotation** (later, when a second key exists): `decryptFieldWithRotation()` over the rows, or
    simply re-run the backfill after swapping the active key id.
 
-> **Runner caveat.** `npm run db:migrate` (`lib/db/migrate.ts`) splits a file on semicolons that end
+> **Runner caveat.** `npm run db:migrate` (`retired migration runner`) splits a file on semicolons that end
 > a line and **drops any chunk that starts with a comment line** — which is why `001-core.sql`
 > loses its `create table` statements and `002-support.sql` is shredded into plpgsql fragments. That
 > is a pre-existing defect in a file I do not own. `005-encryption.sql` follows the same convention
-> as `001-core.sql`, so it should be applied with the Neon SQL editor / psql (or the runner fixed
+> as `001-core.sql`, so it should be applied with the retired SQL provider SQL editor / psql (or the runner fixed
 > first). The statements are individually idempotent if you prefer to run them one by one.
 
 ---
@@ -377,7 +379,7 @@ Prefer the existing API routes (`/api/tenants`, `/api/documents`, `/api/paybill`
 |---|---|---|
 | `app/api/tenants/route.ts` → `GET` | `supabase.from("tenants").select("*, properties(name, address)")` (lines ~29-31) → `return successResponse(data)` (line ~40) | `decryptRow("tenants", row)` per row. |
 | `app/api/tenants/[id]/route.ts` → `GET` | `.select("*, properties(name, address)")` (lines ~25-26) → `successResponse(data)` (line ~32) | `decryptRow("tenants", data)`. |
-| `app/api/export/route.ts` | `supabase.from("tenants").select("*")` (line ~22) | `decryptRow("tenants", row)` per table before serialising — the export must show the landlord their real data. Also point this route at the same data layer as the writers (Neon), see design §11.1. |
+| `app/api/export/route.ts` | `supabase.from("tenants").select("*")` (line ~22) | `decryptRow("tenants", row)` per table before serialising — the export must show the landlord their real data. Also point this route at the same data layer as the writers (retired SQL provider), see design §11.1. |
 | `app/api/backup/csv/[table]/route.ts` | `exportBackup(userId, …)` (line ~27) | Same: decrypt before writing the CSV. |
 | `app/api/mpesa/c2b/confirmation/route.ts` → `buildContext` | `select t.id, t.full_name, t.phone, t.rent_amount …` (lines ~143-147) | `decryptRow("tenants", row)` **before** the in-memory phone comparison. |
 | `app/api/mpesa/c2b/validation/route.ts` | `select id from public.tenants where phone = ${phone} or phone like ${"%" + phone.slice(-9)}` (lines ~89-92) | **Replace with the blind-index lookup** (design §9.4 rule 1) and add the owner scope: `where phone_blind_index = any($1) and t.user_id = $owner`. Use `blindIndexCandidates(normalizePhoneE164(msisdn))` so `0712345678`, `254712345678`, `+254712345678` and `712345678` all match. This endpoint is public — without the owner scope it is a cross-tenant oracle (CRYPTO-023). |
@@ -408,14 +410,14 @@ change: `app/api/cron/run/route.ts:26-32`, `app/api/migrations/run/route.ts:49`,
    Until it is done, encrypting `tenants.national_id` would render `v1:…` in the dashboard.
 2. **The `contacts`, `managed_landlords`, `paybills` and `tenants.emergency_contact_*` columns from
    design §7.** They do not exist in this project's schema (they are Supabase-only tables that the
-   Neon migrations never created). They are therefore **not** in `PII_COLUMNS`, and the backfill
+   retired SQL provider migrations never created). They are therefore **not** in `PII_COLUMNS`, and the backfill
    skips them with a clear message. If those tables are added later, add the spec entries *and* the
    matching `alter table … add column if not exists …_blind_index` to a new migration.
 
    > **Owner-side correction (after adversarial verification).** An earlier draft of this
    > paragraph generalised the omission to *every* table outside the plan, and that was wrong:
    > `user_profiles.phone` (db/migrations/001-core.sql:38) and `documents.name`
-   > (db/migrations/001-core.sql:189) DO exist in the primary Neon schema and were left
+   > (db/migrations/001-core.sql:189) DO exist in the primary retired SQL provider schema and were left
    > unprotected. Both are now in `PII_COLUMNS`, and `005-encryption.sql` adds the matching
    > `user_profiles.phone_blind_index` column and index.
 3. **`lib/mpesa/daraja.ts` → import `normalizePhoneE164`.** The design asks for one normaliser.
@@ -429,11 +431,11 @@ change: `app/api/cron/run/route.ts:26-32`, `app/api/migrations/run/route.ts:49`,
    this code.
 5. **The `paybills` unique constraint.** The design §11.4 moves
    `unique (user_id, number, type)` onto the blind index, because a randomised envelope no longer
-   triggers the uniqueness check. `paybills` is not in this project's Neon schema and is not in my
+   triggers the uniqueness check. `paybills` is not in this project's retired SQL provider schema and is not in my
    plan, so no constraint was touched — but it **must** be migrated in the same change that encrypts
    `paybills.number`, otherwise duplicate paybill numbers silently become possible.
-6. **A real end-to-end run of the backfill.** This sandbox has no Postgres and no `DATABASE_URL`.
-   The database path was verified against a fake Neon endpoint (see §2.5) — the SQL, the bound
+6. **A real end-to-end run of the backfill.** This sandbox has no Postgres and no `retired connection setting`.
+   The database path was verified against a fake retired SQL provider endpoint (see §2.5) — the SQL, the bound
    parameters, the counters, the idempotency and the error paths are all exercised — but the script
    has **not** run against a real Postgres server. The SQL is plain Postgres and was reviewed by
    hand; it should be run against a real database before production use.
@@ -444,7 +446,7 @@ change: `app/api/cron/run/route.ts:26-32`, `app/api/migrations/run/route.ts:49`,
 
 * **The migration runner is broken** (see §4.3). It is pre-existing, it affects `001`, `002` and
   `004` equally, and it is not fixed here.
-* **`lib/backup.ts` uses the wrong Neon API** (see §2.6) — `sql.unsafe(text, params)` does not
+* **`lib/backup.ts` uses the wrong retired SQL provider API** (see §2.6) — `sql.unsafe(text, params)` does not
   return rows. Pre-existing, not fixed here, but it will bite whoever touches the backup path.
 * **The blind-index column names are `<column>_blind_index`** (`phone_blind_index`,
   `email_blind_index`, `msisdn_blind_index`), following the brief's example. The design used the
@@ -506,7 +508,7 @@ garbage" is now true for structural tampering as well as for a flipped byte.
 
 ### F2 (MEDIUM) — two PII columns in the primary schema were left unprotected
 
-`user_profiles.phone` and `documents.name` exist in the primary Neon schema and
+`user_profiles.phone` and `documents.name` exist in the primary retired SQL provider schema and
 were not in the plan; the report's stated reason for the omission was wrong for
 them.
 
@@ -518,7 +520,7 @@ column, `documents.name` as a randomised one — and `005-encryption.sql` adds
 
 ### F3 (MEDIUM) — `npm run db:migrate` silently dropped statements
 
-`lib/db/migrate.ts` split a file on "a semicolon at the end of a line" and then
+`retired migration runner` split a file on "a semicolon at the end of a line" and then
 DISCARDED every chunk that started with a `--` comment. That silently threw
 away real statements that merely followed a comment block — in `001-core.sql` it
 was every `create table`, and in `004`/`005` it was the blind-index `alter

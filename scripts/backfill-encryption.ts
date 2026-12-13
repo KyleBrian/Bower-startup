@@ -1,47 +1,26 @@
 /**
- * scripts/backfill-encryption.ts
- *
- * Backfills the PII columns that are still in plaintext with an encrypted
- * envelope (AES-256-GCM, `v1:<iv>:<tag>:<ciphertext>`).
+ * Backfill PII columns in the configured Supabase project with encrypted
+ * envelopes (AES-256-GCM, v1:<iv>:<tag>:<ciphertext>).
  *
  * Run with:
- *   npx tsx scripts/backfill-encryption.ts --dry-run     # default: no writes
- *   npx tsx scripts/backfill-encryption.ts --apply        # writes
+ *   npx tsx scripts/backfill-encryption.ts --dry-run
+ *   npx tsx scripts/backfill-encryption.ts --apply
  *   npx tsx scripts/backfill-encryption.ts --apply --table=tenants
- *   npm run db:encrypt-backfill -- --dry-run
  *
- * PROPERTIES
- *   * DRY RUN BY DEFAULT. Nothing is written unless `--apply` (alias
- *     `--write`) is passed. `--dry-run` states the default explicitly.
- *   * IDEMPOTENT. A value that is already an envelope is skipped, so the
- *     script can be run as many times as you like — including after a partial
- *     run or after a key rotation.
- *   * SAFE WITH RESPECT TO PII. The script never prints a PII value. It
- *     prints counts, table names, column names and row ids only.
- *   * SAFE WITH RESPECT TO SQL. Every value is bound as a parameter through
- *     `sql.query(text, params)` — the bound-parameter style of the Neon HTTP
- *     driver (the same shape lib/backup.ts intends to use). Table and column
- *     names are interpolated, so they are validated against the plan
- *     (allowlist) and a strict identifier pattern before they reach the
- *     query.
- *   * FAILS CLOSED. A missing or malformed key is an error, not a silent
- *     no-op. The exit code is non-zero on any failure.
+ * Safety:
+ *   - Dry-run is the default; writes require --apply.
+ *   - Existing encrypted envelopes are skipped, so interrupted runs are safe
+ *     to resume.
+ *   - PII values are never printed; output contains counts and row IDs only.
+ *   - Table and column names come from the explicit PII plan and are checked
+ *     against the live Supabase schema before they are used.
+ *   - A Supabase service-role key is required; the script is intended for
+ *     controlled server-side maintenance, never browser execution.
  *
- * NOTE ON THE DRIVER API
- *   `sql.unsafe(text, params)` is NOT a bound-parameter call in
- *   @neondatabase/serverless v1: `unsafe()` takes a single raw-SQL string and
- *   returns an interpolation marker (UnsafeRawSql) for use inside a tagged
- *   template. `sql.query(text, params)` is the API that takes numbered
- *   placeholders ($1, $2, …) and a parameter array. This script uses
- *   `sql.query()` for every statement. (lib/backup.ts:90,225,238,283,298 use
- *   `sql.unsafe(text, params)` — that call returns a marker object, not rows,
- *   and is a pre-existing defect in a file this change set does not touch.)
- *
- * The plan it walks is lib/crypto/pii-columns.ts (PII_COLUMNS) — the same
- * plan the application uses on the read and write paths.
+ * The plan is lib/crypto/pii-columns.ts (PII_COLUMNS), shared with the
+ * application's encryption/decryption helpers.
  */
-
-import { getDb, neonConfigured } from "@/lib/db/neon"
+import { createClient } from "@supabase/supabase-js"
 import {
   PII_COLUMNS,
   blindIndexColumnFor,
@@ -110,7 +89,8 @@ Options:
 Environment:
   BOWER_ENCRYPTION_KEYS   required to write (JSON registry of base64 32-byte keys)
   BOWER_BLIND_INDEX_KEYS  required to write blind indexes
-  DATABASE_URL               Neon connection string (POSTGRES_URL also accepted)`)
+  NEXT_PUBLIC_SUPABASE_URL               Supabase project URL
+  SUPABASE_SERVICE_ROLE_KEY              Server-only Supabase service key`)
 }
 
 /* -------------------------------------------------------------------------- */
@@ -126,12 +106,6 @@ function assertSafeTable(table: string): string {
   return table
 }
 
-function assertSafeColumn(column: string): string {
-  if (!SAFE_IDENTIFIER.test(column)) {
-    throw new Error(`Refusing to touch the column "${column}": not a plain identifier.`)
-  }
-  return column
-}
 
 /* -------------------------------------------------------------------------- */
 /* The backfill                                                                */
@@ -145,39 +119,6 @@ interface TableStats {
   valuesSkipped: number
   missing: boolean
   note?: string
-}
-
-/**
- * Run a statement with bound parameters.
- *
- * `sql.query(text, params)` is the Neon HTTP driver's bound-parameter call:
- * `$1`, `$2`, … in the text are replaced by the values in `params` — values
- * are never interpolated into the SQL string.
- */
-async function runQuery(
-  sql: ReturnType<typeof getDb>,
-  text: string,
-  params: unknown[],
-): Promise<Array<Record<string, unknown>>> {
-  const rows = await sql.query(text, params)
-  return (rows ?? []) as Array<Record<string, unknown>>
-}
-
-/**
- * Load the real column list of a table. The plan covers both the Neon schema
- * and the Supabase-only tables, so a column may legitimately be absent.
- */
-async function loadTableColumns(
-  sql: ReturnType<typeof getDb>,
-  table: string,
-): Promise<Set<string>> {
-  const rows = await runQuery(
-    sql,
-    `select column_name from information_schema.columns
-      where table_schema = 'public' and table_name = $1`,
-    [table],
-  )
-  return new Set(rows.map((row) => String(row.column_name)))
 }
 
 /**
@@ -198,108 +139,95 @@ function blindIndexFor(spec: PiiColumnSpec, plaintext: string): string | null {
   return blindIndex(plaintext, { normalize: normalizerFor(spec) })
 }
 
-async function backfillTable(
-  sql: ReturnType<typeof getDb>,
-  table: string,
-  specs: PiiColumnSpec[],
-  options: Options,
-): Promise<TableStats> {
-  const stats: TableStats = {
-    table,
-    rowsScanned: 0,
-    rowsUpdated: 0,
-    valuesEncrypted: 0,
-    valuesSkipped: 0,
-    missing: false,
+async function loadTableColumns(supabase: any, table: string, specs: PiiColumnSpec[]): Promise<Set<string>> {
+  const candidates = new Set<string>(["id", "updated_at"])
+  for (const spec of specs) {
+    candidates.add(spec.column)
+    const blindColumn = blindIndexColumnFor(table, spec.column)
+    if (blindColumn) candidates.add(blindColumn)
   }
+  const checks = await Promise.all([...candidates].map(async (column) => {
+    const { error } = await supabase.from(table).select(column).limit(0)
+    if (!error) return [column, true] as const
+    if (["42703", "PGRST204", "PGRST205", "42P01"].includes(error.code) || /column .* does not exist|could not find the .* column|table .* does not exist/i.test(error.message)) return [column, false] as const
+    throw new Error(`Could not inspect ${table}.${column}: ${error.message}`)
+  }))
+  return new Set(checks.filter(([, exists]) => exists).map(([column]) => column))
+}
 
-  const present = await loadTableColumns(sql, table)
-  if (present.size === 0) {
+async function backfillTable(supabase: any, table: string, specs: PiiColumnSpec[], options: Options): Promise<TableStats> {
+  const stats: TableStats = { table, rowsScanned: 0, rowsUpdated: 0, valuesEncrypted: 0, valuesSkipped: 0, missing: false }
+  const present = await loadTableColumns(supabase, table, specs)
+  if (!present.has("id")) {
     stats.missing = true
-    stats.note = "table not present in this database — skipped"
+    stats.note = "table or id column not present in this Supabase database — skipped"
     return stats
   }
-
   const liveSpecs = specs.filter((spec) => present.has(spec.column))
   if (liveSpecs.length === 0) {
-    stats.note = "none of the planned columns exist in this database — skipped"
+    stats.note = "none of the planned PII columns exist in this database — skipped"
     return stats
   }
 
-  const columns = liveSpecs.map((spec) => spec.column)
-  const columnList = columns.map((column) => `"${assertSafeColumn(column)}"`).join(", ")
-  const anyNotNull = columns
-    .map((column) => `"${assertSafeColumn(column)}" is not null`)
-    .join(" or ")
-  const hasUpdatedAt = present.has("updated_at")
+  const selectedColumns = new Set<string>(["id"])
+  for (const spec of liveSpecs) {
+    selectedColumns.add(spec.column)
+    const blindColumn = blindIndexColumnFor(table, spec.column)
+    if (blindColumn && present.has(blindColumn)) selectedColumns.add(blindColumn)
+  }
+  if (present.has("updated_at")) selectedColumns.add("updated_at")
 
   let lastId = "00000000-0000-0000-0000-000000000000"
-
   for (;;) {
-    const selectText =
-      `select id, ${columnList} from public."${table}" ` +
-      `where (${anyNotNull}) and id > $1 order by id asc limit $2`
-    const rows = await runQuery(sql, selectText, [lastId, options.batchSize])
-    if (!rows || rows.length === 0) break
+    const { data: rows, error } = await supabase.from(table)
+      .select([...selectedColumns].join(","))
+      .gt("id", lastId)
+      .order("id", { ascending: true })
+      .limit(options.batchSize)
+    if (error) throw new Error(`Could not read ${table}: ${error.message}`)
+    if (!rows?.length) break
 
-    for (const row of rows) {
+    for (const row of rows as Array<Record<string, unknown>>) {
       stats.rowsScanned += 1
       lastId = String(row.id)
-
-      // Collect the values that still need encrypting.
-      const updates: Array<{ column: string; value: string; blindIndexColumn?: string; blindIndex?: string }> = []
-
+      const updates: Record<string, string> = {}
+      let rowValuesToEncrypt = 0
       for (const spec of liveSpecs) {
         const current = row[spec.column]
         if (typeof current !== "string") {
           stats.valuesSkipped += 1
           continue
         }
+        if (current === "" || isEncryptedField(current)) {
+          stats.valuesSkipped += 1
+          continue
+        }
+        stats.valuesEncrypted += 1
+        rowValuesToEncrypt += 1
+        if (!options.apply) continue
+
         const encrypted = encryptValue(spec, current)
         if (!encrypted) {
           stats.valuesSkipped += 1
           continue
         }
-        stats.valuesEncrypted += 1
-        const bidxColumn = blindIndexColumnFor(table, spec.column)
-        updates.push({
-          column: spec.column,
-          value: encrypted,
-          blindIndexColumn: bidxColumn,
-          blindIndex: bidxColumn ? blindIndexFor(spec, current) ?? undefined : undefined,
-        })
-      }
-
-      if (updates.length === 0) continue
-      stats.rowsUpdated += 1
-
-      if (!options.apply) continue
-
-      // One UPDATE per row, every value bound as a parameter.
-      const sets: string[] = []
-      const params: unknown[] = []
-      let paramIndex = 1
-      for (const update of updates) {
-        sets.push(`"${assertSafeColumn(update.column)}" = $${paramIndex}`)
-        params.push(update.value)
-        paramIndex += 1
-        if (update.blindIndexColumn && update.blindIndex) {
-          sets.push(`"${assertSafeColumn(update.blindIndexColumn)}" = $${paramIndex}`)
-          params.push(update.blindIndex)
-          paramIndex += 1
+        updates[spec.column] = encrypted
+        const blindColumn = blindIndexColumnFor(table, spec.column)
+        if (blindColumn && present.has(blindColumn)) {
+          const index = blindIndexFor(spec, current)
+          if (index) updates[blindColumn] = index
         }
       }
-      if (hasUpdatedAt) sets.push(`updated_at = now()`)
-      params.push(row.id)
-
-      const updateText =
-        `update public."${table}" set ${sets.join(", ")} where id = $${paramIndex}`
-      await runQuery(sql, updateText, params)
+      if (rowValuesToEncrypt === 0) continue
+      if (options.apply && Object.keys(updates).length === 0) continue
+      stats.rowsUpdated += 1
+      if (!options.apply) continue
+      if (present.has("updated_at")) updates.updated_at = new Date().toISOString()
+      const { error: updateError } = await supabase.from(table).update(updates).eq("id", row.id)
+      if (updateError) throw new Error(`Could not update ${table} row ${String(row.id)}: ${updateError.message}`)
     }
-
     if (rows.length < options.batchSize) break
   }
-
   return stats
 }
 
@@ -323,14 +251,18 @@ async function main(): Promise<number> {
   console.log(`  mode:       ${options.apply ? "APPLY (writes)" : "DRY RUN (no writes)"}`)
   console.log(`  batch size: ${options.batchSize}`)
 
-  if (!neonConfigured()) {
-    console.log("")
-    console.log("No database configured — nothing to do.")
-    console.log("  Set DATABASE_URL (or POSTGRES_URL) to the Neon connection string and re-run.")
-    return 0
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error("✗ NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.")
+    return 1
   }
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
 
-  // Fail closed: without a usable key the backfill must not run.
+  // A dry run counts plaintext values without requiring encryption keys.
+  // A write run fails closed unless both encryption and blind-index keys exist.
   let keyError: string | null = null
   try {
     const registry = getKeyRegistry()
@@ -343,22 +275,18 @@ async function main(): Promise<number> {
     keyError = (error as Error).message
   }
 
-  if (keyError) {
-    if (!options.apply) {
-      console.log("")
-      console.log(`! Key configuration problem: ${keyError}`)
-      console.log("  A dry run does not need the key; a real run does. Fix the environment and re-run with --apply.")
-    } else {
-      console.error(`✗ ${keyError}`)
-      return 1
-    }
+  if (keyError && options.apply) {
+    console.error(`✗ ${keyError}`)
+    return 1
+  }
+  if (keyError && !options.apply) {
+    console.log(`! Encryption keys are not configured; dry-run counts plaintext values only: ${keyError}`)
   }
 
   const tables = options.table
     ? [assertSafeTable(options.table)]
     : Array.from(new Set(PII_COLUMNS.map((spec) => spec.table)))
 
-  const sql = getDb()
   const allStats: TableStats[] = []
 
   for (const table of tables) {
@@ -368,7 +296,7 @@ async function main(): Promise<number> {
       continue
     }
     try {
-      const stats = await backfillTable(sql, table, specs, options)
+      const stats = await backfillTable(supabase, table, specs, options)
       allStats.push(stats)
       if (stats.note) {
         console.log(`- ${table}: ${stats.note}`)
@@ -381,8 +309,7 @@ async function main(): Promise<number> {
       )
     } catch (error) {
       const message = (error as Error)?.message || String(error)
-      // A table that does not exist in this deployment is not a failure — the
-      // plan covers both the Neon schema and the Supabase-only tables.
+      // Optional tables in the PII plan may not exist in every deployment.
       if (/does not exist|undefined_table|42P01/i.test(message)) {
         console.log(`- ${table}: table not present in this database — skipped`)
         allStats.push({

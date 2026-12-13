@@ -1,3 +1,4 @@
+# Historical plan snapshot from before the Supabase-only consolidation. Not current implementation guidance.
 version: 1
 plan:
   name: 'PropDesk Africa — pre-launch security, leak, feature-completion and hardening audit'
@@ -25,8 +26,8 @@ tasks:
       - Next.js 16 App Router, React 19, TypeScript strict, Tailwind v4.
       - Auth: Supabase (cookie based, @supabase/ssr). Server validation uses
         supabase.auth.getUser() — NOT getSession().
-      - Primary DB: Neon Postgres over the @neondatabase/serverless HTTP driver
-        (lib/db/neon.ts). There is NO row-level security on Neon. Every query must be
+      - Primary DB: retired_sql_provider Postgres over the retired_standalone_sql_driver HTTP driver
+        (retired_database_client_module). There is NO row-level security on retired_sql_provider. Every query must be
         scoped by the authenticated user's id in application code. lib/api/with-db-auth.ts
         documents this: "The handler must explicitly scope every query by userId".
       - Storage (avatars, documents, property photos): Supabase Storage.
@@ -134,7 +135,7 @@ tasks:
          public/, .v0-assets/, docs, CSV/DOCX/SQL assets, next.config.mjs) for:
          - hardcoded API keys, tokens, passwords, connection strings, private keys
          - Supabase service-role keys, anon keys, JWTs
-         - Neon / Postgres URLs, Stripe secret keys, M-Pesa passkey / consumer secret /
+         - retired_sql_provider / Postgres URLs, Stripe secret keys, M-Pesa passkey / consumer secret /
            business shortcode / security credential
          - real customer data, real emails, real phone numbers, national ID numbers
          - anything that looks like a production credential committed to the repo
@@ -195,7 +196,7 @@ tasks:
       Independently verify /workspace/propdesk/audit/findings/leaks.md and leaks.json
       against the source. Do not re-read the producer's reasoning as evidence.
       Independently run your own greps for hardcoded credentials (Supabase service
-      role keys, Stripe sk_/whsec, M-Pesa credentials, Neon connection strings,
+      role keys, Stripe sk_/whsec, M-Pesa credentials, retired_sql_provider connection strings,
       JWTs, private keys), for PII fields (national id, phone, email) being returned
       in API responses, for console logging of sensitive values, and for mock/demo
       datasets in reachable code paths. Spot-check 6 of the producer's findings by
@@ -217,7 +218,7 @@ tasks:
       READ-ONLY audit of /workspace/propdesk. Do NOT modify application source. Only
       create files under /workspace/propdesk/audit/findings/.
 
-      Context: Next.js 16 App Router deployed on Vercel. Database is Neon Postgres
+      Context: Next.js 16 App Router deployed on Vercel. Database is retired_sql_provider Postgres
       (HTTP driver). Supabase is used for auth + storage. Stripe and Safaricom Daraja
       M-Pesa handle money. The owner explicitly asked about "cases where we have
       exposed our infrastructure" and about "design flaws". This track is the
@@ -237,11 +238,11 @@ tasks:
          - the CSV export route's table parameter — is it an allowlist or does it
            interpolate a user-supplied table name into SQL? Trace it.
       2. SQL INJECTION — hunt for string concatenation / template interpolation of
-         user input into SQL passed to the Neon sql`` template. The Neon driver
+         user input into SQL passed to the retired_sql_provider sql`` template. The retired_sql_provider driver
          parameterises `` `...` `` tagged templates, so the real risk is
          ${ } interpolation building the SQL STRING rather than binding a value.
          Look for `sql`SELECT ... ${table}``, `sql`... ${id} ...``, ORDER BY
-         ${sort}, LIKE patterns, and any `+` concatenation. Also check lib/db/migrate.ts
+         ${sort}, LIKE patterns, and any `+` concatenation. Also check retired_migration_runner
          and db/migrations/*.sql for the same. Every hit must show the exact
          interpolation and whether the value is validated/allowlisted first.
       3. SSRF — look at app/api/geocode/route.ts, app/api/properties/[id]/geocode/route.ts,
@@ -284,8 +285,8 @@ tasks:
          @supabase/supabase-js ^2.116.0, stripe ^23.0.0, ws ^8.22.0, docx ^9.9.0,
          next-auth is NOT used).
       10. DESIGN FLAWS — architectural issues that create risk: the dual
-          Neon/Supabase database fallback (lib/db/neon.ts returns DATABASE_URL ||
-          POSTGRES_URL || POSTGRES_PRISMA_URL, and lib/supabase/server.ts is a
+          retired_sql_provider/Supabase database fallback (retired_database_client_module returns retired_connection_setting ||
+          retired_connection_setting || retired_connection_setting, and lib/supabase/server.ts is a
           fallback path) meaning two sources of truth and two different security
           models; the fact that the app enforces tenancy in application code with no
           RLS as a safety net; the "backup" feature exporting the whole database to
@@ -451,7 +452,7 @@ tasks:
       tenants: national ID numbers, phone numbers, emails, physical addresses, bank
       and M-Pesa account identifiers, lease agreements, invoices, payment records,
       uploaded identity documents and property photos. The platform stores this in
-      Neon Postgres (HTTP driver, @neondatabase/serverless) with Supabase Storage
+      retired_sql_provider Postgres (HTTP driver, retired_standalone_sql_driver) with Supabase Storage
       for files. The owner asked for "code hardening and encryption etc etc".
       Your job is to produce the concrete, implementable encryption + data-protection
       design that the next cycle will build.
@@ -721,7 +722,7 @@ tasks:
          they protect, and put a comment above each referencing the finding ID
          (e.g. `// protects AUTHZ-002`).
       2. Route-level tests for the highest-value guards, using vitest with the
-         Next route handlers imported directly. Mock the auth layer and the Neon
+         Next route handlers imported directly. Mock the auth layer and the retired_sql_provider
          `sql` template function so you can assert:
          - unauthenticated request to a protected route → 401
          - authenticated user A requesting user B's resource id → 404 or 403 and
@@ -815,7 +816,7 @@ tasks:
 
       ## Implementation standards
       - Reuse the existing patterns in the repo: zod validation, withDbAuth/
-        withAuth for authenticated writes, the existing Supabase/Neon data access
+        withAuth for authenticated writes, the existing Supabase/retired_sql_provider data access
         helpers, the existing UI components in components/ui, sonner for toasts,
         react-hook-form + @hookform/resolvers for forms.
       - A completed feature must be wired END TO END: the UI calls the real API,
@@ -1047,7 +1048,7 @@ tasks:
            are half done?", with a clear table of shipped vs stubbed vs pending,
            and a realistic shipping recommendation.
          - **Known limitations & residual risk** — the per-instance rate limiter,
-           the application-level tenancy without RLS, the Neon/Supabase dual
+           the application-level tenancy without RLS, the retired_sql_provider/Supabase dual
            database, the unencrypted legacy rows pending backfill, and anything
            else a future reader must know. Be candid.
          - **Appendix**: the full finding list and a file-by-file change manifest.

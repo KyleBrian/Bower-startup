@@ -1,3 +1,5 @@
+> **Historical snapshot — not current implementation guidance.** This material was captured before Bower consolidated on Supabase Postgres. Its provider, schema and deployment findings describe a retired code path; verify every finding against the current repository and live Supabase database before acting. Current architecture: `docs/architecture/bower-system-architecture.md` and `db/README.md`.
+
 # PropDesk Africa — Encryption, Key Management & Data-Protection Findings
 
 **Task:** `audit-crypto` · **Track:** read-only design · **Date:** 2026-10-26
@@ -12,8 +14,8 @@ resolves in the repository as of this commit.
 
 | Path | When it is used | Isolation mechanism |
 |---|---|---|
-| **Neon Postgres** (primary) | `DATABASE_URL` set — `lib/db/neon.ts:23-42` | **Application-layer `.eq("user_id", userId)` only. No RLS.** `db/migrations/001-core.sql:9-13`, `lib/api/with-db-auth.ts:14-15` |
-| **Supabase Postgres** (legacy fallback) | `DATABASE_URL` absent | Postgres RLS policies in `supabase-setup/*.sql` |
+| **retired SQL provider Postgres** (primary) | `retired connection setting` set — `retired database client module:23-42` | **Application-layer `.eq("user_id", userId)` only. No RLS.** `db/migrations/001-core.sql:9-13`, `lib/api/with-db-auth.ts:14-15` |
+| **Supabase Postgres** (legacy fallback) | `retired connection setting` absent | Postgres RLS policies in `supabase-setup/*.sql` |
 
 ---
 
@@ -64,7 +66,7 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
 | `email` | PII | **yes** | yes | |
 | `phone` | **PII** | **yes** | yes | **Read by a public, unscoped query — see CRYPTO-002** |
 | `national_id` | **sensitive PII** | **yes** | yes | **Kenyan national ID — the highest-value field in the schema** |
-| `emergency_contact_name`, `emergency_contact_phone` | PII (third party) | **yes** | yes | **Supabase path only — the Neon migration lacks these columns entirely** while `app/api/tenants/route.ts:67-68` still writes them |
+| `emergency_contact_name`, `emergency_contact_phone` | PII (third party) | **yes** | yes | **Supabase path only — the retired SQL provider migration lacks these columns entirely** while `app/api/tenants/route.ts:67-68` still writes them |
 | `property_id` | internal | n/a | yes | FK `on delete set null` |
 | `lease_start_date`, `lease_end_date` | financial | **yes** | yes | |
 | `monthly_rent`, `deposit_amount` | financial | **yes** | yes | |
@@ -211,7 +213,7 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
 
 | Secret | Where it lives | Handling |
 |---|---|---|
-| User password | Supabase Auth (`auth.users`), never in Neon | `lib/actions.ts:26-29` `signInWithPassword`; `lib/actions.ts:70-76` `signUp`; `app/(marketing)/auth/reset-password/form.tsx:57` `updateUser` — **the app never hashes or stores a password** |
+| User password | Supabase Auth (`auth.users`), never in retired SQL provider | `lib/actions.ts:26-29` `signInWithPassword`; `lib/actions.ts:70-76` `signUp`; `app/(marketing)/auth/reset-password/form.tsx:57` `updateUser` — **the app never hashes or stores a password** |
 | Session / refresh token | Supabase Auth cookie | `lib/supabase/server.ts:33-53` |
 | OTP / verification code | **not stored by the app** | No OTP table, no code column, no code comparison anywhere. `components/ui/input-otp.tsx` is a shadcn input component with no backend counterpart. Email verification and password reset are entirely Supabase Auth (`lib/actions.ts:70-76`, `app/(marketing)/auth/forgot-password/action.ts:12-14`) |
 | `MPESA_CONSUMER_SECRET`, `MPESA_PASSKEY` | env only | `lib/mpesa/daraja.ts:52-53` — sent to Safaricom, never persisted |
@@ -230,7 +232,7 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
   `national_id: blankToNull(fields.national_id) || blankToNull(fields.id_number)`.
 * **Impact:** A Kenyan national ID is a state-issued identity document number. It is the single highest-value
   field in the schema: it is sufficient for identity fraud and it is special-category-adjacent personal data
-  under the Data Protection Act 2019. Every path that can read the table — a leaked `DATABASE_URL`, a Neon
+  under the Data Protection Act 2019. Every path that can read the table — a leaked `retired connection setting`, a retired SQL provider
   console share, a read-only role, the `backups.payload` snapshot (§1.19) or the CSV export — yields it in
   clear text for every customer of the platform. There is no field-level control at all today.
 * **Fix:** Encrypt `tenants.national_id` with AES-256-GCM (randomised mode) using the envelope and key
@@ -351,12 +353,12 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
 
 ### CRYPTO-007 — There is no application-layer encryption, no key material and no key registry
 * **Severity:** CRITICAL · **Category:** `key-management`
-* **Location:** `lib/db/neon.ts:36-42` · the whole repository (no `lib/crypto/`, no
+* **Location:** `retired database client module:36-42` · the whole repository (no `lib/crypto/`, no
   `PROPDESK_ENCRYPTION_KEY` reference anywhere)
-* **Evidence:** `getDb()` opens a Neon HTTP connection and every column in §1 is stored as plain text. There
+* **Evidence:** `getDb()` opens a retired SQL provider HTTP connection and every column in §1 is stored as plain text. There
   is no envelope format, no key id, no rotation support and no key-management code path in the repo.
-* **Impact:** The Neon connection string is the only control between an attacker and every landlord's tenant
-  PII. A leaked `DATABASE_URL` (Vercel env var, `.env` on a laptop, a Neon branch share, a `sql.unsafe`
+* **Impact:** The retired SQL provider connection string is the only control between an attacker and every landlord's tenant
+  PII. A leaked `retired connection setting` (Vercel env var, `.env` on a laptop, a retired SQL provider branch share, a `sql.unsafe`
   injection) yields plaintext national IDs, phone numbers and M-Pesa records for every customer. The
   published security page already tells the market the product is "AES-256 at rest"
   (`app/(marketing)/security/page.tsx:16`) — a claim that is only true of the *infrastructure provider's*
@@ -518,7 +520,7 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
   and no export log. PropDesk cannot answer a data-subject access request ("who saw my ID number?"), cannot
   perform forensic investigation after a breach, and cannot meet the DPA's own promise of "audit logging"
   as a technical measure (`app/(marketing)/legal/dpa/page.tsx:82-88`). Detecting a bulk export today would
-  require database-side query logging, which is not enabled on Neon here.
+  require database-side query logging, which is not enabled on retired SQL provider here.
 * **Fix:** Add the `data_access_audit` table and write path specified in
   `audit/design/encryption-design.md` §10: actor id, action, resource type, resource id, outcome, request
   id, hashed IP, timestamp — and **never the PII value itself**.
@@ -528,37 +530,37 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
 * **Location:** `app/(marketing)/legal/privacy/page.tsx:49-55` · `db/migrations/001-core.sql:9-13` ·
   `lib/api/with-db-auth.ts:14-15`
 * **Evidence:** The privacy policy says: *"We use Supabase's row-level security to ensure that one landlord
-  can never see another landlord's data."* The primary database is **Neon**, and the migration header is
+  can never see another landlord's data."* The primary database is **retired SQL provider**, and the migration header is
   explicit: *"No `auth.users` foreign keys — `user_id` is a plain uuid. Application code is responsible for
   scoping every query by the authenticated user's id"*. `lib/api/with-db-auth.ts:14-15` repeats it:
-  *"The handler must explicitly scope every query by `userId` — there's no RLS on Neon, so the application
+  *"The handler must explicitly scope every query by `userId` — there's no RLS on retired SQL provider, so the application
   code carries that responsibility."* The RLS policies in `supabase-setup/*.sql` apply only to the legacy
   Supabase fallback path.
 * **Impact:** The published isolation guarantee does not describe the production architecture. Tenant
-  isolation on Neon rests entirely on every single query remembering `.eq("user_id", userId)` — one
+  isolation on retired SQL provider rests entirely on every single query remembering `.eq("user_id", userId)` — one
   forgotten predicate is a cross-tenant breach, and there is no database-level backstop (see
   `app/api/mpesa/c2b/validation/route.ts:75-80` for a live example of an unscoped query). The statement is
   the kind of sentence that is quoted verbatim in a breach notification, an enterprise security
   questionnaire, or a regulator's finding.
 * **Fix:** Two options, both acceptable: **(a) immediate** — correct the policy text to describe the actual
-  architecture (application-layer scoping on Neon, RLS on the Supabase fallback); **(b) hardening** — put
-  RLS on Neon using `request.jwt.claim.sub` and a `set local` role per transaction. Recommend (a) now
+  architecture (application-layer scoping on retired SQL provider, RLS on the Supabase fallback); **(b) hardening** — put
+  RLS on retired SQL provider using `request.jwt.claim.sub` and a `set local` role per transaction. Recommend (a) now
   (it is a one-paragraph edit and removes a false statement) and (b) in the hardening cycle.
 
 ### CRYPTO-017 — The published sub-processor list names the wrong primary database
 * **Severity:** MEDIUM · **Category:** `legal-claim-gap`
 * **Location:** `app/(marketing)/legal/privacy/page.tsx:51` · `app/(marketing)/legal/dpa/page.tsx:73-79` ·
-  `lib/db/neon.ts:19`
+  `retired database client module:19`
 * **Evidence:** Privacy: *"Your data is stored in our Supabase (PostgreSQL) project, hosted on AWS."* DPA
   sub-processors: *"Supabase (PostgreSQL hosting) — primary database"* and *"Amazon Web Services — backup
-  storage (encrypted)"*. The actual primary database is **Neon** (`@neondatabase/serverless`,
-  `lib/db/neon.ts:19`), and backups go to **Supabase Storage** (`lib/storage.ts:14`), not to AWS.
-* **Impact:** Neon is a sub-processor that is not disclosed on the page customers sign, and its region is
+  storage (encrypted)"*. The actual primary database is **retired SQL provider** (`retired standalone SQL driver`,
+  `retired database client module:19`), and backups go to **Supabase Storage** (`lib/storage.ts:14`), not to AWS.
+* **Impact:** retired SQL provider is a sub-processor that is not disclosed on the page customers sign, and its region is
   not disclosed either. Under Kenya's Data Protection Act 2019 a processor must disclose its
   sub-processors; under GDPR Art. 28 the same. A customer performing a transfer-impact assessment from this
   list is working from incorrect facts — and the "AWS" entry conceals that the primary datastore is a
   different vendor with a different region and a different breach history.
-* **Fix:** Add Neon (and its region) to the sub-processor list on the privacy page, the DPA page and
+* **Fix:** Add retired SQL provider (and its region) to the sub-processor list on the privacy page, the DPA page and
   `app/(marketing)/sub-processors`, and correct the backup-storage vendor. Cross-check
   `app/(marketing)/help/page.tsx:68` which repeats the same claim.
 
@@ -606,10 +608,10 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
   data — `app/api/subscription/**` and `app/api/stripe/webhook/route.ts:26-45` only flip subscription status.
 * **Impact:** A contractual deletion SLA with nothing behind it, and a residency commitment that cannot be
   honoured. The gap compounds CRYPTO-012: even if a customer cancels and asks for deletion, there is no code
-  path that would comply, so national IDs and M-Pesa records remain in Neon and — worse — in the 50 retained
+  path that would comply, so national IDs and M-Pesa records remain in retired SQL provider and — worse — in the 50 retained
   plaintext backups per user (CRYPTO-014).
 * **Fix:** Implement the termination purge by reusing the account-deletion routine from CRYPTO-012, and
-  either implement region selection or reword the residency clause to describe the actual Neon region.
+  either implement region selection or reword the residency clause to describe the actual retired SQL provider region.
 
 ### CRYPTO-021 — PII is duplicated into columns and free-text fields outside any encryption plan
 * **Severity:** MEDIUM · **Category:** `plaintext-pii`
@@ -634,18 +636,18 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
   data minimisation plus a DLP scrubber on write (detect and redact Kenyan ID / M-Pesa receipt patterns
   and route them into an encrypted side column) rather than blanket encryption — see the design §7.
 
-### CRYPTO-022 — Emergency-contact columns are written by the API but do not exist in the Neon schema
+### CRYPTO-022 — Emergency-contact columns are written by the API but do not exist in the retired SQL provider schema
 * **Severity:** LOW · **Category:** `plaintext-pii`
 * **Location:** `app/api/tenants/route.ts:13-14`, `:67-68` · `app/api/tenants/[id]/route.ts:59-60` ·
   `db/migrations/001-core.sql:76-94` (column absent) ·
   `supabase-setup/01-create-tables.sql:64-65` (column present)
 * **Evidence:** The API whitelist accepts `emergency_contact_name` / `emergency_contact_phone` and inserts
-  them, but the Neon `tenants` table has neither column — only the Supabase-path table does.
+  them, but the retired SQL provider `tenants` table has neither column — only the Supabase-path table does.
 * **Impact:** Two issues. Data-protection-wise: a **third party's** phone number (the emergency contact,
   who is not the landlord and not the tenant) is collected and stored with no classification, no retention
   rule and no mention in the privacy policy's "what we collect" list
   (`app/(marketing)/legal/privacy/page.tsx:31-38` says only "Account data" and "Property data").
-  Operationally: on the Neon path these inserts fail (unknown column), so the API errors out — the two
+  Operationally: on the retired SQL provider path these inserts fail (unknown column), so the API errors out — the two
   database paths have diverged, and any inventory that reads only `db/migrations/*.sql` will miss real
   columns.
 * **Fix:** Add the two columns to `db/migrations/003-*.sql` with a data class of *PII (third party)*, give
@@ -662,9 +664,9 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
   load-bearing for the accept/reject decision.
 * **Impact:** The endpoint reads the identity column of every tenant on the platform on every C2B payment
   attempt, with no tenant scoping, and leaks the answer through response timing. It is the concrete proof
-  that "there is no RLS on Neon, so the application code carries that responsibility"
+  that "there is no RLS on retired SQL provider, so the application code carries that responsibility"
   (`lib/api/with-db-auth.ts:14-15`) is a live risk rather than a theoretical one — and it is the strongest
-  single argument for CRYPTO-016's option (b), putting RLS on Neon.
+  single argument for CRYPTO-016's option (b), putting RLS on retired SQL provider.
 * **Fix:** Scope the query to the paybill owner (`and t.user_id = ${ownerUserId}`), and once `phone` is
   encrypted, look it up through the blind index (CRYPTO-002). If the fallback "accept by default" is kept,
   the query can simply be deleted.
@@ -707,7 +709,7 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
 * **Impact:** Two consequences. (1) **Security:** the entire sensitive-column read surface is reachable
   from the browser with the anon key that ships in the client bundle, with no server mediation, no audit
   trail and no rate limit — the RLS policies on the Supabase path are the only thing standing in the way,
-  and the Neon path has no RLS at all (CRYPTO-016). (2) **It is a hard blocker for application-layer
+  and the retired SQL provider path has no RLS at all (CRYPTO-016). (2) **It is a hard blocker for application-layer
   encryption.** The browser cannot decrypt an `v1:…` envelope — the key must never be sent to the client —
   so until these reads are proxied through the server, encrypting `tenants.national_id` makes the tenant
   detail page render `v1:IvTagCt…` instead of the ID number. Any implementation of the encryption design
@@ -746,8 +748,8 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
   `supabase.auth.getUser()` rather than the client-decodable `getSession()`
   (`lib/api/index.ts:42-50`, `lib/supabase/server.ts:15-19`).
 * **Every route in the inventory scopes its reads by `user_id`** — with the two exceptions already raised
-  (CRYPTO-002 / CRYPTO-023) — and the Neon driver is used with parameterised templates
-  (`lib/db/neon.ts:36-42`). The unscoped `sql.unsafe()` calls that do exist
+  (CRYPTO-002 / CRYPTO-023) — and the retired SQL provider driver is used with parameterised templates
+  (`retired database client module:36-42`). The unscoped `sql.unsafe()` calls that do exist
   (`app/api/migrations/run/route.ts:117`) are behind `MIGRATION_SECRET`.
 
 ---
@@ -771,13 +773,13 @@ Classes: **public** · **internal** · **PII** · **sensitive PII** (government 
 | CRYPTO-013 | MEDIUM | retention-gap | Tenant offboarding leaves PII in non-cascading tables |
 | CRYPTO-014 | HIGH | retention-gap | Backups are a permanent plaintext PII replica; restore rewrites plaintext |
 | CRYPTO-015 | HIGH | missing-audit-log | No record of who read or changed sensitive data |
-| CRYPTO-016 | CRITICAL | legal-claim-gap | Privacy policy claims RLS that Neon does not have |
+| CRYPTO-016 | CRITICAL | legal-claim-gap | Privacy policy claims RLS that retired SQL provider does not have |
 | CRYPTO-017 | MEDIUM | legal-claim-gap | Sub-processor list names the wrong primary database |
 | CRYPTO-018 | MEDIUM | legal-claim-gap | "Backups are encrypted at rest" is not true of the artefacts |
 | CRYPTO-019 | MEDIUM | legal-claim-gap | Security page advertises AES-256-at-rest and per-tenant keys that don't exist |
 | CRYPTO-020 | MEDIUM | legal-claim-gap | DPA promises EU/Nairobi residency and 90-day termination deletion; neither exists |
 | CRYPTO-021 | MEDIUM | plaintext-pii | PII duplicated into `contacts`, `managed_landlords`, notifications and free text |
-| CRYPTO-022 | LOW | plaintext-pii | Emergency-contact (third-party) PII written by the API, absent from the Neon schema |
+| CRYPTO-022 | LOW | plaintext-pii | Emergency-contact (third-party) PII written by the API, absent from the retired SQL provider schema |
 | CRYPTO-023 | MEDIUM | missing-storage-policy | C2B validation endpoint reads across every landlord's tenants |
 | CRYPTO-024 | MEDIUM | key-management | Service-role key used in user-facing write paths, disabling storage policies |
 | CRYPTO-025 | HIGH | plaintext-pii | Dashboard reads sensitive columns directly from the browser, bypassing the server |

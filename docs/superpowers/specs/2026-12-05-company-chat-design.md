@@ -695,5 +695,5 @@ meetings, relations, automations) are separate work.
 | The patch has never been applied to a database | Needs a human with DB access — the same wall as patches 26 and 27 |
 | No live end-to-end run is possible in this environment | Every screen here is verified against a fixture, not live data |
 | Realtime topic names remain guessable | BLOCKED B3 — RLS blocks the data, but the topic name leaks |
-| Two database paths | The company platform stays on Supabase; chat has no RLS backstop on Neon |
+| Database access | Company chat uses Supabase Postgres and the same RLS policies as the rest of the workspace |
 | Accountant posting rule differs from the calendar | Chosen deliberately; stated so it is a decision, not an accident |

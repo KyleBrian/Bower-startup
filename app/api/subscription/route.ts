@@ -1,5 +1,4 @@
 import { withAuth, successResponse, errorResponse, HttpError, dbError } from "@/lib/api"
-import { getDb, neonConfigured } from "@/lib/db/neon"
 import { billingConfigured, billingDb, notifyUser } from "@/lib/billing/server"
 
 /**
@@ -8,32 +7,9 @@ import { billingConfigured, billingDb, notifyUser } from "@/lib/billing/server"
  * payment-method fields. The read model is `subscription_status()`.
  */
 export const GET = withAuth(async (_req, { supabase, userId }) => {
-  if (neonConfigured()) {
-    const sql = getDb()
-    await sql`select public.ensure_subscription(${userId}::uuid)`.catch(() => null)
-    const rows = await sql`select * from public.subscription_status(${userId}::uuid)` as any[]
-    const status = rows?.[0]?.subscription_status || rows?.[0] || null
-    if (!status) {
-      return successResponse({
-        has_subscription: false,
-        is_active: false,
-        is_trialing: false,
-        trial_expired: false,
-        days_left: 0,
-        plan: null,
-        plan_name: null,
-        reason: "no_subscription",
-      })
-    }
-    let planName: string | null = null
-    if (status.plan) {
-      const p = await sql`select name from public.plans where code = ${status.plan}`
-      planName = p?.[0]?.name || null
-    }
-    return successResponse({ ...status, plan_name: planName })
-  }
+  const { error: ensureError } = await supabase.rpc("ensure_subscription", { p_user: userId })
+  if (ensureError) console.error("[subscription] ensure failed", ensureError)
 
-  await supabase.rpc("ensure_subscription", { p_user: userId }).catch(() => null)
   const { data, error } = await supabase.rpc("subscription_status", { p_user: userId })
   if (error) return dbError("subscription", error, 500)
   if (!data) {

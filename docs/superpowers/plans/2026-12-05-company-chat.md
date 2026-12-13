@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - **No new npm packages.** `package-lock.json` must stay byte-identical.
-- **The company platform stays on Supabase/PostgREST.** The Neon path is not touched.
+- **Supabase Postgres is the only application database.** All company and chat data uses the same RLS-governed Supabase workspace model.
 - **New SQL ships as a numbered patch file** in `supabase-setup/`, registered in
   `lib/system.ts` as `p_2026_12_002`. DDL is never applied from the build
   environment — the patch is applied by a human with database access.
