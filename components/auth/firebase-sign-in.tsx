@@ -5,12 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { SignInAuthScreen } from "@firebase-oss/ui-react"
 import type { User } from "firebase/auth"
 import { establishFirebaseSession } from "@/lib/auth/firebase-browser-session"
-
-function safeNextPath(value: string | null) {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/dashboard"
-  if (/[\u0000-\u001f\u007f]/.test(value) || /^\/[a-z][a-z0-9+.-]*:/i.test(value)) return "/dashboard"
-  return value
-}
+import { safeNextPath } from "@/lib/auth/safe-next-path"
+import { AuthDivider, GoogleAuthButton } from "@/components/auth/google-auth-button"
 
 export function FirebaseSignIn() {
   const router = useRouter()
@@ -33,6 +29,8 @@ export function FirebaseSignIn() {
   }
 
   return <div aria-busy={pending} className="auth-firebase">
+    <GoogleAuthButton />
+    <AuthDivider label="or sign in with email" />
     {error ? <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p> : null}
     <SignInAuthScreen onSignIn={onSignIn} />
   </div>
