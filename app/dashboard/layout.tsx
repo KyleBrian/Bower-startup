@@ -50,13 +50,15 @@ export default async function DashboardLayout({
 
   // Start the first-time 14-day trial as soon as a verified user enters the app.
   // The unique user_id constraint makes this safe on every dashboard request.
-  const { data: existingSubscription } = await supabase
-    .from("subscriptions")
-    .select("id")
-    .eq("user_id", user.id)
-    .maybeSingle()
+  // These independent reads share the same request context; run them together
+  // so dashboard navigation does not wait on three sequential database round trips.
+  const [subscriptionResult, profileResult, companyResult] = await Promise.all([
+    supabase.from("subscriptions").select("id").eq("user_id", user.id).maybeSingle(),
+    supabase.from("user_profiles").select("full_name, company_name").eq("user_id", user.id).maybeSingle(),
+    supabase.from("companies").select("name").eq("owner_id", user.id).maybeSingle(),
+  ])
 
-  if (!existingSubscription) {
+  if (!subscriptionResult.data) {
     // Entitlement rows are written by a SECURITY DEFINER function; direct
     // inserts are revoked so a browser cannot create its own subscription.
     const { error: ensureError } = await supabase.rpc("ensure_subscription", { p_user: user.id })
@@ -65,22 +67,11 @@ export default async function DashboardLayout({
     }
   }
 
-  // Pull avatar/name in the same pass — the sidebar and top bar need them on
-  // every page, so we pay for one query rather than one per component.
-  const { data: profile } = await supabase
-    .from("user_profiles")
-    .select("full_name, company_name")
-    .eq("user_id", user.id)
-    .maybeSingle()
+  const profile = profileResult.data
+  const company = companyResult.data
 
-  const { data: company } = await supabase
-    .from("companies")
-    .select("name")
-    .eq("owner_id", user.id)
-    .maybeSingle()
-
-  const userName = (profile as any)?.full_name || undefined
-  const companyName = company?.name || (profile as any)?.company_name || null
+  const userName = profile?.full_name || undefined
+  const companyName = company?.name || profile?.company_name || null
 
   return (
     <div className="workspace-surface min-h-screen">

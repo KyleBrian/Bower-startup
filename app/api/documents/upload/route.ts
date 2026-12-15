@@ -150,7 +150,6 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   // --- magic bytes --------------------------------------------------------
   const buffer = Buffer.from(await file.arrayBuffer())
-  let storedBuffer = buffer
   let storedBuffer: Buffer<ArrayBufferLike> = buffer
   let storedType = declaredType
   let storedExtension = allowed.ext

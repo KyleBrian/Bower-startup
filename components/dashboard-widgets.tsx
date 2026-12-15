@@ -77,6 +77,7 @@ export function ActivityFeed() {
     <Panel
       title="Recent activity"
       description="Payments, expenses, work orders and notes"
+      variant="plain"
       bodyClassName="p-3"
     >
       {loading ? (

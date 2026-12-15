@@ -99,12 +99,12 @@ export function PortfolioRail({
         </ul>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70">
+      <div className="mt-5 grid grid-cols-2 gap-x-5">
         {records.map((record) => (
           <Link
             key={record.label}
             href={record.href}
-            className="group flex items-center gap-2.5 bg-card px-3 py-2.5 transition-colors hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="group flex min-w-0 items-center gap-2.5 border-t border-border/70 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             <record.icon
               className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"

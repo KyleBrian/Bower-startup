@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import {
   ArrowUpRight,
@@ -20,9 +21,23 @@ import { PulseStrip, type PulseMetric } from "@/components/dashboard/pulse-strip
 import { WorkQueue, type QueueItem } from "@/components/dashboard/work-queue"
 import { CashflowLedger } from "@/components/dashboard/cashflow-ledger"
 import { PortfolioRail } from "@/components/dashboard/portfolio-rail"
-import { ActivityFeed, type LeaseAlert } from "@/components/dashboard-widgets"
+import type { LeaseAlert } from "@/components/dashboard-widgets"
 import { formatKenyaCurrency } from "@/lib/utils"
 import { cn } from "@/lib/utils"
+
+const ActivityFeed = dynamic(
+  () => import("@/components/dashboard-widgets").then((module) => module.ActivityFeed),
+  {
+    ssr: false,
+    loading: () => (
+      <section aria-label="Loading recent activity" className="space-y-3 py-3">
+        <div className="h-4 w-32 animate-pulse rounded bg-muted/60" />
+        <div className="h-12 animate-pulse rounded-lg bg-muted/40" />
+        <div className="h-12 animate-pulse rounded-lg bg-muted/40" />
+      </section>
+    ),
+  },
+)
 
 interface Insights {
   periodLabel: string
@@ -260,7 +275,7 @@ export default function DashboardPage() {
   const servicePeak = Math.max(...serviceRows.map((row) => row.value), 1)
 
   return (
-    <div className="space-y-4">
+    <div className="dashboard-page-enter space-y-4">
       <PageHeader
         eyebrow={data?.periodLabel ? `Workspace · ${data.periodLabel}` : "Workspace"}
         title="Overview"
@@ -288,7 +303,7 @@ export default function DashboardPage() {
       ) : null}
 
       {emptyPortfolio ? (
-        <Panel title="Set up your portfolio" description="Two minutes to a live operating view.">
+        <Panel variant="plain" title="Set up your portfolio" description="Two minutes to a live operating view.">
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button asChild className="rounded-lg">
               <Link href="/dashboard/properties/new">
@@ -314,6 +329,7 @@ export default function DashboardPage() {
             {/* 2 — the work queue and the ledger */}
             <div className="min-w-0 space-y-4">
               <Panel
+                variant="plain"
                 title="Waiting on you"
                 description={
                   queue.length
@@ -351,6 +367,7 @@ export default function DashboardPage() {
               </Panel>
 
               <Panel
+                variant="plain"
                 title="Cashflow"
                 description={data ? `${data.periodLabel} · rent due against rent received` : "Current month"}
                 action={
@@ -377,6 +394,7 @@ export default function DashboardPage() {
             {/* 3 — the context rail */}
             <div className="min-w-0 space-y-4">
               <Panel
+                variant="plain"
                 title="Portfolio"
                 description={
                   data
@@ -396,6 +414,7 @@ export default function DashboardPage() {
               </Panel>
 
               <Panel
+                variant="plain"
                 title="Service"
                 description="Open work orders by priority"
                 action={
