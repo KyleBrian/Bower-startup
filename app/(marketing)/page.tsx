@@ -26,8 +26,9 @@ import {
   PrivacySheet,
   SectionIntro,
   StepList,
+  TrustPanel,
+  ValueColumns,
 } from "@/components/marketing/letter"
-import { ProofPanel } from "@/components/marketing/proof-panel"
 import {
   DashboardPreview,
   MaintenancePreview,
@@ -36,6 +37,7 @@ import {
 } from "@/components/marketing/product-preview"
 import { CompanyPreview } from "@/components/marketing/company-preview"
 import { ProofPanel } from "@/components/marketing/proof-panel"
+import { RevealObserver } from "@/components/marketing/reveal-observer"
 
 /**
  * The public site.

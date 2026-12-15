@@ -323,9 +323,11 @@ export default function DashboardPage() {
       ) : (
         <>
           {/* 1 — the pulse */}
-          <PulseStrip metrics={pulse} loading={loading || !data} />
+          <div className="anim-row-in" style={{ animationDelay: "0ms" }}>
+            <PulseStrip metrics={pulse} loading={loading || !data} />
+          </div>
 
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] anim-row-in" style={{ animationDelay: "80ms" }}>
             {/* 2 — the work queue and the ledger */}
             <div className="min-w-0 space-y-8">
               <Panel
@@ -366,29 +368,6 @@ export default function DashboardPage() {
                 )}
               </Panel>
 
-              <Panel
-                variant="plain"
-                title="Cashflow"
-                description={data ? `${data.periodLabel} · rent due against rent received` : "Current month"}
-                action={
-                  <Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-primary">
-                    <Link href="/dashboard/reports">
-                      Full report <ArrowUpRight className="size-3.5" />
-                    </Link>
-                  </Button>
-                }
-              >
-                {loading || !data ? (
-                  <div className="h-[180px] animate-pulse rounded-xl bg-muted/50" />
-                ) : (
-                  <CashflowLedger
-                    cashflow={data.cashflow}
-                    trend={data.trend}
-                    expensesByCategory={data.expensesByCategory}
-                    periodLabel={data.periodLabel}
-                  />
-                )}
-              </Panel>
             </div>
 
             {/* 3 — the context rail */}
@@ -456,6 +435,33 @@ export default function DashboardPage() {
 
               <ActivityFeed />
             </div>
+          </div>
+
+          {/* 4 � cashflow, full width, below the fold */}
+          <div className="anim-row-in" style={{ animationDelay: "160ms" }}>
+          <Panel
+            variant="plain"
+            title="Cashflow"
+            description={data ? `${data.periodLabel} � rent due against rent received` : "Current month"}
+            action={
+              <Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-primary">
+                <Link href="/dashboard/reports">
+                  Full report <ArrowUpRight className="size-3.5" />
+                </Link>
+              </Button>
+            }
+          >
+            {loading || !data ? (
+              <div className="h-[180px] animate-pulse rounded-xl bg-muted/50" />
+            ) : (
+              <CashflowLedger
+                cashflow={data.cashflow}
+                trend={data.trend}
+                expensesByCategory={data.expensesByCategory}
+                periodLabel={data.periodLabel}
+              />
+            )}
+          </Panel>
           </div>
         </>
       )}
