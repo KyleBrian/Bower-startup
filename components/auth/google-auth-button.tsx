@@ -71,8 +71,8 @@ export function GoogleAuthButton({ label = "Continue with Google" }: { label?: s
         aria-busy={pending}
         className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#d9ded9] bg-white px-4 text-[15px] font-medium text-[#151b17] transition-colors hover:border-[#b9c6bd] hover:bg-[#f7faf7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17624a] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <GoogleLogo className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-        {pending ? "Connecting to Google…" : label}
+        <GoogleLogo className="h-[18px] shrink-0" style={{ width: 18, height: 18 }} aria-hidden="true" />
+        <span className="whitespace-nowrap">{pending ? "Connecting to Google…" : label}</span>
       </button>
     </div>
   )
