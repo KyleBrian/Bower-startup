@@ -23,14 +23,14 @@ const palette = [
  *
  * The workspace is the product: bone, forest, clay, warm and quiet. The
  * public site is the front door: a light bone canvas in black-green and
- * forest, with soft pink as the one highlight. Same mark, same voice,
+ * forest, with warm clay as the one highlight. Same mark, same voice,
  * two rooms.
  */
 const frontDoor = [
   { name: "Bone", hex: "#F6F4EE", role: "The public canvas — the light ground the site sits on", className: "bg-[#F6F4EE] text-[#0C1411] border border-[#DED9CD]" },
   { name: "Ink", hex: "#0C1411", role: "Headlines, body copy, the footer and dark bands", className: "bg-[#0C1411] text-[#F6F4EE]" },
   { name: "Green", hex: "#146347", role: "The one action colour: links, buttons, numbers", className: "bg-[#146347] text-[#F7FAF6]" },
-  { name: "Pink", hex: "#F6C5D4", role: "The highlight: banner, marker, privacy sheet, footer rule", className: "bg-[#F6C5D4] text-[#0C1411]" },
+  { name: "Clay", hex: "#D9A36A", role: "The highlight: banner, marker, privacy sheet, footer rule", className: "bg-[#D9A36A] text-[#0C1411]" },
 ]
 
 const voice = [
@@ -202,7 +202,7 @@ export default function BrandPage() {
           </h2>
           <p className="mt-4 max-w-[60ch] text-[14px] leading-7 text-muted-foreground">
             The workspace is bone, forest and clay: warm, quiet, built for a landlord staring at a
-            ledger. The public site is the front door — a light bone canvas in green, black and soft pink, so a
+            ledger. The public site is the front door — a light bone canvas in green, black and warm clay, so a
             company that has been at work for years does not look like it launched last week.
           </p>
 

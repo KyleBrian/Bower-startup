@@ -37,6 +37,7 @@ import {
   ReconciliationPreview,
 } from "@/components/marketing/product-preview"
 import { CompanyPreview } from "@/components/marketing/company-preview"
+import { RevealObserver } from "@/components/marketing/reveal-observer"
 
 /**
  * The public site.
@@ -122,6 +123,7 @@ export default function MarketingHome() {
 
   return (
     <>
+      <RevealObserver />
       {/* ── HERO ──────────────────────────────────────────────────────────
           Dark canvas, light-weight headline with one bold word, copy on the
           left and the product on the right. The phone sits over the
@@ -172,6 +174,7 @@ export default function MarketingHome() {
         </div>
       </section>
 
+      <div className="bower-reveal">
       {/* ── TRUST ──────────────────────────────────────────────────────── */}
       <TrustPanel
         lead="Built for landlords and agencies in"
@@ -189,6 +192,9 @@ export default function MarketingHome() {
         ]}
       />
 
+      </div>
+
+      <div className="bower-reveal">
       {/* ── THE PROBLEM, IN THREE COLUMNS ──────────────────────────────── */}
       <ValueColumns
         title={
@@ -213,6 +219,9 @@ export default function MarketingHome() {
         ]}
       />
 
+      </div>
+
+      <div className="bower-reveal">
       {/* ── THE NUMBERS ───────────────────────────────────────────────── */}
       <BigStatement
         statement={
@@ -244,6 +253,9 @@ export default function MarketingHome() {
         ]}
       />
 
+      </div>
+
+      <div className="bower-reveal">
       {/* ── CAPABILITIES ───────────────────────────────────────────────── */}
       <section className="relative">
         <div className="container-x py-20 lg:py-28">
@@ -280,6 +292,9 @@ export default function MarketingHome() {
         </div>
       </section>
 
+      </div>
+
+      <div className="bower-reveal">
       {/* ── FOUR THINGS EVERY LANDLORD NEEDS ───────────────────────────── */}
       <section className="relative">
         <div className="container-x py-20 lg:py-28">
@@ -361,9 +376,15 @@ export default function MarketingHome() {
         </div>
       </section>
 
+      </div>
+
+      <div className="bower-reveal">
       {/* ── PROOF ─────────────────────────────────────────────────────── */}
       <ProofPanel />
 
+      </div>
+
+      <div className="bower-reveal">
       {/* ── STEPS ─────────────────────────────────────────────────────── */}
       <StepList
         eyebrow="Get started"
@@ -390,6 +411,9 @@ export default function MarketingHome() {
         cta={{ label: "Start free today", href: "/auth/sign-up" }}
       />
 
+      </div>
+
+      <div className="bower-reveal">
       {/* ── PRICING ───────────────────────────────────────────────────── */}
       <section className="relative">
         <div className="container-x grid grid-cols-1 items-center gap-x-14 gap-y-10 py-20 lg:grid-cols-2 lg:py-28">
@@ -450,6 +474,9 @@ export default function MarketingHome() {
         </div>
       </section>
 
+      </div>
+
+      <div className="bower-reveal">
       {/* ── PRIVACY ───────────────────────────────────────────────────── */}
       <PrivacySheet
         eyebrow="Built for privacy"
@@ -481,6 +508,9 @@ export default function MarketingHome() {
         cta={{ label: "Read the security page", href: "/security" }}
       />
 
+      </div>
+
+      <div className="bower-reveal">
       {/* ── FAQ ───────────────────────────────────────────────────────── */}
       <section className="relative">
         <FaqSplit
@@ -491,6 +521,9 @@ export default function MarketingHome() {
         />
       </section>
 
+      </div>
+
+      <div className="bower-reveal">
       {/* ── CLOSING ───────────────────────────────────────────────────── */}
       <section className="relative">
         <ClosingLight
@@ -502,6 +535,7 @@ export default function MarketingHome() {
           visual={<DashboardPreview />}
         />
       </section>
+      </div>
     </>
   )
 }
