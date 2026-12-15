@@ -221,7 +221,7 @@
   --color-live-foreground: var(--live-foreground);
   --color-ink: #0c1411;
   --color-bone: #f6f4ee;
-  --color-pink-highlight: #d9a36a;
+  --color-clay-highlight: #d9a36a;
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -486,9 +486,9 @@
   .band-clay {
     background:
       radial-gradient(70rem 34rem at 84% 10%, rgba(255, 255, 255, 0.5) 0%, transparent 62%),
-      radial-gradient(50rem 28rem at 4% 94%, rgba(229, 138, 166, 0.24) 0%, transparent 58%),
-      linear-gradient(135deg, #fdeef3 0%, #f8d6e0 52%, #f3c4d4 100%);
-    color: var(--brand-ink);
+      radial-gradient(50rem 28rem at 4% 94%, rgba(217, 163, 106, 0.18) 0%, transparent 58%),
+      linear-gradient(135deg, #faf3ea 0%, #f2e6d7 52%, #e8d3bc 100%);
+    color: var(--m-ink);
   }
 
   /* The sage band â€” green, pale and quiet, for the section that is
@@ -682,7 +682,7 @@
  * ------------------------------------------------------------------ */
 .bower-marketing {
   /*
-   * LOCKED TOKENS — Phase 1 (public site).
+   * LOCKED TOKENS ï¿½ Phase 1 (public site).
    * Palette: bone canvas, charcoal-green ink, dark forest action, warm clay highlight.
    * Type: Satoshi only (400/500/700, self-hosted, font-display: swap).
    * Scale (1.25 major third, anchored to 16px lead / 14px UI):
@@ -710,16 +710,15 @@
   --m-panel-muted: #5c6660;
   --m-green: #146347;
   --m-green-bright: #2fa37a;
-  --m-pink: #d9a36a;
-  --m-pink-strong: #c08552;
-  --m-pink-soft: #f2e6d7;
-  --m-pink-ink: #5a3420;
-  /* Canonical highlight accent (clay). --m-pink* are aliases kept for backward
-     compat until Phase 2 renames components. Do not add new --m-pink uses. */
-  --m-clay: var(--m-pink);
-  --m-clay-strong: var(--m-pink-strong);
-  --m-clay-soft: var(--m-pink-soft);
-  --m-clay-ink: var(--m-pink-ink);
+  --m-clay: #d9a36a;
+  --m-clay-strong: #c08552;
+  --m-clay-soft: #f2e6d7;
+  --m-clay-ink: #5a3420;
+  /* Canonical highlight accent (clay). Renamed from --m-pink* in Phase 2. */
+  /* Concentric radii: outer > inner, so nested corners stay even. */
+  --m-radius-outer: 24px;
+  --m-radius-inner: 16px;
+  --m-radius-sm: 8px;
   --m-accent: #146347;
   --m-accent-ink: #f7faf6;
   --m-accent-soft: rgba(20, 99, 71, 0.1);
@@ -858,9 +857,9 @@
   box-shadow: none;
 }
 
-/* The announcement bar: the soft pink band above the navigation. */
+/* The announcement bar: the clay band above the navigation. */
 .m-banner {
-  background: var(--m-pink);
+  background: var(--m-clay);
   color: var(--m-ink);
 }
 
@@ -900,8 +899,8 @@
     border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .m-card-hover:hover {
-  background: var(--m-pink-soft);
-  border-color: var(--m-pink-strong);
+  background: var(--m-clay-soft);
+  border-color: var(--m-clay-strong);
   transform: translateY(-2px);
   box-shadow: 0 12px 28px -18px rgba(12, 20, 17, 0.28);
 }
@@ -1012,7 +1011,7 @@
 
 /* The pink marker: a soft highlighter behind one phrase of a headline. */
 .m-highlight {
-  background-image: linear-gradient(to top, var(--m-pink) 0%, var(--m-pink) 36%, transparent 36%);
+  background-image: linear-gradient(to top, var(--m-clay) 0%, var(--m-clay) 36%, transparent 36%);
   background-repeat: no-repeat;
   padding-inline: 0.06em;
   margin-inline: -0.06em;
@@ -1039,13 +1038,13 @@
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: var(--m-pink-strong);
+  background: var(--m-clay-strong);
 }
 .m-eyebrow-ink {
   color: var(--m-panel-muted);
 }
 .m-eyebrow-ink::before {
-  background: var(--m-pink-strong);
+  background: var(--m-clay-strong);
 }
 
 .m-h1 {
@@ -1194,7 +1193,7 @@
    page, and the rounded top edge makes it read as a sheet laid over
    the bone canvas rather than as another block of colour. */
 .m-sheet {
-  background: var(--m-pink);
+  background: var(--m-clay);
   color: var(--m-ink);
   border-radius: 32px 32px 0 0;
 }
@@ -1203,6 +1202,34 @@
 .m-band-light {
   background: #ffffff;
   color: var(--m-panel-ink);
+}
+
+/* ---- Phase 2 shared primitive infrastructure --------------------------- */
+
+/* Focus ring: visible, consistent, on-brand. */
+.bower-marketing :focus-visible {
+  outline: 2px solid var(--m-green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Overscroll containment for scroll containers. */
+.m-scroll-contain {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Global reduced-motion guard: no animation or transition for users who
+   ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .bower-marketing *,
+  .bower-marketing *::before,
+  .bower-marketing *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @keyframes bower-fade {

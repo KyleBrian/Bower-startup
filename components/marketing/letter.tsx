@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
  * Presentation follows the Proxera reference: a dark opening, then a light
  * airy page with generous section padding, light-weight headings with one
  * bold word, white rounded cards and 8px buttons. Colours are Bower's own
- * — black-green, forest and soft pink. No Proxera copy, marks or assets
+ * — black-green, forest and clay. No Proxera copy, marks or assets
  * are used.
  */
 
@@ -186,7 +186,7 @@ export function TrustPanel({
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 sm:gap-x-12">
           {marks.map((mark) => (
             <span key={mark.name} className="inline-flex items-center gap-2">
-              <span className="size-1.5 rounded-full bg-[var(--m-pink-strong)]" aria-hidden="true" />
+              <span className="size-1.5 rounded-full bg-[var(--m-clay-strong)]" aria-hidden="true" />
               <span className="m-body font-medium tracking-[-0.01em] text-ink/75">{mark.name}</span>
             </span>
           ))}
@@ -257,7 +257,7 @@ export function FeatureRow({
   flip?: boolean
 }) {
   return (
-    <div className="grid grid-cols-1 items-center gap-x-12 gap-y-8 rounded-[22px] border border-border/60 bg-white p-6 sm:p-10 lg:grid-cols-2 lg:p-12">
+    <div className="grid grid-cols-1 items-center gap-x-12 gap-y-8 rounded-[22px] border border-border/60 bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-20px_rgba(12,20,17,0.22)] sm:p-10 lg:grid-cols-2 lg:p-12">
       <div className={cn(flip && "lg:order-2")}>
         <p className="m-eyebrow">
           {index} · {eyebrow}
@@ -269,7 +269,7 @@ export function FeatureRow({
         <ul className="mt-6 space-y-2.5">
           {points.map((point) => (
             <li key={point} className="flex items-start gap-2.5 m-small leading-6 text-ink/80">
-              <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-[var(--m-pink)] text-ink">
+              <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-[var(--m-clay)] text-ink">
                 <Check className="size-2.5" strokeWidth={3} />
               </span>
               {point}
@@ -346,7 +346,7 @@ export function StepList({
         <SectionIntro eyebrow={eyebrow} title={title} intro={intro} />
         <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-3">
           {items.map((item, index) => (
-            <div key={item.title} className="rounded-[18px] border border-border/60 bg-white p-6 sm:p-7">
+            <div key={item.title} className="rounded-[18px] border border-border/60 bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-20px_rgba(12,20,17,0.22)] sm:p-7">
               <div className="grid h-32 place-items-center rounded-xl bg-[radial-gradient(120%_90%_at_50%_0%,#fbfaf8_0%,#f2efe9_100%)]">
                 <span className="text-[54px] font-light leading-none tracking-[-0.04em] text-ink/85">
                   {String(index + 1).padStart(2, "0")}
@@ -424,7 +424,7 @@ export function PrivacySheet({
   return (
     <section className="relative">
       <div className="container-x py-6 lg:py-10">
-        <div className="rounded-[28px] bg-[var(--m-pink)] px-6 py-16 text-center sm:px-12 lg:py-20">
+        <div className="rounded-[28px] bg-[var(--m-clay)] px-6 py-16 text-center sm:px-12 lg:py-20">
           <p className="m-eyebrow !text-ink/60">{eyebrow}</p>
           <p className="mx-auto mt-5 max-w-[820px] text-[clamp(1.4rem,2.3vw,1.9rem)] leading-[1.25] tracking-[-0.025em] text-balance text-ink">
             {statement} <strong className="font-bold">{strong}</strong> {tail}

@@ -142,7 +142,7 @@ function NavDropdown({ group, solid }: { group: NavGroup; solid: boolean }) {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className="group/item block rounded-xl px-2 py-2 transition-colors hover:bg-[var(--m-pink-soft)]"
+                      className="group/item block rounded-xl px-2 py-2 transition-colors hover:bg-[var(--m-clay-soft)]"
                     >
                       <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-ink">
                         {item.label}
@@ -247,7 +247,7 @@ export function MarketingHeader() {
                   <Link
                     href={group.href}
                     onClick={() => setMobileOpen(false)}
-                    className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-ink hover:bg-[var(--m-pink-soft)]"
+                    className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-ink hover:bg-[var(--m-clay-soft)]"
                   >
                     {group.label}
                   </Link>
@@ -258,7 +258,7 @@ export function MarketingHeader() {
                           key={`${group.label}-${item.href}-${item.label}`}
                           href={item.href}
                           onClick={() => setMobileOpen(false)}
-                          className="block rounded-lg px-3 py-2 text-[13px] text-muted-foreground hover:bg-[var(--m-pink-soft)] hover:text-ink"
+                          className="block rounded-lg px-3 py-2 text-[13px] text-muted-foreground hover:bg-[var(--m-clay-soft)] hover:text-ink"
                         >
                           {item.label}
                         </Link>

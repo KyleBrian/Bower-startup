@@ -17,7 +17,12 @@ import {
   LightButton,
   MintButton,
   PrivacySheet,
+  SectionIntro,
+  StepList,
+  TrustPanel,
+  ValueColumns,
 } from "@/components/marketing/letter"
+import { ProofPanel } from "@/components/marketing/proof-panel"
 import {
   DashboardPreview,
   MaintenancePreview,
@@ -29,12 +34,10 @@ import { CompanyPreview } from "@/components/marketing/company-preview"
 /**
  * The public site.
  *
- * The page explains what Bower does through real product workflows,
- * clear product visuals and verifiable capabilities — not manufactured
- * adoption signals, placeholder testimonials or decorative statistics.
- *
- * The visual system is the navy/panel/mint one; the structure follows the
- * same argument all the way down.
+ * Presentation follows the Proxera reference: a dark opening with a light
+ * headline and the product on screen, then a light airy page with generous
+ * spacing, light-weight headings with one bold word, white rounded cards
+ * and 8px buttons. Every word, number and asset here is Bower's own.
  */
 
 const faqs = [
@@ -123,15 +126,56 @@ export default function MarketingHome() {
         </div>
       </section>
 
-      {/* ── THE NUMBERS ─────────────────────────────────────────────────
-          One sentence at display size with the numbers inside it. Four
-          stat cards would say the same thing and look like every other
-          four stat cards. */}
+      {/* ── TRUST ──────────────────────────────────────────────────────── */}
+      <TrustPanel
+        lead="Built for landlords and agencies in"
+        accent="eight cities"
+        tail="across Africa."
+        marks={[
+          { name: "Nairobi", code: "NR" },
+          { name: "Mombasa", code: "MB" },
+          { name: "Kisumu", code: "KS" },
+          { name: "Nakuru", code: "NK" },
+          { name: "Lagos", code: "LA" },
+          { name: "Abuja", code: "AB" },
+          { name: "Eldoret", code: "EL" },
+          { name: "Nyeri", code: "NY" },
+        ]}
+      />
+
+      {/* ── THE PROBLEM, IN THREE COLUMNS ──────────────────────────────── */}
+      <ValueColumns
+        title={
+          <>
+            The month gets messy fast. <strong>Bower puts it all in one place.</strong>
+          </>
+        }
+        intro="Rent, tenants, leases, repairs and reports — one workspace that tells you what needs doing next."
+        items={[
+          {
+            label: "One place",
+            body: "Every property, tenant, lease, document and payment together.",
+          },
+          {
+            label: "Before it is late",
+            body: "Late rent, lease end dates and expiring documents, surfaced first.",
+          },
+          {
+            label: "The month, closed",
+            body: "Reconciliation, arrears and reports that agree with each other.",
+          },
+        ]}
+      />
+
+      {/* ── THE NUMBERS ───────────────────────────────────────────────── */}
       <BigStatement
         statement={
           <>
-            Bring rent, leases and operations into{" "}
-            <span className="text-[#34F5C5]">one connected workspace.</span>
+            Every payment matched to its tenancy.{" "}
+            <strong className="text-[var(--m-green)]">0%</strong> of rent taken as fees.
+            Every lease surfaced <strong className="text-[var(--m-green)]">60 days</strong>{" "}
+            before it ends. Run it all from{" "}
+            <strong className="text-[var(--m-green)]">one</strong> workspace.
           </>
         }
         notes={[
@@ -167,12 +211,39 @@ export default function MarketingHome() {
             intro="Whether you have one property or fifty, Bower works the same. Each workflow shares the same tenants, properties and money — so the numbers never disagree with the records."
           />
 
-      {/* ── MONEY ─────────────────────────────────────────────────────── */}
-      <section className="relative">
-        <div className="container-x grid grid-cols-1 items-center gap-x-16 gap-y-12 py-20 lg:grid-cols-2 lg:py-28">
-          <div>
-            <NavyHeading
-              eyebrow="Money in"
+          <div className="mt-12 space-y-4">
+            <FeatureRow
+              index="01"
+              eyebrow="Everything in one place"
+              title="One record for the whole team."
+              body="Bring the manager, the clerk and the field agent into one workspace. Roles decide who can change what, and the company calendar keeps every inspection and viewing on one page."
+              points={[
+                "Manager, clerk and field agent on one record",
+                "Roles decide who can change what",
+                "Company calendar for inspections and viewings",
+              ]}
+              link={{ label: "See the team view", href: "/features/company-view" }}
+              visual={<CompanyPreview />}
+            />
+
+            <FeatureRow
+              index="02"
+              eyebrow="Alerts before they cost you"
+              title="Operations stop living in WhatsApp."
+              body="A leaking tap, a disputed deposit, a lease that ends next month — each one becomes a record with an owner, a priority and a next action. Nothing depends on someone remembering."
+              points={[
+                "Maintenance by priority, not by memory",
+                "Lease expiry surfaced 60 days ahead",
+                "Documents attached to the property and tenant",
+              ]}
+              link={{ label: "See the maintenance workflow", href: "/features/maintenance" }}
+              flip
+              visual={<MaintenancePreview />}
+            />
+
+            <FeatureRow
+              index="03"
+              eyebrow="Rent, matched"
               title="Rent arrives. The record updates itself."
               body="Tenants pay into your paybill or take a prompt on their phone. Bower reads the transaction, matches it to the tenancy and posts the receipt — then shows you what is still outstanding."
               points={[
@@ -258,7 +329,7 @@ export default function MarketingHome() {
                 "Cancel from the workspace at any time",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2.5 m-body leading-6 text-ink/80">
-                  <span className="mt-1 grid size-4 shrink-0 place-items-center rounded-full bg-[var(--m-pink)] text-ink">
+                  <span className="mt-1 grid size-4 shrink-0 place-items-center rounded-full bg-[var(--m-clay)] text-ink">
                     <Check className="size-2.5" strokeWidth={3} />
                   </span>
                   {item}
@@ -274,7 +345,7 @@ export default function MarketingHome() {
           <div className="rounded-[22px] border border-border/60 bg-white p-7 sm:p-9">
             <div className="flex items-center justify-between gap-3">
               <p className="m-micro text-muted-foreground">{plan.name} plan</p>
-              <span className="rounded-md bg-[var(--m-pink)] px-2.5 py-1 m-caption font-semibold text-ink">
+              <span className="rounded-md bg-[var(--m-clay)] px-2.5 py-1 m-caption font-semibold text-ink">
                 {TRIAL_DAYS}-day trial
               </span>
             </div>

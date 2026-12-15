@@ -51,7 +51,7 @@ export function Pill({ children, className }: { children: React.ReactNode; class
         className,
       )}
     >
-      <span className="size-1.5 rounded-full bg-[#e58aa6] ring-4 ring-[#f6c5d4]/50" />
+      <span className="size-1.5 rounded-full bg-[var(--m-clay)] ring-4 ring-[var(--m-clay-soft)]" />
       {children}
     </span>
   )
@@ -236,9 +236,9 @@ export function CtaBand({
 }) {
   return (
     <Section>
-      <div className="relative overflow-hidden rounded-[24px] bg-[#0c1411] px-6 py-12 text-white sm:px-12 lg:py-16">
-        <div className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full bg-[#f6c5d4]/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 left-1/3 size-72 rounded-full bg-[#2fa37a]/20 blur-3xl" />
+      <div className="relative overflow-hidden rounded-[24px] bg-[var(--m-ink-deep)] px-6 py-12 text-white sm:px-12 lg:py-16">
+        <div className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full bg-[var(--m-clay)]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 left-1/3 size-72 rounded-full bg-[var(--m-green)]/20 blur-3xl" />
         <div className="relative max-w-2xl">
           <h2 className="m-h4 leading-[1.08] tracking-[-0.04em] text-white sm:m-h2">
             {title}
@@ -247,7 +247,7 @@ export function CtaBand({
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
             <Link
               href={primary.href}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#f6c5d4] px-5 m-small font-bold text-[#0c1411] transition-transform duration-300 ease-expo hover:-translate-y-0.5"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--m-clay)] px-5 m-small font-bold text-[var(--m-ink)] transition-transform duration-300 ease-expo hover:-translate-y-0.5"
             >
               {primary.label}
               <ArrowRight className="size-4" />
