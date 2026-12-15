@@ -262,6 +262,15 @@ export const solutions: Solution[] = [
       "Track commercial units, tenants, leases, rent and operating costs alongside residential stock. CAM apportionment and escalations are recorded as line items rather than calculated for you.",
     outcomes: [],
   },
+  {
+    slug: "enterprise",
+    name: "For enterprise",
+    tagline: "Procurement, roles and controls at scale.",
+    audience: "Companies and institutions running property at scale.",
+    summary:
+      "Bring several teams into one workspace with role-based access, a company directory and reports a manager can follow. The security model and the data processing terms are written out for procurement review.",
+    outcomes: [],
+  },
 ]
 
 export type DocCategory = {

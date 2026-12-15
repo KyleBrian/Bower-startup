@@ -4,9 +4,10 @@ import { cn } from "@/lib/utils"
 /**
  * Section wrapper shared across workspace pages.
  *
- * Surface panels remain the default for existing screens. Dashboard sections
- * can opt into a plain variant that uses spacing and hairline dividers instead
- * of enclosing every piece of content in another card.
+ * Both variants are flat. `surface` is the default: a block that starts
+ * with a hairline top rule and sits directly on the canvas — no box and
+ * no shadow. `plain` is fully open: no rule and no padding, for layouts
+ * that supply their own spacing and dividers.
  */
 export function Panel({
   title,
@@ -32,21 +33,24 @@ export function Panel({
   variant?: "surface" | "plain"
 }) {
   const hasHeader = Boolean(title || description || action)
+  const plain = variant === "plain"
+
   return (
     <section
       className={cn(
-        variant === "plain"
-          ? "flex min-w-0 flex-col overflow-visible rounded-none border-0 bg-transparent shadow-none"
-          : "flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card",
+        "flex min-w-0 flex-col",
+        plain
+          ? "overflow-visible rounded-none border-0 bg-transparent shadow-none"
+          : "border-t-2 border-foreground/15",
         className,
       )}
     >
       {hasHeader ? (
         <div
           className={cn(
-            variant === "plain"
+            plain
               ? "flex flex-wrap items-start justify-between gap-3 px-0 py-3"
-              : "flex flex-wrap items-start justify-between gap-3 px-5 py-4",
+              : "flex flex-wrap items-start justify-between gap-3 px-5 pb-3 pt-3",
             divided && "border-b border-border/70",
           )}
         >
@@ -63,11 +67,17 @@ export function Panel({
           {action ? <div className="flex shrink-0 items-center gap-1.5">{action}</div> : null}
         </div>
       ) : null}
-      <div className={cn(variant === "plain" ? "min-w-0 flex-1 px-0 py-3" : "min-w-0 flex-1 px-5 py-4", bodyClassName, contentClassName)}>
+      <div
+        className={cn(
+          plain ? "min-w-0 flex-1 px-0 py-3" : "min-w-0 flex-1 px-5 py-4",
+          bodyClassName,
+          contentClassName,
+        )}
+      >
         {children}
       </div>
       {footer ? (
-        <div className={cn("border-t border-border/70 px-5 py-3", variant === "plain" ? "bg-transparent px-0" : "bg-muted/25")}>{footer}</div>
+        <div className={cn("border-t border-border/70 px-5 py-3", plain && "px-0")}>{footer}</div>
       ) : null}
     </section>
   )

@@ -229,7 +229,7 @@ export function MessageList({
                         </div>
                       </div>
                     ) : message.deleted_at ? (
-                      <p className="mt-0.5 text-[12.5px] italic text-muted-foreground">
+                      <p className="mt-0.5 text-[12.5px] text-muted-foreground">
                         message removed
                       </p>
                     ) : (

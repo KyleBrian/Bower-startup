@@ -91,10 +91,10 @@ export default function TenantsPage() {
         </div>
       ) : null}
 
-      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid grid-cols-2 gap-px sm:grid-cols-3">
+      <div className="border-y border-border/60 bg-border/60 grid grid-cols-2 gap-px sm:grid-cols-3">
         {loading ? (
           Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="h-[124px] animate-pulse rounded-2xl border border-border/70 bg-card" />
+            <div key={index} className="h-[124px] animate-pulse bg-muted/40" />
           ))
         ) : (
           <>

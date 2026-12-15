@@ -9,6 +9,7 @@ import { TrialBanner } from "@/components/trial-banner"
 import { CommandSearch } from "@/components/dashboard/command-search"
 import { ThemeToggle } from "@/components/dashboard/theme-toggle"
 import { UserMenu } from "@/components/dashboard/user-menu"
+import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar"
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { LifeBuoy } from "lucide-react"
@@ -118,11 +119,13 @@ export default async function DashboardLayout({
         </header>
 
         <main className="flex-1">
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-5 sm:px-6 lg:px-8 lg:py-6 md:pb-6">
             <TrialBanner />
             {children}
           </div>
         </main>
+
+        <MobileTabBar />
       </div>
     </div>
   )

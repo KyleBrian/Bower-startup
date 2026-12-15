@@ -176,7 +176,7 @@ export default function TemplatesPage() {
             <button
               key={t.id}
               onClick={() => { setSelectedId(t.id); setFields({}); setPreview(null); setSuccess(null); setError(null) }}
-              className={`rounded-2xl border p-4 text-left shadow-card transition-[border-color,transform] hover:-translate-y-0.5 ${
+              className={`rounded-2xl border p-4 text-left transition-[border-color,transform] hover:-translate-y-0.5 ${
                 selectedId === t.id
                   ? "border-primary/40 bg-secondary/40"
                   : "border-border/80 bg-card hover:border-primary/30"
@@ -298,7 +298,7 @@ export default function TemplatesPage() {
                     </ul>
                   </div>
                 ))}
-                <p className="text-[11px] italic text-muted-foreground">
+                <p className="text-[11px] text-muted-foreground">
                   Quick preview. The downloaded .docx has full page layout, headers, signature blocks and page numbers.
                 </p>
               </div>

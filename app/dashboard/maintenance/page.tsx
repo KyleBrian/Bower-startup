@@ -73,7 +73,7 @@ function statusLabel(status?: string | null) {
 
 function RequestCard({ request }: { request: MaintenanceRequestRow }) {
   return (
-    <article className="flex flex-col rounded-2xl border border-border/80 bg-card p-4 shadow-card transition-colors hover:border-primary/30">
+    <article className="flex flex-col rounded-2xl border border-border/80 bg-card p-4 transition-colors hover:border-primary/30">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate text-[14px] font-semibold leading-5 tracking-[-0.01em] text-foreground">
@@ -244,7 +244,7 @@ export default function MaintenancePage() {
             {Array.from({ length: 4 }).map((_, index) => (
               <div
                 key={index}
-                className="h-[124px] animate-pulse rounded-2xl border border-border/70 bg-card"
+                className="h-[124px] animate-pulse bg-muted/40"
               />
             ))}
           </div>
@@ -252,14 +252,14 @@ export default function MaintenancePage() {
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={index}
-                className="h-[236px] animate-pulse rounded-2xl border border-border/70 bg-card"
+                className="h-[236px] animate-pulse bg-muted/40"
               />
             ))}
           </div>
         </>
       ) : (
         <>
-          <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid gap-px sm:grid-cols-2 xl:grid-cols-4">
+          <div className="border-y border-border/60 bg-border/60 grid gap-px sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Open requests"
               value={openRequests.length}
@@ -287,7 +287,7 @@ export default function MaintenancePage() {
           </div>
 
           <Tabs defaultValue="open" className="gap-4">
-            <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-border/80 bg-card p-1 shadow-card">
+            <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-border/80 bg-card p-1">
               <TabsTrigger value="open" className={tabTriggerClass}>
                 Open
                 <span className="tabular text-[11px] opacity-70">{openRequests.length}</span>

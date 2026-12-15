@@ -275,7 +275,7 @@ export default function DashboardPage() {
   const servicePeak = Math.max(...serviceRows.map((row) => row.value), 1)
 
   return (
-    <div className="dashboard-page-enter space-y-4">
+    <div className="dashboard-page-enter space-y-6">
       <PageHeader
         eyebrow={data?.periodLabel ? `Workspace · ${data.periodLabel}` : "Workspace"}
         title="Overview"
@@ -325,9 +325,9 @@ export default function DashboardPage() {
           {/* 1 — the pulse */}
           <PulseStrip metrics={pulse} loading={loading || !data} />
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
             {/* 2 — the work queue and the ledger */}
-            <div className="min-w-0 space-y-4">
+            <div className="min-w-0 space-y-8">
               <Panel
                 variant="plain"
                 title="Waiting on you"
@@ -392,7 +392,7 @@ export default function DashboardPage() {
             </div>
 
             {/* 3 — the context rail */}
-            <div className="min-w-0 space-y-4">
+            <div className="min-w-0 space-y-8">
               <Panel
                 variant="plain"
                 title="Portfolio"

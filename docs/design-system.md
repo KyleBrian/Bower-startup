@@ -128,10 +128,13 @@ ease-spring  cubic-bezier(0.34, 1.4, 0.64, 1)  things that respond
 |---|---|
 | `.anim-row-in` | A list row arriving. Staggered by 26ms per row. |
 | `.anim-bloom` | A presence dot coming online. Once, then quiet. |
-| `.anim-breathe` | A slow pulse on a live element. |
 | `.anim-pop` | An unread badge appearing. |
 | `.anim-notify-in` | A notification arriving in the sheet. |
-| `.anim-shimmer` | A loading skeleton. |
+| `.bower-fade` | A marketing page fading in on navigation. |
+
+Four entrance classes and one page fade. The breathe, shimmer, rise and
+delayed-variant rules were removed: nothing used them, and a shorter
+list is easier to keep consistent.
 
 `prefers-reduced-motion: reduce` kills every animation globally. The
 hero's colour field is on a 30-second cycle — long enough that the eye

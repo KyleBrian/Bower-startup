@@ -76,7 +76,7 @@ export function StatCard({
   )
 
   const classes = cn(
-    "group block bg-card px-4 py-3.5 transition-colors duration-200",
+    "group block bg-background px-4 py-3.5 transition-colors duration-200",
     href &&
       "hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     className,

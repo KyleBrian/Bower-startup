@@ -62,10 +62,10 @@ export function CookieConsent() {
     <div
       role="dialog"
       aria-label="Cookie notice"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 px-5 py-5 shadow-[0_-18px_55px_-24px_hsl(var(--foreground)/0.35)] backdrop-blur sm:px-8"
+      className="fixed inset-x-2 bottom-2 z-50 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[440px]"
     >
-      <div className="mx-auto flex max-w-7xl flex-col gap-5 md:flex-row md:items-center md:justify-between md:gap-10">
-        <p className="max-w-3xl text-sm leading-6 text-foreground">
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card/95 p-4 shadow-[0_18px_55px_-24px_rgba(0,0,0,0.45)] backdrop-blur sm:flex-row sm:items-start sm:gap-4">
+        <p className="text-[12px] leading-[1.5] text-muted-foreground">
           We use essential browser storage to keep your session secure, remember your appearance and store your cookie
           notice choice. View our{" "}
           <Link href="/legal/cookies" className="font-medium text-primary underline underline-offset-4">
@@ -73,15 +73,13 @@ export function CookieConsent() {
           </Link>{" "}
           for more information.
         </p>
-        <div className="flex shrink-0 items-center justify-end gap-3">
-          <Button
-            size="sm"
-            onClick={() => persist("essential")}
-            className="rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            Got it
-          </Button>
-        </div>
+        <Button
+          size="sm"
+          onClick={() => persist("essential")}
+          className="h-8 shrink-0 self-end rounded-lg bg-primary px-3 text-[12px] text-primary-foreground hover:bg-primary/90 sm:self-start"
+        >
+          Got it
+        </Button>
       </div>
     </div>
   )

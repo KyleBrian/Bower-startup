@@ -38,14 +38,14 @@ export function PulseStrip({
     return (
       <div
         className={cn(
-          "grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/70 sm:grid-cols-3",
+          "grid grid-cols-2 divide-x divide-y divide-border/60 border-y border-border/60 sm:grid-cols-3",
           columns === 4 && "lg:grid-cols-4",
           columns === 5 && "lg:grid-cols-5",
           columns === 6 && "lg:grid-cols-6",
         )}
       >
         {Array.from({ length: columns }).map((_, index) => (
-          <div key={index} className="h-[78px] animate-pulse bg-card" />
+          <div key={index} className="h-[78px] animate-pulse bg-muted/40" />
         ))}
       </div>
     )
@@ -54,7 +54,7 @@ export function PulseStrip({
   return (
     <section
       className={cn(
-        "grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/70 shadow-card sm:grid-cols-3",
+        "grid grid-cols-2 divide-x divide-y divide-border/60 border-y border-border/60 sm:grid-cols-3",
         columns === 4 && "lg:grid-cols-4",
         columns === 5 && "lg:grid-cols-5",
         columns === 6 && "lg:grid-cols-6",
@@ -88,7 +88,7 @@ export function PulseStrip({
         )
 
         const base =
-          "block bg-card px-4 py-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          "block px-4 py-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
 
         return metric.href ? (
           <Link key={metric.label} href={metric.href} className={cn(base, "hover:bg-secondary/40")}>

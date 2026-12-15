@@ -99,7 +99,7 @@ export default async function PropertiesMapPage({ searchParams }: { searchParams
         />
       </div>
 
-      <div className="rounded-2xl border border-border/80 bg-card p-3 shadow-card">
+      <div className="rounded-2xl border border-border/80 bg-card p-3">
         <form className="flex flex-col gap-2 sm:flex-row sm:items-center" method="get">
           <Input
             name="q"
@@ -117,7 +117,7 @@ export default async function PropertiesMapPage({ searchParams }: { searchParams
         </form>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid grid-cols-2 gap-px sm:grid-cols-2 xl:grid-cols-4">
+      <div className="border-y border-border/60 bg-border/60 grid grid-cols-2 gap-px sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="On the map"
           value={geocoded}
