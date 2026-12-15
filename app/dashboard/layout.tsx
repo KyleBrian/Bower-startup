@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { headers } from "next/headers"
 import { DashboardSidebar, SidebarMobileTrigger } from "@/components/dashboard-sidebar"
+import { SidebarProvider } from "@/components/dashboard/sidebar-state"
 import { NotificationsBell } from "@/components/notifications-bell"
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt"
 import { TrialBanner } from "@/components/trial-banner"
@@ -75,14 +76,14 @@ export default async function DashboardLayout({
   const companyName = company?.name || profile?.company_name || null
 
   return (
-    <div className="workspace-surface min-h-screen">
+    <SidebarProvider className="workspace-surface min-h-screen">
       <DashboardSidebar
         userEmail={user.email || "user@example.com"}
         userName={userName}
         companyName={companyName}
       />
 
-      <div className="flex min-h-screen flex-col md:pl-[264px]">
+      <div className="flex min-h-screen flex-col transition-[padding-left] duration-200 ease-effect md:pl-[var(--bower-sidebar-w,264px)]">
         <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-md">
           <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
             <SidebarMobileTrigger
@@ -127,6 +128,6 @@ export default async function DashboardLayout({
 
         <MobileTabBar />
       </div>
-    </div>
+    </SidebarProvider>
   )
 }

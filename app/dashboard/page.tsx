@@ -437,12 +437,12 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* 4 — cashflow, full width, below the fold */}
+          {/* 4 â€” cashflow, full width, below the fold */}
           <div className="anim-row-in" style={{ animationDelay: "160ms" }}>
           <Panel
             variant="plain"
             title="Cashflow"
-            description={data ? `${data.periodLabel} · rent due against rent received` : "Current month"}
+            description={data ? `${data.periodLabel} Â· rent due against rent received` : "Current month"}
             action={
               <Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-primary">
                 <Link href="/dashboard/reports">
