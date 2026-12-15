@@ -132,7 +132,7 @@ export default function MarketingHome() {
         <div className="container-x relative pb-24 pt-28 sm:pt-32 lg:pb-28 lg:pt-36">
           <div className="grid grid-cols-1 items-end gap-x-12 gap-y-12 lg:grid-cols-[0.92fr_1.08fr]">
             <div className="lg:pb-16">
-              <h1 className="m-h1 max-w-[12ch] text-white">
+              <h1 className="m-h1 max-w-[12ch] text-white anim-hero-in anim-hero-in-1">
                 Your properties.
                 <br />
                 Your rent.
@@ -140,13 +140,13 @@ export default function MarketingHome() {
                 <strong>Connected.</strong>
               </h1>
 
-              <p className="m-lead mt-6 max-w-[46ch] text-white/70">
+              <p className="m-lead mt-6 max-w-[46ch] text-white/70 anim-hero-in anim-hero-in-2">
                 Bower is the property workspace for landlords and agencies
                 across Africa. Your tenants pay the way they already do — and
                 the month closes itself.
               </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center anim-hero-in anim-hero-in-3">
                 <LightButton href="/auth/sign-up" size="lg">
                   Start your {TRIAL_DAYS}-day trial <ArrowRight className="size-4" />
                 </LightButton>
@@ -155,12 +155,12 @@ export default function MarketingHome() {
                 </GlassButton>
               </div>
 
-              <p className="mt-5 m-caption text-white/45">
+              <p className="mt-5 m-caption text-white/45 anim-hero-in anim-hero-in-3">
                 {TRIAL_DAYS}-day trial · No card needed · 0% of rent
               </p>
             </div>
 
-            <div className="relative">
+            <div className="relative anim-hero-in anim-hero-in-4">
               <div className="rounded-[20px] border border-white/10 bg-white p-2 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.75)] sm:p-3">
                 <DashboardPreview />
               </div>

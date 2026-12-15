@@ -1232,6 +1232,30 @@
   }
 }
 
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.anim-hero-in {
+  animation: hero-in 400ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.anim-hero-in-1 { animation-delay: 0ms; }
+.anim-hero-in-2 { animation-delay: 80ms; }
+.anim-hero-in-3 { animation-delay: 160ms; }
+.anim-hero-in-4 { animation-delay: 240ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-hero-in,
+  .anim-hero-in-1,
+  .anim-hero-in-2,
+  .anim-hero-in-3,
+  .anim-hero-in-4 {
+    animation: none;
+  }
+}
+
 @keyframes bower-fade {
   from { opacity: 0; }
   to { opacity: 1; }
