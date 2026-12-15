@@ -40,7 +40,7 @@ export default function ContactSupportPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>Support</Pill>
-          <h1 className="mt-6 max-w-[20ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[50px]">
+          <h1 className="m-h1 mt-6 max-w-[20ch]">
             Let’s look at the actual record.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -73,7 +73,7 @@ export default function ContactSupportPage() {
         </div>
 
         <div className="rounded-3xl border border-border/80 bg-card p-6 shadow-card sm:p-8">
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-foreground">Describe the issue</h2>
+          <h2 className="m-h2 text-foreground">Describe the issue</h2>
           <p className="mt-1.5 text-[12.5px] text-muted-foreground">
             This opens your email app with the details ready to send.
           </p>

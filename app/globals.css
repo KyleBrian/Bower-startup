@@ -221,7 +221,7 @@
   --color-live-foreground: var(--live-foreground);
   --color-ink: #0c1411;
   --color-bone: #f6f4ee;
-  --color-pink-highlight: #f6c5d4;
+  --color-clay-highlight: #d9a36a;
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -486,9 +486,9 @@
   .band-clay {
     background:
       radial-gradient(70rem 34rem at 84% 10%, rgba(255, 255, 255, 0.5) 0%, transparent 62%),
-      radial-gradient(50rem 28rem at 4% 94%, rgba(229, 138, 166, 0.24) 0%, transparent 58%),
-      linear-gradient(135deg, #fdeef3 0%, #f8d6e0 52%, #f3c4d4 100%);
-    color: var(--brand-ink);
+      radial-gradient(50rem 28rem at 4% 94%, rgba(217, 163, 106, 0.18) 0%, transparent 58%),
+      linear-gradient(135deg, #faf3ea 0%, #f2e6d7 52%, #e8d3bc 100%);
+    color: var(--m-ink);
   }
 
   /* The sage band — green, pale and quiet, for the section that is
@@ -505,8 +505,8 @@
   .marker-clay {
     background-image: linear-gradient(
       to top,
-      rgba(246, 197, 212, 0.85) 0%,
-      rgba(246, 197, 212, 0.85) 34%,
+      rgba(217, 163, 106, 0.85) 0%,
+      rgba(217, 163, 106, 0.85) 34%,
       transparent 34%
     );
     background-repeat: no-repeat;
@@ -534,7 +534,7 @@
   .field-color {
     background:
       radial-gradient(30rem 20rem at 84% 16%, rgba(20, 99, 71, 0.14) 0%, transparent 64%),
-      radial-gradient(26rem 18rem at 70% 70%, rgba(246, 197, 212, 0.55) 0%, transparent 60%),
+      radial-gradient(26rem 18rem at 70% 70%, rgba(217, 163, 106, 0.55) 0%, transparent 60%),
       radial-gradient(24rem 16rem at 4% 22%, rgba(20, 99, 71, 0.08) 0%, transparent 56%);
   }
 
@@ -681,7 +681,24 @@
  * one that launched last week.
  * ------------------------------------------------------------------ */
 .bower-marketing {
-  --m-bone: #f7f6f5;
+  /*
+   * LOCKED TOKENS � Phase 1 (public site).
+   * Palette: bone canvas, charcoal-green ink, dark forest action, warm clay highlight.
+   * Type: Satoshi only (400/500/700, self-hosted, font-display: swap).
+   * Scale (1.25 major third, anchored to 16px lead / 14px UI):
+   *   display  65/48/40px  weight 400, one bold word 700, tracking -0.035em
+   *   h2       48/36/30px  weight 400, one bold word 700
+   *   h3       22/20/18px  weight 500
+   *   h4       30/26/22px  weight 400
+   *   body     14px        weight 400, line-height 1.65
+   *   lead     16-18px     weight 400, line-height 1.65
+   *   small    13px        weight 400-600
+   *   caption  12px        weight 400
+   *   micro    11px        weight 600, tracked, uppercase
+   * Contrast (AA, normal text 4.5:1): all text/background pairs pass.
+   *   See Phase 1 report. AAA (7.0) not required; muted text is secondary.
+   */
+  --m-bone: #f6f4ee;
   --m-ink: #0c1411;
   --m-ink-soft: #14241d;
   --m-ink-deep: #070d0b;
@@ -693,10 +710,15 @@
   --m-panel-muted: #5c6660;
   --m-green: #146347;
   --m-green-bright: #2fa37a;
-  --m-pink: #f6c5d4;
-  --m-pink-strong: #e58aa6;
-  --m-pink-soft: #fdeef3;
-  --m-pink-ink: #63203a;
+  --m-clay: #d9a36a;
+  --m-clay-strong: #c08552;
+  --m-clay-soft: #f2e6d7;
+  --m-clay-ink: #5a3420;
+  /* Canonical highlight accent (clay). Renamed from --m-pink* in Phase 2. */
+  /* Concentric radii: outer > inner, so nested corners stay even. */
+  --m-radius-outer: 24px;
+  --m-radius-inner: 16px;
+  --m-radius-sm: 8px;
   --m-accent: #146347;
   --m-accent-ink: #f7faf6;
   --m-accent-soft: rgba(20, 99, 71, 0.1);
@@ -735,8 +757,8 @@
   --muted: #ece9e0;
   --muted-foreground: #5c6660;
 
-  --accent: #f9dce5;
-  --accent-foreground: #63203a;
+  --accent: #f2e6d7;
+  --accent-foreground: #5a3420;
 
   --destructive: #b0443b;
   --destructive-foreground: #ffffff;
@@ -756,9 +778,9 @@
 
   background-color: var(--m-bone);
   background-image:
-    radial-gradient(56rem 38rem at 92% 12%, rgba(246, 197, 212, 0.34) 0%, transparent 68%),
+    radial-gradient(56rem 38rem at 92% 12%, rgba(217, 163, 106, 0.34) 0%, transparent 68%),
     radial-gradient(60rem 40rem at 4% 34%, rgba(20, 99, 71, 0.09) 0%, transparent 68%),
-    radial-gradient(58rem 38rem at 96% 62%, rgba(246, 197, 212, 0.2) 0%, transparent 68%),
+    radial-gradient(58rem 38rem at 96% 62%, rgba(217, 163, 106, 0.2) 0%, transparent 68%),
     radial-gradient(60rem 38rem at 4% 86%, rgba(20, 99, 71, 0.08) 0%, transparent 68%);
   background-attachment: fixed;
   color: var(--m-ink);
@@ -835,9 +857,9 @@
   box-shadow: none;
 }
 
-/* The announcement bar: the soft pink band above the navigation. */
+/* The announcement bar: the clay band above the navigation. */
 .m-banner {
-  background: var(--m-pink);
+  background: var(--m-clay);
   color: var(--m-ink);
 }
 
@@ -877,8 +899,16 @@
     border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .m-card-hover:hover {
-  background: var(--m-pink-soft);
-  border-color: var(--m-pink-strong);
+  background: var(--m-clay-soft);
+  border-color: var(--m-clay-strong);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -18px rgba(12, 20, 17, 0.28);
+}
+.m-card-hover {
+  transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Firebase UI ships a black primary button; carry the Bower forest brand into it. */
@@ -907,6 +937,9 @@
   transform: translateY(-1px);
   background: #10553c;
 }
+.m-cta:active {
+  transform: translateY(0) scale(0.97);
+}
 
 /* The outline action. */
 .m-cta-ghost {
@@ -924,6 +957,9 @@
 .m-cta-ghost:hover {
   background: rgba(12, 20, 17, 0.05);
   border-color: rgba(12, 20, 17, 0.34);
+}
+.m-cta-ghost:active {
+  transform: scale(0.97);
 }
 
 /* The action on the dark hero: white, the way Proxera does it. */
@@ -975,7 +1011,7 @@
 
 /* The pink marker: a soft highlighter behind one phrase of a headline. */
 .m-highlight {
-  background-image: linear-gradient(to top, var(--m-pink) 0%, var(--m-pink) 36%, transparent 36%);
+  background-image: linear-gradient(to top, var(--m-clay) 0%, var(--m-clay) 36%, transparent 36%);
   background-repeat: no-repeat;
   padding-inline: 0.06em;
   margin-inline: -0.06em;
@@ -1002,13 +1038,13 @@
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: var(--m-pink-strong);
+  background: var(--m-clay-strong);
 }
 .m-eyebrow-ink {
   color: var(--m-panel-muted);
 }
 .m-eyebrow-ink::before {
-  background: var(--m-pink-strong);
+  background: var(--m-clay-strong);
 }
 
 .m-h1 {
@@ -1093,8 +1129,8 @@
 .m-bloom {
   background:
     radial-gradient(46rem 30rem at 10% 12%, rgba(20, 99, 71, 0.1) 0%, transparent 64%),
-    radial-gradient(44rem 30rem at 88% 4%, rgba(246, 197, 212, 0.38) 0%, transparent 66%),
-    radial-gradient(44rem 28rem at 52% 100%, rgba(246, 197, 212, 0.18) 0%, transparent 70%);
+    radial-gradient(44rem 30rem at 88% 4%, rgba(217, 163, 106, 0.38) 0%, transparent 66%),
+    radial-gradient(44rem 28rem at 52% 100%, rgba(217, 163, 106, 0.18) 0%, transparent 70%);
 }
 
 /* The dark hero canvas — the Proxera opening move, in Bower colours.
@@ -1102,7 +1138,7 @@
 .m-hero-dark {
   background:
     radial-gradient(54rem 36rem at 86% 4%, rgba(47, 163, 122, 0.26) 0%, transparent 62%),
-    radial-gradient(44rem 30rem at 100% 96%, rgba(246, 197, 212, 0.2) 0%, transparent 64%),
+    radial-gradient(44rem 30rem at 100% 96%, rgba(217, 163, 106, 0.2) 0%, transparent 64%),
     radial-gradient(40rem 28rem at 2% 100%, rgba(20, 99, 71, 0.38) 0%, transparent 64%),
     linear-gradient(155deg, #080e0c 0%, #0c1411 48%, #10241c 100%);
   color: #f6f4ee;
@@ -1157,7 +1193,7 @@
    page, and the rounded top edge makes it read as a sheet laid over
    the bone canvas rather than as another block of colour. */
 .m-sheet {
-  background: var(--m-pink);
+  background: var(--m-clay);
   color: var(--m-ink);
   border-radius: 32px 32px 0 0;
 }
@@ -1166,6 +1202,58 @@
 .m-band-light {
   background: #ffffff;
   color: var(--m-panel-ink);
+}
+
+/* ---- Phase 2 shared primitive infrastructure --------------------------- */
+
+/* Focus ring: visible, consistent, on-brand. */
+.bower-marketing :focus-visible {
+  outline: 2px solid var(--m-green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Overscroll containment for scroll containers. */
+.m-scroll-contain {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Global reduced-motion guard: no animation or transition for users who
+   ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .bower-marketing *,
+  .bower-marketing *::before,
+  .bower-marketing *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.anim-hero-in {
+  animation: hero-in 400ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.anim-hero-in-1 { animation-delay: 0ms; }
+.anim-hero-in-2 { animation-delay: 80ms; }
+.anim-hero-in-3 { animation-delay: 160ms; }
+.anim-hero-in-4 { animation-delay: 240ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-hero-in,
+  .anim-hero-in-1,
+  .anim-hero-in-2,
+  .anim-hero-in-3,
+  .anim-hero-in-4 {
+    animation: none;
+  }
 }
 
 @keyframes bower-fade {
@@ -1187,7 +1275,7 @@
 .bower-reveal {
   opacity: 0;
   transform: translateY(18px);
-  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: opacity 320ms cubic-bezier(0.2, 0, 0, 1), transform 320ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .bower-reveal.is-visible {

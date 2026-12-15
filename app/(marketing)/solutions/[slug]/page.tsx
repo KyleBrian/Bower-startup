@@ -51,7 +51,7 @@ export default async function SolutionPage({
           <div className="mt-8 grid items-center gap-10 lg:grid-cols-[1fr_0.85fr]">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">{solution.audience}</p>
-              <h1 className="mt-3 max-w-[18ch] text-[36px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[50px]">
+              <h1 className="m-h1 mt-3 max-w-[18ch]">
                 {solution.name}
               </h1>
               <p className="mt-4 max-w-xl text-[16px] font-medium leading-7 text-foreground/80">{solution.tagline}</p>
@@ -80,7 +80,7 @@ export default async function SolutionPage({
         <div className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
           <div>
             <p className="eyebrow">What changes</p>
-            <h2 className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[32px]">
+            <h2 className="m-h2 mt-3">
               The same workspace, tuned to this portfolio.
             </h2>
           </div>

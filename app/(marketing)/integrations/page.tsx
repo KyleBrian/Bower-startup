@@ -17,7 +17,7 @@ export default function IntegrationsPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>Integrations</Pill>
-          <h1 className="mt-6 max-w-[18ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+          <h1 className="m-h1 mt-6 max-w-[18ch]">
             Two integrations. Both real.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -44,7 +44,7 @@ export default function IntegrationsPage() {
                     <span className="size-1.5 rounded-full bg-success" /> Live
                   </span>
                 </div>
-                <h2 className="mt-5 text-[15px] font-semibold text-foreground">{integration.name}</h2>
+                <h2 className="m-h2 mt-5 text-foreground">{integration.name}</h2>
                 <p className="mt-1.5 text-[13px] leading-6 text-muted-foreground">{integration.description}</p>
                 <a
                   href={integration.href}

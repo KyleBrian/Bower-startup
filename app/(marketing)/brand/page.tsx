@@ -23,14 +23,14 @@ const palette = [
  *
  * The workspace is the product: bone, forest, clay, warm and quiet. The
  * public site is the front door: a light bone canvas in black-green and
- * forest, with soft pink as the one highlight. Same mark, same voice,
+ * forest, with warm clay as the one highlight. Same mark, same voice,
  * two rooms.
  */
 const frontDoor = [
   { name: "Bone", hex: "#F6F4EE", role: "The public canvas — the light ground the site sits on", className: "bg-[#F6F4EE] text-[#0C1411] border border-[#DED9CD]" },
   { name: "Ink", hex: "#0C1411", role: "Headlines, body copy, the footer and dark bands", className: "bg-[#0C1411] text-[#F6F4EE]" },
   { name: "Green", hex: "#146347", role: "The one action colour: links, buttons, numbers", className: "bg-[#146347] text-[#F7FAF6]" },
-  { name: "Pink", hex: "#F6C5D4", role: "The highlight: banner, marker, privacy sheet, footer rule", className: "bg-[#F6C5D4] text-[#0C1411]" },
+  { name: "Clay", hex: "#D9A36A", role: "The highlight: banner, marker, privacy sheet, footer rule", className: "bg-[#D9A36A] text-[#0C1411]" },
 ]
 
 const voice = [
@@ -67,7 +67,7 @@ export default function BrandPage() {
               bower<span className="text-[#D9A36A]">.</span>
             </span>
           </div>
-          <h1 className="mt-10 max-w-[15ch] text-[42px] font-medium leading-[0.98] tracking-[-0.025em] text-[#F7F4EC] sm:text-[64px]">
+          <h1 className="m-h1 mt-10 max-w-[15ch] text-[#F7F4EC]">
             A quieter way to run rentals.
           </h1>
           <p className="mt-6 max-w-[52ch] text-[15px] leading-7 text-[#F7F4EC]/75">
@@ -102,7 +102,7 @@ export default function BrandPage() {
           </div>
           <div>
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">The idea</p>
-            <h2 className="mt-4 max-w-[16ch] text-[36px] leading-[1.05] text-foreground sm:text-[46px]">
+            <h2 className="m-h2 mt-4 max-w-[16ch] text-foreground">
               A bower is a sheltered place.
             </h2>
             <p className="mt-5 max-w-[54ch] text-[14.5px] leading-7 text-muted-foreground">
@@ -130,7 +130,7 @@ export default function BrandPage() {
       <section className="border-b border-border/70 bg-card/40">
         <div className="container-x py-16 lg:py-24">
           <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">Logo system</p>
-          <h2 className="mt-4 max-w-[20ch] text-[34px] leading-[1.06] text-foreground sm:text-[44px]">
+          <h2 className="m-h2 mt-4 max-w-[20ch] text-foreground">
             One mark. Four ways to use it.
           </h2>
 
@@ -197,12 +197,12 @@ export default function BrandPage() {
       <section className="border-b border-border/70">
         <div className="container-x py-16 lg:py-24">
           <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">Colour</p>
-          <h2 className="mt-4 max-w-[22ch] text-[34px] leading-[1.06] text-foreground sm:text-[44px]">
+          <h2 className="m-h2 mt-4 max-w-[22ch] text-foreground">
             Two palettes, one mark.
           </h2>
           <p className="mt-4 max-w-[60ch] text-[14px] leading-7 text-muted-foreground">
             The workspace is bone, forest and clay: warm, quiet, built for a landlord staring at a
-            ledger. The public site is the front door — a light bone canvas in green, black and soft pink, so a
+            ledger. The public site is the front door — a light bone canvas in green, black and warm clay, so a
             company that has been at work for years does not look like it launched last week.
           </p>
 
@@ -263,7 +263,7 @@ export default function BrandPage() {
       <section className="border-b border-border/70 bg-card/40">
         <div className="container-x py-16 lg:py-24">
           <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">Typography</p>
-          <h2 className="mt-4 max-w-[20ch] text-[34px] leading-[1.06] text-foreground sm:text-[44px]">
+          <h2 className="m-h2 mt-4 max-w-[20ch] text-foreground">
             A geometric sans for the front door. A serif for the story.
           </h2>
 
@@ -319,7 +319,7 @@ export default function BrandPage() {
         <div className="container-x grid gap-12 py-16 lg:grid-cols-2 lg:py-24">
           <div>
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">Interface</p>
-            <h2 className="mt-4 text-[34px] leading-[1.06] text-foreground sm:text-[40px]">Built from a small kit.</h2>
+            <h2 className="m-h2 mt-4 text-foreground">Built from a small kit.</h2>
             <div className="mt-8 space-y-4">
               <div className="flex flex-wrap gap-2">
                 <span className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-[12.5px] font-semibold text-primary-foreground">Record payment</span>
@@ -343,7 +343,7 @@ export default function BrandPage() {
 
           <div>
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">Motion</p>
-            <h2 className="mt-4 text-[34px] leading-[1.06] text-foreground sm:text-[40px]">Calm, not animated.</h2>
+            <h2 className="m-h2 mt-4 text-foreground">Calm, not animated.</h2>
             <div className="mt-8 space-y-3">
               {[
                 ["Pages", "Fade in 0.7s. No sliding, no bounce."],
@@ -365,7 +365,7 @@ export default function BrandPage() {
       <section className="border-b border-border/70 bg-card/40">
         <div className="container-x py-16 lg:py-24">
           <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">Voice</p>
-          <h2 className="mt-4 max-w-[18ch] text-[34px] leading-[1.06] text-foreground sm:text-[44px]">
+          <h2 className="m-h2 mt-4 max-w-[18ch] text-foreground">
             Plain, specific, unhurried.
           </h2>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
@@ -384,7 +384,7 @@ export default function BrandPage() {
       <section>
         <div className="container-x flex flex-col items-start justify-between gap-6 py-14 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-[30px] leading-tight text-foreground">Use the system.</h2>
+            <h2 className="m-h2 text-foreground">Use the system.</h2>
             <p className="mt-2 text-[13px] text-muted-foreground">Download the vector assets. Do not redraw the mark.</p>
           </div>
           <div className="flex flex-wrap gap-2">

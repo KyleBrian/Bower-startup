@@ -42,7 +42,7 @@ export default async function RolePage({
           <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
             {role.team} · {role.type}
           </p>
-          <h1 className="mt-3 max-w-3xl text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[46px]">
+          <h1 className="m-h1 mt-3 max-w-3xl">
             {role.title}
           </h1>
           <p className="mt-4 inline-flex items-center gap-2 text-[12.5px] text-muted-foreground">
@@ -108,7 +108,7 @@ export default async function RolePage({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-2xl font-medium tracking-[-0.02em]">{title}</h2>
+      <h2 className="m-h2 text-2xl">{title}</h2>
       {children}
     </section>
   )

@@ -86,7 +86,7 @@ export default function HelpPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>Help centre</Pill>
-          <h1 className="mt-6 max-w-[18ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+          <h1 className="m-h1 mt-6 max-w-[18ch]">
             Answers first. A human when you need one.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -140,7 +140,7 @@ export default function HelpPage() {
           <div className="space-y-10">
             {groups.map((group) => (
               <section key={group.title} id={group.title.toLowerCase().replace(/[^a-z]+/g, "-")}>
-                <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-foreground">{group.title}</h2>
+                <h2 className="m-h2 text-foreground">{group.title}</h2>
                 <div className="mt-4">
                   <FaqList items={group.items} />
                 </div>

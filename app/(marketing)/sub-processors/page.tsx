@@ -14,7 +14,7 @@ export default function SubProcessorsPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>Trust</Pill>
-          <h1 className="mt-6 max-w-[18ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+          <h1 className="m-h1 mt-6 max-w-[18ch]">
             Sub-processors
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">

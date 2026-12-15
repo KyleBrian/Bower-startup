@@ -38,7 +38,7 @@ export default function DevelopersPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>Developers</Pill>
-          <h1 className="mt-6 max-w-[20ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+          <h1 className="m-h1 mt-6 max-w-[20ch]">
             The public API is in development.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -65,14 +65,14 @@ export default function DevelopersPage() {
 
       <Section>
         <p className="eyebrow">What is planned</p>
-        <h2 className="mt-3 max-w-2xl text-[28px] font-semibold leading-tight tracking-[-0.03em] sm:text-[34px]">
+        <h2 className="m-h2 mt-3 max-w-2xl">
           Designed for integrations that must not leak identity data.
         </h2>
         <div className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/70 sm:grid-cols-2">
           {planned.map((item) => (
             <article key={item.title} className="bg-card p-6">
               <item.icon className="size-[18px] text-primary" strokeWidth={1.9} />
-              <h3 className="mt-4 text-[14.5px] font-semibold text-foreground">{item.title}</h3>
+              <h3 className="m-h3 mt-4 text-[14.5px] text-foreground">{item.title}</h3>
               <p className="mt-1.5 text-[12.5px] leading-6 text-muted-foreground">{item.body}</p>
             </article>
           ))}

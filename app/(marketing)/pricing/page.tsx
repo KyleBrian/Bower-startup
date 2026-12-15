@@ -42,7 +42,7 @@ export default function PricingPage() {
         <div className="container-x pb-12 pt-14 sm:pb-16 sm:pt-20">
           <div className="mx-auto max-w-3xl text-center">
             <Pill className="mx-auto">Pricing</Pill>
-            <h1 className="mt-6 text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] text-foreground sm:text-[56px]">
+            <h1 className="m-h1 mt-6 text-foreground">
               One plan. One price.
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground sm:text-[16px]">

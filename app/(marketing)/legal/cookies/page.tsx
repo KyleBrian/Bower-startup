@@ -62,7 +62,7 @@ export default function CookiePolicyPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-10 pt-14 sm:pt-16">
           <Pill>Legal</Pill>
-          <h1 className="mt-5 text-[36px] font-semibold leading-[1.04] tracking-[-0.035em] sm:text-[46px]">
+          <h1 className="m-h1 mt-5">
             Cookie policy
           </h1>
           <p className="mt-3 text-[12.5px] text-muted-foreground">Last updated 10 November 2026</p>
@@ -78,7 +78,7 @@ export default function CookiePolicyPage() {
         <div className="mt-10 space-y-9">
           {sections.map((section) => (
             <section key={section.title}>
-              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-foreground">{section.title}</h2>
+              <h2 className="m-h2 text-foreground">{section.title}</h2>
               <div className="mt-2.5 space-y-3 text-[13.5px] leading-7 text-muted-foreground">{section.body}</div>
             </section>
           ))}

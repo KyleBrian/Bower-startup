@@ -29,7 +29,7 @@ export default function ChangelogPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>Changelog</Pill>
-          <h1 className="mt-6 max-w-[20ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+          <h1 className="m-h1 mt-6 max-w-[20ch]">
             What changed, and why.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -44,7 +44,7 @@ export default function ChangelogPage() {
           {years.map((year) => (
             <div key={year} className="mb-12 last:mb-0">
               <div className="mb-5 flex items-center gap-3">
-                <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{year}</h2>
+                <h2 className="m-h2 uppercase text-muted-foreground">{year}</h2>
                 <span className="h-px flex-1 bg-border" />
               </div>
               <ol className="relative space-y-8 border-l border-border/80 pl-6">
@@ -63,7 +63,7 @@ export default function ChangelogPage() {
                           {new Date(entry.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                         </span>
                       </div>
-                      <h3 className="mt-2 text-[15px] font-semibold tracking-[-0.01em] text-foreground">{entry.title}</h3>
+                      <h3 className="m-h3 mt-2 text-foreground">{entry.title}</h3>
                       <p className="mt-1.5 text-[13px] leading-6 text-muted-foreground">{entry.body}</p>
                     </li>
                   )

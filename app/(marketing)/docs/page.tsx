@@ -42,7 +42,7 @@ export default async function DocsHub({
           <Pill>Documentation</Pill>
           <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_0.8fr] lg:items-end">
             <div>
-              <h1 className="max-w-[18ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+              <h1 className="m-h1 max-w-[18ch]">
                 How the workspace actually works.
               </h1>
               <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -113,7 +113,7 @@ export default async function DocsHub({
                       <Icon className="size-4" strokeWidth={1.9} />
                     </span>
                     <div>
-                      <h2 className="text-[14px] font-semibold text-foreground">{category.name}</h2>
+                      <h2 className="m-h2 text-foreground">{category.name}</h2>
                       <p className="text-[11.5px] text-muted-foreground">{articles.length} guide{articles.length === 1 ? "" : "s"}</p>
                     </div>
                   </div>
