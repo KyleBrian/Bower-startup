@@ -17,6 +17,8 @@ import {
   LightButton,
   MintButton,
   PrivacySheet,
+  SectionIntro,
+  StepList,
 } from "@/components/marketing/letter"
 import {
   DashboardPreview,
@@ -25,6 +27,7 @@ import {
   ReconciliationPreview,
 } from "@/components/marketing/product-preview"
 import { CompanyPreview } from "@/components/marketing/company-preview"
+import { ProofPanel } from "@/components/marketing/proof-panel"
 
 /**
  * The public site.
@@ -167,12 +170,39 @@ export default function MarketingHome() {
             intro="Whether you have one property or fifty, Bower works the same. Each workflow shares the same tenants, properties and money — so the numbers never disagree with the records."
           />
 
-      {/* ── MONEY ─────────────────────────────────────────────────────── */}
-      <section className="relative">
-        <div className="container-x grid grid-cols-1 items-center gap-x-16 gap-y-12 py-20 lg:grid-cols-2 lg:py-28">
-          <div>
-            <NavyHeading
-              eyebrow="Money in"
+          <div className="mt-12 space-y-4">
+            <FeatureRow
+              index="01"
+              eyebrow="Everything in one place"
+              title="One record for the whole team."
+              body="Bring the manager, the clerk and the field agent into one workspace. Roles decide who can change what, and the company calendar keeps every inspection and viewing on one page."
+              points={[
+                "Manager, clerk and field agent on one record",
+                "Roles decide who can change what",
+                "Company calendar for inspections and viewings",
+              ]}
+              link={{ label: "See the team view", href: "/features/company-view" }}
+              visual={<CompanyPreview />}
+            />
+
+            <FeatureRow
+              index="02"
+              eyebrow="Alerts before they cost you"
+              title="Operations stop living in WhatsApp."
+              body="A leaking tap, a disputed deposit, a lease that ends next month — each one becomes a record with an owner, a priority and a next action. Nothing depends on someone remembering."
+              points={[
+                "Maintenance by priority, not by memory",
+                "Lease expiry surfaced 60 days ahead",
+                "Documents attached to the property and tenant",
+              ]}
+              link={{ label: "See the maintenance workflow", href: "/features/maintenance" }}
+              flip
+              visual={<MaintenancePreview />}
+            />
+
+            <FeatureRow
+              index="03"
+              eyebrow="Rent, matched"
               title="Rent arrives. The record updates itself."
               body="Tenants pay into your paybill or take a prompt on their phone. Bower reads the transaction, matches it to the tenancy and posts the receipt — then shows you what is still outstanding."
               points={[
