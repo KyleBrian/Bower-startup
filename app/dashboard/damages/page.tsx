@@ -113,7 +113,7 @@ export default async function DamagesPage() {
         }
       />
 
-      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid gap-px sm:grid-cols-2 xl:grid-cols-4">
+      <div className="border-y border-border/60 bg-border/60 grid gap-px sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Active damages"
           value={activeDamages.length}

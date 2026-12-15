@@ -22,7 +22,7 @@ const categoryTone: Record<string, "danger" | "warning" | "success" | "info" | "
 
 function NoteCard({ note }: { note: any }) {
   return (
-    <article className="flex flex-col rounded-2xl border border-border/80 bg-card p-4 shadow-card transition-colors hover:border-primary/30">
+    <article className="flex flex-col rounded-2xl border border-border/80 bg-card p-4 transition-colors hover:border-primary/30">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold leading-5 tracking-[-0.01em]">
@@ -86,7 +86,7 @@ export default async function NotesPage() {
 
   if (!user) {
     return (
-      <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-border/70 bg-card py-16 text-sm text-muted-foreground">
+      <div className="flex items-center justify-center gap-2.5 border-y border-border/60 bg-muted/20 py-16 text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin" />
         Loading notes
       </div>
@@ -133,7 +133,7 @@ export default async function NotesPage() {
         }
       />
 
-      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid gap-px sm:grid-cols-3">
+      <div className="border-y border-border/60 bg-border/60 grid gap-px sm:grid-cols-3">
         <StatCard
           label="All notes"
           value={notes?.length || 0}

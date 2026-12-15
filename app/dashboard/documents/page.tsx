@@ -209,18 +209,18 @@ export default function DocumentsPage() {
             {Array.from({ length: 4 }).map((_, index) => (
               <div
                 key={index}
-                className="h-[124px] animate-pulse rounded-2xl border border-border/70 bg-card"
+                className="h-[124px] animate-pulse bg-muted/40"
               />
             ))}
           </div>
-          <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-border/70 bg-card py-16 text-sm text-muted-foreground">
+          <div className="flex items-center justify-center gap-2.5 border-y border-border/60 bg-muted/20 py-16 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" />
             Loading documents
           </div>
         </>
       ) : (
         <>
-          <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid gap-px sm:grid-cols-2 xl:grid-cols-4">
+          <div className="border-y border-border/60 bg-border/60 grid gap-px sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="All documents"
               value={documents.length}

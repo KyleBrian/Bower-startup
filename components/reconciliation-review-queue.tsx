@@ -79,7 +79,7 @@ export function ReconciliationReviewQueue({ matches, tenants, methodLabel }: Pro
                 className={cn(
                   "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                   status === item.value
-                    ? "bg-card text-foreground shadow-card"
+                    ? "bg-card text-foreground"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >

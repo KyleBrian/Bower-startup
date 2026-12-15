@@ -120,7 +120,7 @@ export default async function QuotationsPage() {
         }
       />
 
-      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid gap-px sm:grid-cols-3">
+      <div className="border-y border-border/60 bg-border/60 grid gap-px sm:grid-cols-3">
         <StatCard
           label="Pending approval"
           value={pendingApproval.length}

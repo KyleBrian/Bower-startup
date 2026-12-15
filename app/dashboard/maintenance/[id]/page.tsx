@@ -108,7 +108,7 @@ export default function MaintenanceDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-border/70 bg-card py-16 text-sm text-muted-foreground">
+      <div className="flex items-center justify-center gap-2.5 border-y border-border/60 bg-muted/20 py-16 text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin" />
         Loading work order
       </div>

@@ -62,7 +62,7 @@ export default function DocumentDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-border/70 bg-card py-16 text-sm text-muted-foreground">
+      <div className="flex items-center justify-center gap-2.5 border-y border-border/60 bg-muted/20 py-16 text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin" />
         Loading document
       </div>
@@ -141,7 +141,7 @@ export default function DocumentDetailPage() {
               />
             ) : (
               <div className="flex flex-col items-center gap-3 py-4">
-                <span className="grid size-12 place-items-center rounded-2xl bg-card text-muted-foreground shadow-card">
+                <span className="grid size-12 place-items-center rounded-2xl bg-card text-muted-foreground">
                   {fileIcon(document.mime_type, "size-5")}
                 </span>
                 <div>

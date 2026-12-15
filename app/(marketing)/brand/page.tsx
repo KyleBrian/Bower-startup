@@ -22,15 +22,15 @@ const palette = [
  * Bower has two surfaces, not one.
  *
  * The workspace is the product: bone, forest, clay, warm and quiet. The
- * public site is the front door: a deep navy canvas with one mint accent,
- * because a company that has been at work for years does not need to look
- * like it launched last week. Same mark, same voice, two rooms.
+ * public site is the front door: a light bone canvas in black-green and
+ * forest, with soft pink as the one highlight. Same mark, same voice,
+ * two rooms.
  */
 const frontDoor = [
-  { name: "Ink", hex: "#071F32", role: "The public canvas — the navy the site sits on", className: "bg-[#071F32] text-[#E4ECF1]" },
-  { name: "Panel", hex: "#E4ECF1", role: "Light surfaces floating on the canvas", className: "bg-[#E4ECF1] text-[#0A1C2B]" },
-  { name: "Mint", hex: "#34F5C5", role: "The one action colour: links, buttons, numbers", className: "bg-[#34F5C5] text-[#042A21]" },
-  { name: "Deep ink", hex: "#051827", role: "The footer, and the band under the closing panel", className: "bg-[#051827] text-[#E4ECF1]" },
+  { name: "Bone", hex: "#F6F4EE", role: "The public canvas — the light ground the site sits on", className: "bg-[#F6F4EE] text-[#0C1411] border border-[#DED9CD]" },
+  { name: "Ink", hex: "#0C1411", role: "Headlines, body copy, the footer and dark bands", className: "bg-[#0C1411] text-[#F6F4EE]" },
+  { name: "Green", hex: "#146347", role: "The one action colour: links, buttons, numbers", className: "bg-[#146347] text-[#F7FAF6]" },
+  { name: "Pink", hex: "#F6C5D4", role: "The highlight: banner, marker, privacy sheet, footer rule", className: "bg-[#F6C5D4] text-[#0C1411]" },
 ]
 
 const voice = [
@@ -72,7 +72,7 @@ export default function BrandPage() {
           </h1>
           <p className="mt-6 max-w-[52ch] text-[15px] leading-7 text-[#F7F4EC]/75">
             One mark, two surfaces, one voice. The workspace is bone, forest and clay. The public site
-            is a deep navy with a single mint accent. Everything below is the system both are built
+            is a light bone canvas in black-green, forest and a soft pink highlight. Everything below is the system both are built
             from.
           </p>
           <div className="mt-8 flex flex-wrap gap-2">
@@ -101,7 +101,7 @@ export default function BrandPage() {
             <BrandMark size={200} />
           </div>
           <div>
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#34F5C5]">The idea</p>
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">The idea</p>
             <h2 className="mt-4 max-w-[16ch] text-[36px] leading-[1.05] text-foreground sm:text-[46px]">
               A bower is a sheltered place.
             </h2>
@@ -129,7 +129,7 @@ export default function BrandPage() {
       {/* Logo system */}
       <section className="border-b border-border/70 bg-card/40">
         <div className="container-x py-16 lg:py-24">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#34F5C5]">Logo system</p>
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">Logo system</p>
           <h2 className="mt-4 max-w-[20ch] text-[34px] leading-[1.06] text-foreground sm:text-[44px]">
             One mark. Four ways to use it.
           </h2>
@@ -144,7 +144,7 @@ export default function BrandPage() {
             </div>
             <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6">
               <span className="font-display text-[38px] leading-none tracking-[-0.04em] text-foreground">
-                bower<span className="text-[#34F5C5]">.</span>
+                bower<span className="text-[#146347]">.</span>
               </span>
               <div className="mt-10">
                 <p className="text-[12px] font-semibold text-foreground">Wordmark</p>
@@ -155,7 +155,7 @@ export default function BrandPage() {
               <div className="flex items-center gap-3">
                 <BrandMark size={48} />
                 <span className="font-display text-[32px] leading-none tracking-[-0.04em] text-foreground">
-                  bower<span className="text-[#34F5C5]">.</span>
+                  bower<span className="text-[#146347]">.</span>
                 </span>
               </div>
               <div className="mt-8">
@@ -196,13 +196,13 @@ export default function BrandPage() {
       {/* Colour */}
       <section className="border-b border-border/70">
         <div className="container-x py-16 lg:py-24">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#34F5C5]">Colour</p>
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">Colour</p>
           <h2 className="mt-4 max-w-[22ch] text-[34px] leading-[1.06] text-foreground sm:text-[44px]">
             Two palettes, one mark.
           </h2>
           <p className="mt-4 max-w-[60ch] text-[14px] leading-7 text-muted-foreground">
             The workspace is bone, forest and clay: warm, quiet, built for a landlord staring at a
-            ledger. The public site is the front door — a deep navy canvas with one mint accent, so a
+            ledger. The public site is the front door — a light bone canvas in green, black and soft pink, so a
             company that has been at work for years does not look like it launched last week.
           </p>
 
@@ -262,7 +262,7 @@ export default function BrandPage() {
       {/* Type */}
       <section className="border-b border-border/70 bg-card/40">
         <div className="container-x py-16 lg:py-24">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#34F5C5]">Typography</p>
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">Typography</p>
           <h2 className="mt-4 max-w-[20ch] text-[34px] leading-[1.06] text-foreground sm:text-[44px]">
             A geometric sans for the front door. A serif for the story.
           </h2>
@@ -318,7 +318,7 @@ export default function BrandPage() {
       <section className="border-b border-border/70">
         <div className="container-x grid gap-12 py-16 lg:grid-cols-2 lg:py-24">
           <div>
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#34F5C5]">Interface</p>
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">Interface</p>
             <h2 className="mt-4 text-[34px] leading-[1.06] text-foreground sm:text-[40px]">Built from a small kit.</h2>
             <div className="mt-8 space-y-4">
               <div className="flex flex-wrap gap-2">
@@ -342,7 +342,7 @@ export default function BrandPage() {
           </div>
 
           <div>
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#34F5C5]">Motion</p>
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">Motion</p>
             <h2 className="mt-4 text-[34px] leading-[1.06] text-foreground sm:text-[40px]">Calm, not animated.</h2>
             <div className="mt-8 space-y-3">
               {[
@@ -364,14 +364,14 @@ export default function BrandPage() {
       {/* Voice */}
       <section className="border-b border-border/70 bg-card/40">
         <div className="container-x py-16 lg:py-24">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#34F5C5]">Voice</p>
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#146347]">Voice</p>
           <h2 className="mt-4 max-w-[18ch] text-[34px] leading-[1.06] text-foreground sm:text-[44px]">
             Plain, specific, unhurried.
           </h2>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {voice.map((item, index) => (
               <div key={item.title} className="rounded-2xl border border-border bg-card p-6">
-                <span className="font-display text-[30px] text-[#34F5C5]">0{index + 1}</span>
+                <span className="font-display text-[30px] text-[#146347]">0{index + 1}</span>
                 <p className="mt-4 text-[15px] font-semibold text-foreground">{item.title}</p>
                 <p className="mt-2 text-[12.5px] leading-6 text-muted-foreground">{item.body}</p>
               </div>

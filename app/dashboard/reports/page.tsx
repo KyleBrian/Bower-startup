@@ -113,7 +113,7 @@ export default async function ReportsPage({
         }
       />
 
-      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid grid-cols-2 gap-px sm:grid-cols-2 xl:grid-cols-4">
+      <div className="border-y border-border/60 bg-border/60 grid grid-cols-2 gap-px sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Collected this month"
           value={formatCurrency(analytics.cashflow.collected)}
@@ -332,7 +332,7 @@ export default async function ReportsPage({
         </Panel>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3 shadow-card">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3">
         <Wrench className="size-4 text-muted-foreground" />
         <p className="min-w-0 flex-1 text-[12px] leading-5 text-muted-foreground">
           The numbers here are computed from live records. If something looks wrong, fix the record — the report

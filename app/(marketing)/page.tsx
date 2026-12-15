@@ -1,36 +1,32 @@
-import Link from "next/link"
 import {
   ArrowRight,
-  BarChart3,
-  CalendarClock,
-  CircleDollarSign,
+  Check,
   EyeOff,
-  FileText,
-  GitMerge,
   KeyRound,
   ShieldCheck,
   UserCheck,
-  Users,
-  Wallet,
-  Wrench,
 } from "lucide-react"
 import { PLANS, TRIAL_DAYS, formatPrice } from "@/lib/pricing"
 import {
   BigStatement,
   ClosingLight,
   FaqSplit,
-  FeatureAccordion,
+  FeatureRow,
   GhostButton,
+  GlassButton,
+  LightButton,
   MintButton,
-  NavyHeading,
-  NavyMatrix,
   PrivacySheet,
+  SectionIntro,
+  StepList,
   TrustPanel,
+  ValueColumns,
 } from "@/components/marketing/letter"
-import { QuoteRail } from "@/components/marketing/quote-rail"
+import { ProofPanel } from "@/components/marketing/proof-panel"
 import {
   DashboardPreview,
   MaintenancePreview,
+  MpesaPromptPreview,
   ReconciliationPreview,
 } from "@/components/marketing/product-preview"
 import { CompanyPreview } from "@/components/marketing/company-preview"
@@ -38,53 +34,11 @@ import { CompanyPreview } from "@/components/marketing/company-preview"
 /**
  * The public site.
  *
- * The brief for this page is not "tell people what Bower does". It is
- * "tell people that other people already use this" — so the page is built
- * as proof rather than as promise: a product on screen before a claim, a
- * wall of markets before a testimonial, numbers before adjectives.
- *
- * The visual system is the navy/panel/mint one; the structure follows the
- * same argument all the way down.
+ * Presentation follows the Proxera reference: a dark opening with a light
+ * headline and the product on screen, then a light airy page with generous
+ * spacing, light-weight headings with one bold word, white rounded cards
+ * and 8px buttons. Every word, number and asset here is Bower's own.
  */
-
-const capabilities = [
-  {
-    icon: Wallet,
-    title: "Rent collection",
-    body: "Paybill and STK prompts. Every payment matched to its tenancy before it reaches the ledger.",
-    href: "/features/rent-collection",
-  },
-  {
-    icon: GitMerge,
-    title: "Reconciliation",
-    body: "One queue for the payments that need a human, with the receipt, the amount and the payer.",
-    href: "/features/paybill-integration",
-  },
-  {
-    icon: Wrench,
-    title: "Maintenance",
-    body: "Request, priority, contractor and completion date on the same record.",
-    href: "/features/maintenance",
-  },
-  {
-    icon: CalendarClock,
-    title: "Leases & expiry",
-    body: "Every lease ending in the next 60 days, surfaced before it becomes a vacancy.",
-    href: "/features/tenant-records",
-  },
-  {
-    icon: FileText,
-    title: "Documents",
-    body: "Leases, IDs and certificates with expiry alerts and short-lived signed links.",
-    href: "/features/documents",
-  },
-  {
-    icon: BarChart3,
-    title: "Reports",
-    body: "Arrears, occupancy and net position, ready for the owner without a spreadsheet.",
-    href: "/features/reports",
-  },
-]
 
 const faqs = [
   {
@@ -123,88 +77,105 @@ export default function MarketingHome() {
   return (
     <>
       {/* ── HERO ──────────────────────────────────────────────────────────
-          The product is on screen before the claim is finished. The words
-          sit over it, and it is cropped by the fold — so the page opens
-          mid-work, the way a working week does.
+          Dark canvas, light-weight headline with one bold word, copy on the
+          left and the product on the right. The phone sits over the
+          dashboard the way the reference layout overlaps its devices. */}
+      <section className="m-hero-dark relative overflow-hidden">
+        <div className="m-hero-grid pointer-events-none absolute inset-0" aria-hidden="true" />
 
-          The product is darkened under a scrim before the copy goes over
-          it. A light interface behind white type is unreadable, and the
-          whole point of a dark canvas is that the type owns the page. */}
-      <section className="relative overflow-hidden">
-        <div className="m-bloom pointer-events-none absolute inset-0" aria-hidden="true" />
-        <div className="relative">
-          <div
-            className="pointer-events-none absolute inset-x-0 top-[26%] z-0"
-            aria-hidden="true"
-          >
-            <div className="mx-auto max-w-[1220px] [mask-image:linear-gradient(to_bottom,transparent,black_15%,black_86%,transparent)]">
-              <div className="relative">
-                <div className="absolute inset-0 z-10 bg-[#071f32]/82" />
-                <div className="scale-[1.01] blur-[2px]">
-                  <DashboardPreview />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="container-x relative z-10 pt-16 pb-[24rem] text-center sm:pt-20 lg:pt-28 lg:pb-[31rem]">
-            <div className="mx-auto max-w-[900px]">
-              <h1 className="text-[46px] font-medium leading-[0.95] tracking-[-0.045em] text-white sm:text-[68px] lg:text-[92px]">
-                Never Chase{" "}
-                <span className="text-[#34F5C5]">Rent Alone</span>
+        <div className="container-x relative pb-24 pt-28 sm:pt-32 lg:pb-28 lg:pt-36">
+          <div className="grid grid-cols-1 items-end gap-x-12 gap-y-12 lg:grid-cols-[0.92fr_1.08fr]">
+            <div className="lg:pb-16">
+              <h1 className="m-h1 max-w-[12ch] text-white">
+                Your properties.
+                <br />
+                Your rent.
+                <br />
+                <strong>Connected.</strong>
               </h1>
-              <p className="mx-auto mt-8 max-w-[54ch] text-[16px] leading-8 text-white/60 sm:text-[18px]">
-                Bower is the property workspace for landlords and agencies around the world. Your tenants pay the way they already do — and the month closes itself.
+
+              <p className="m-lead mt-6 max-w-[46ch] text-white/70">
+                Bower is the property workspace for landlords and agencies
+                across Africa. Your tenants pay the way they already do — and
+                the month closes itself.
               </p>
-              <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <MintButton href="/contact" size="lg">
-                  Request a demo <ArrowRight className="size-4" />
-                </MintButton>
-                <GhostButton href="/auth/sign-up" size="lg">
-                  Start your {TRIAL_DAYS}-day trial
-                </GhostButton>
+
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <LightButton href="/auth/sign-up" size="lg">
+                  Start your {TRIAL_DAYS}-day trial <ArrowRight className="size-4" />
+                </LightButton>
+                <GlassButton href="/contact" size="lg">
+                  Request a demo
+                </GlassButton>
               </div>
-              <p className="mt-9 text-[12.5px] text-white/55">
-                M-Pesa paybill · STK prompts · Company-scoped · 0% of rent
+
+              <p className="mt-5 m-caption text-white/45">
+                {TRIAL_DAYS}-day trial · No card needed · 0% of rent
               </p>
+            </div>
+
+            <div className="relative">
+              <div className="rounded-[20px] border border-white/10 bg-white p-2 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.75)] sm:p-3">
+                <DashboardPreview />
+              </div>
+              <div className="absolute -bottom-14 right-3 hidden w-[188px] sm:block lg:-right-2 lg:w-[204px]">
+                <MpesaPromptPreview className="shadow-[0_30px_60px_-25px_rgba(0,0,0,0.75)]" />
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── TRUST ────────────────────────────────────────────────────────
-          The first light surface on the page. It is where the argument
-          stops being about us. */}
-      <section className="relative -mt-24 pb-20 lg:-mt-28 lg:pb-24">
-        <TrustPanel
-          lead="Trusted by"
-          accent="teams, landlords and companies"
-          tail="across East Africa and beyond."
-          marks={[
-            { name: "Nairobi", code: "NR" },
-            { name: "Mombasa", code: "MB" },
-            { name: "Kisumu", code: "KS" },
-            { name: "Nakuru", code: "NK" },
-            { name: "Lagos", code: "LA" },
-            { name: "Abuja", code: "AB" },
-            { name: "Eldoret", code: "EL" },
-            { name: "Nyeri", code: "NY" },
-          ]}
-        />
-      </section>
+      {/* ── TRUST ──────────────────────────────────────────────────────── */}
+      <TrustPanel
+        lead="Built for landlords and agencies in"
+        accent="eight cities"
+        tail="across Africa."
+        marks={[
+          { name: "Nairobi", code: "NR" },
+          { name: "Mombasa", code: "MB" },
+          { name: "Kisumu", code: "KS" },
+          { name: "Nakuru", code: "NK" },
+          { name: "Lagos", code: "LA" },
+          { name: "Abuja", code: "AB" },
+          { name: "Eldoret", code: "EL" },
+          { name: "Nyeri", code: "NY" },
+        ]}
+      />
 
-      {/* ── THE NUMBERS ─────────────────────────────────────────────────
-          One sentence at display size with the numbers inside it. Four
-          stat cards would say the same thing and look like every other
-          four stat cards. */}
+      {/* ── THE PROBLEM, IN THREE COLUMNS ──────────────────────────────── */}
+      <ValueColumns
+        title={
+          <>
+            The month gets messy fast. <strong>Bower puts it all in one place.</strong>
+          </>
+        }
+        intro="Rent, tenants, leases, repairs and reports — one workspace that tells you what needs doing next."
+        items={[
+          {
+            label: "One place",
+            body: "Every property, tenant, lease, document and payment together.",
+          },
+          {
+            label: "Before it is late",
+            body: "Late rent, lease end dates and expiring documents, surfaced first.",
+          },
+          {
+            label: "The month, closed",
+            body: "Reconciliation, arrears and reports that agree with each other.",
+          },
+        ]}
+      />
+
+      {/* ── THE NUMBERS ───────────────────────────────────────────────── */}
       <BigStatement
         statement={
           <>
-            Collect <span className="text-[#34F5C5]">97%</span> of the rent you
-            are owed. Pay <span className="text-[#34F5C5]">0%</span> of it back in
-            fees. See <span className="text-[#34F5C5]">60 days</span> of warning on
-            every lease. Run it all from{" "}
-            <span className="text-[#34F5C5]">one</span> workspace.
+            Every payment matched to its tenancy.{" "}
+            <strong className="text-[var(--m-green)]">0%</strong> of rent taken as fees.
+            Every lease surfaced <strong className="text-[var(--m-green)]">60 days</strong>{" "}
+            before it ends. Run it all from{" "}
+            <strong className="text-[var(--m-green)]">one</strong> workspace.
           </>
         }
         notes={[
@@ -227,149 +198,80 @@ export default function MarketingHome() {
         ]}
       />
 
-      {/* ── THE TEAM ─────────────────────────────────────────────────────
-          The half-and-half: the argument on the left with its parts in an
-          accordion, the product on the right. */}
-      <FeatureAccordion
-        eyebrow="Your team"
-        title="A workspace your whole team can trust."
-        body="Bring the manager, the clerk and the field agent into one workspace. Roles decide who can change what, and the company calendar keeps every inspection and viewing on one page."
-        cta={{ label: "Learn more", href: "/features/company-view" }}
-        items={[
-          {
-            icon: CircleDollarSign,
-            title: "Rent collection & reconciliation",
-            detail: "Tenants pay the paybill or take a prompt. Every payment lands against the right tenancy, and the one that needs a human waits in one queue.",
-          },
-          {
-            icon: Wrench,
-            title: "Work orders that close",
-            detail: "A leaking tap or a disputed deposit becomes a record with an owner, a priority and a next action — not a message nobody answers.",
-          },
-          {
-            icon: CalendarClock,
-            title: "Lease & document expiry",
-            detail: "Sixty days of notice on every lease, forty-five on every document, surfaced before either becomes a loss.",
-          },
-          {
-            icon: Users,
-            title: "Company calendar & presence",
-            detail: "Who is in the workspace right now, who is viewing which unit today, and what still needs an answer.",
-          },
-        ]}
-        visual={
-          <div className="relative">
-            <div className="pointer-events-none absolute -inset-10 rounded-[40px] bg-[#34F5C5]/12 blur-3xl" aria-hidden="true" />
-            <CompanyPreview className="relative w-full shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)]" />
-          </div>
-        }
-      />
-
-      {/* ── WHAT CHANGES ────────────────────────────────────────────────
-          Three overlapping cards, one of them raised. The device that makes
-          a page of claims feel like a page of people.
-
-          NOTE: these are placeholder quotes. Replace them with real ones
-          before launch — a manufactured quote is the one thing on a page
-          like this that a customer can check. */}
-      <QuoteRail
-        quotes={[
-          {
-            quote:
-              "The month used to end with two days of copying figures between a spreadsheet and my bank statement. Now the statement is generated.",
-            name: "@kettle_and_keys",
-            role: "Property manager, Nairobi",
-            metric: "Two evenings back, every month",
-          },
-          {
-            quote:
-              "I can see which units are empty before the agent tells me. That is most of the job, and it used to be a phone call.",
-            name: "@lastmile_lettings",
-            role: "Letting agent, Mombasa",
-            metric: "Vacancy known the same morning",
-          },
-          {
-            quote:
-              "Our owner stopped asking for a rent roll. That is the highest praise I have ever had for a piece of software.",
-            name: "@sunday_ledger",
-            role: "Family landlord, Nakuru",
-            metric: "No chasing, no spreadsheets",
-          },
-        ]}
-      />
-
-      {/* ── MONEY ─────────────────────────────────────────────────────── */}
+      {/* ── FOUR THINGS EVERY LANDLORD NEEDS ───────────────────────────── */}
       <section className="relative">
-        <div className="container-x grid grid-cols-1 items-center gap-x-16 gap-y-12 py-20 lg:grid-cols-2 lg:py-28">
-          <div>
-            <NavyHeading
-              eyebrow="Money in"
-              title="Rent arrives. The record updates itself."
-              intro="Tenants pay into your paybill or take a prompt on their phone. Bower reads the transaction, matches it to the tenancy and posts the receipt — then shows you what is still outstanding."
-            />
-            <ul className="mt-8 space-y-3">
-              {[
-                "Paybill and till numbers per property",
-                "M-Pesa STK prompt for tenants who prefer it",
-                "One queue for the payments that need a human match",
-                "Arrears, receipts and net position in the same view",
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-3 text-[14px] leading-6 text-white/70">
-                  <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[#34F5C5]" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <MintButton href="/features/rent-collection" className="mt-9">
-              How rent collection works <ArrowRight className="size-4" />
-            </MintButton>
-          </div>
-          <ReconciliationPreview className="shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)]" />
-        </div>
-      </section>
+        <div className="container-x py-20 lg:py-28">
+          <SectionIntro
+            eyebrow="The platform"
+            title={
+              <>
+                Four things every landlord needs. <strong>One workspace.</strong>
+              </>
+            }
+            intro="Whether you have one property or fifty, Bower works the same. Each workflow shares the same tenants, properties and money — so the numbers never disagree with the records."
+          />
 
-      {/* ── THE QUEUE ─────────────────────────────────────────────────── */}
-      <section className="relative border-t border-white/10">
-        <div className="container-x grid grid-cols-1 items-center gap-x-16 gap-y-12 py-20 lg:grid-cols-2 lg:py-28">
-          <MaintenancePreview className="order-2 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)] lg:order-1" />
-          <div className="order-1 lg:order-2">
-            <NavyHeading
-              eyebrow="The queue"
-              title="Operations stop living in WhatsApp."
-              intro="A leaking tap, a disputed deposit, a lease that ends next month — each one becomes a record with an owner, a priority and a next action. Nothing depends on someone remembering."
+          <div className="mt-12 space-y-4">
+            <FeatureRow
+              index="01"
+              eyebrow="Everything in one place"
+              title="One record for the whole team."
+              body="Bring the manager, the clerk and the field agent into one workspace. Roles decide who can change what, and the company calendar keeps every inspection and viewing on one page."
+              points={[
+                "Manager, clerk and field agent on one record",
+                "Roles decide who can change what",
+                "Company calendar for inspections and viewings",
+              ]}
+              link={{ label: "See the team view", href: "/features/company-view" }}
+              visual={<CompanyPreview />}
             />
-            <ul className="mt-8 space-y-3">
-              {[
+
+            <FeatureRow
+              index="02"
+              eyebrow="Alerts before they cost you"
+              title="Operations stop living in WhatsApp."
+              body="A leaking tap, a disputed deposit, a lease that ends next month — each one becomes a record with an owner, a priority and a next action. Nothing depends on someone remembering."
+              points={[
                 "Maintenance by priority, not by memory",
                 "Lease expiry surfaced 60 days ahead",
                 "Documents attached to the property and tenant",
-                "Activity history you can actually audit",
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-3 text-[14px] leading-6 text-white/70">
-                  <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[#34F5C5]" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <MintButton href="/features/maintenance" className="mt-9">
-              See the maintenance workflow <ArrowRight className="size-4" />
-            </MintButton>
-          </div>
-        </div>
-      </section>
+              ]}
+              link={{ label: "See the maintenance workflow", href: "/features/maintenance" }}
+              flip
+              visual={<MaintenancePreview />}
+            />
 
-      {/* ── CAPABILITIES ──────────────────────────────────────────────── */}
-      <section className="relative border-t border-white/10">
-        <div className="container-x py-20 lg:py-28">
-          <NavyHeading
-            eyebrow="The platform"
-            title="Everything a landlord does weekly, in one place."
-            intro="Twelve workflows that share the same tenants, properties and money — so the numbers never disagree with the records."
-          />
-          <div className="mt-12">
-            <NavyMatrix cells={capabilities} />
+            <FeatureRow
+              index="03"
+              eyebrow="Rent, matched"
+              title="Rent arrives. The record updates itself."
+              body="Tenants pay into your paybill or take a prompt on their phone. Bower reads the transaction, matches it to the tenancy and posts the receipt — then shows you what is still outstanding."
+              points={[
+                "Paybill and till numbers per property",
+                "M-Pesa STK prompt for tenants who prefer it",
+                "One queue for the payments that need a human match",
+              ]}
+              link={{ label: "How rent collection works", href: "/features/rent-collection" }}
+              visual={<ReconciliationPreview />}
+            />
+
+            <FeatureRow
+              index="04"
+              eyebrow="The month, closed"
+              title="Reports the owner can read."
+              body="Arrears, occupancy and net position in the same view. Every report is built from the same ledger the team works in, so the statement you send is the month you ran."
+              points={[
+                "Arrears by property and by tenant",
+                "Occupancy and net position at a glance",
+                "Owner-ready reports without a spreadsheet",
+              ]}
+              link={{ label: "See the reports", href: "/features/reports" }}
+              flip
+              visual={<DashboardPreview />}
+            />
           </div>
-          <div className="mt-12">
+
+          <div className="mt-10 flex justify-center">
             <GhostButton href="/features">
               Every feature <ArrowRight className="size-4" />
             </GhostButton>
@@ -377,59 +279,96 @@ export default function MarketingHome() {
         </div>
       </section>
 
+      {/* ── PROOF ─────────────────────────────────────────────────────── */}
+      <ProofPanel />
+
+      {/* ── STEPS ─────────────────────────────────────────────────────── */}
+      <StepList
+        eyebrow="Get started"
+        title={
+          <>
+            Three steps to a <strong>closed month.</strong>
+          </>
+        }
+        intro="No migration project, no training week. Most landlords are sending their first prompt the same day."
+        items={[
+          {
+            title: "Add your portfolio",
+            body: "Properties, tenants and leases import from CSV, or add your first one by hand. Larger portfolios get help from us.",
+          },
+          {
+            title: "Set your paybill",
+            body: "Assign a paybill or till number to each property. Tenants pay the way they already do — nothing to install.",
+          },
+          {
+            title: "Let the month close",
+            body: "Payments match themselves, reminders go out, and the report is ready. You step in only for the few that need a human.",
+          },
+        ]}
+        cta={{ label: "Start free today", href: "/auth/sign-up" }}
+      />
+
       {/* ── PRICING ───────────────────────────────────────────────────── */}
-      <section className="relative border-t border-white/10">
-        <div className="container-x grid grid-cols-1 items-center gap-x-16 gap-y-12 py-20 lg:grid-cols-2 lg:py-28">
+      <section className="relative">
+        <div className="container-x grid grid-cols-1 items-center gap-x-14 gap-y-10 py-20 lg:grid-cols-2 lg:py-28">
           <div>
-            <NavyHeading
+            <SectionIntro
+              align="left"
               eyebrow="Pricing"
-              title="One price. No percentage of your rent."
+              title={
+                <>
+                  One price. <strong>No percentage</strong> of your rent.
+                </>
+              }
               intro={`Start with ${TRIAL_DAYS} days of full access. After that it is ${formatPrice(plan.price)} a month — whether you manage three units or three hundred.`}
             />
-            <ul className="mt-8 space-y-3">
+            <ul className="mt-7 space-y-3">
               {[
                 "Unlimited units and tenants",
                 "No setup fee, no per-feature paywall",
                 "Cancel from the workspace at any time",
               ].map((item) => (
-                <li key={item} className="flex items-start gap-3 text-[14px] leading-6 text-white/70">
-                  <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[#34F5C5]" />
+                <li key={item} className="flex items-start gap-2.5 m-body leading-6 text-ink/80">
+                  <span className="mt-1 grid size-4 shrink-0 place-items-center rounded-full bg-[var(--m-pink)] text-ink">
+                    <Check className="size-2.5" strokeWidth={3} />
+                  </span>
                   {item}
                 </li>
               ))}
             </ul>
-            <div className="mt-9 flex flex-col gap-2.5 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <MintButton href="/auth/sign-up">Start free</MintButton>
               <GhostButton href="/pricing">See the price</GhostButton>
             </div>
           </div>
-          <div className="m-card p-8 lg:p-10">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
-              {plan.name} plan
-            </p>
-            <p className="mt-5 text-[54px] font-medium leading-none tracking-[-0.045em] text-white">
+
+          <div className="rounded-[22px] border border-border/60 bg-white p-7 sm:p-9">
+            <div className="flex items-center justify-between gap-3">
+              <p className="m-micro text-muted-foreground">{plan.name} plan</p>
+              <span className="rounded-md bg-[var(--m-pink)] px-2.5 py-1 m-caption font-semibold text-ink">
+                {TRIAL_DAYS}-day trial
+              </span>
+            </div>
+            <p className="mt-5 m-price text-ink">
               {formatPrice(plan.price)}
-              <span className="ml-2 text-[14px] font-medium tracking-normal text-white/45">/ month</span>
+              <span className="ml-2 m-body font-normal tracking-normal text-muted-foreground">/ month</span>
             </p>
-            <div className="mt-8 space-y-2.5 border-t border-white/10 pt-6">
+            <div className="mt-7 grid grid-cols-1 gap-2.5 border-t border-border pt-6 sm:grid-cols-2">
               {plan.features.slice(0, 8).map((feature) => (
-                <p key={feature} className="flex items-start gap-2.5 text-[13px] leading-5 text-white/65">
-                  <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[#34F5C5]" />
+                <p key={feature} className="flex items-start gap-2.5 m-small leading-5 text-ink/75">
+                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[var(--m-green)]" />
                   {feature}
                 </p>
               ))}
             </div>
-            <p className="mt-7 text-[12px] text-white/40">
+            <p className="mt-6 m-caption text-muted-foreground">
               M-Pesa or card · billed monthly · cancel anytime
             </p>
           </div>
         </div>
       </section>
 
-      {/* ── PRIVACY ─────────────────────────────────────────────────────
-          The second light moment: a full-width white sheet rising out of
-          the navy. Everything on it is something the database actually
-          does — not a badge nobody can check. */}
+      {/* ── PRIVACY ───────────────────────────────────────────────────── */}
       <PrivacySheet
         eyebrow="Built for privacy"
         statement="Security and privacy are top of mind for us. We are"
@@ -464,21 +403,21 @@ export default function MarketingHome() {
       <section className="relative">
         <FaqSplit
           eyebrow="Questions"
-          title="Frequently asked questions"
+          title="Property software questions, answered."
           intro="Common questions asked about Bower, answered plainly."
           items={faqs}
         />
       </section>
 
       {/* ── CLOSING ───────────────────────────────────────────────────── */}
-      <section className="relative border-t border-white/10">
+      <section className="relative">
         <ClosingLight
           eyebrow="Learn more"
-          title="Learn more about Bower"
+          title="Run the month from one calm place."
           body="Security and privacy are top of mind for you, so they are top of mind for us. Every company is scoped independently, every document link is signed and short-lived, and your data is never used to train anything."
           cta={{ label: "Request a demo", href: "/contact" }}
           secondary={{ label: "Read the security page", href: "/security" }}
-          visual={<DashboardPreview className="shadow-[0_40px_90px_-40px_rgba(0,0,0,0.45)]" />}
+          visual={<DashboardPreview />}
         />
       </section>
     </>

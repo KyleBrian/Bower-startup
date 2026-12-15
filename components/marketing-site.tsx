@@ -87,14 +87,17 @@ const navigation: NavGroup[] = [
   { label: "Pricing", href: "/pricing" },
 ]
 
-function NavDropdown({ group }: { group: NavGroup }) {
+function NavDropdown({ group, solid }: { group: NavGroup; solid: boolean }) {
   const [open, setOpen] = useState(false)
+  const linkTone = solid
+    ? "text-ink/65 hover:bg-ink/5 hover:text-ink"
+    : "text-white/75 hover:bg-white/10 hover:text-white"
 
   if (!group.columns) {
     return (
       <Link
         href={group.href}
-        className="rounded-full px-3 py-2 text-[13px] font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+        className={cn("rounded-full px-3 py-2 text-[13px] font-medium transition-colors", linkTone)}
       >
         {group.label}
       </Link>
@@ -120,7 +123,7 @@ function NavDropdown({ group }: { group: NavGroup }) {
         onClick={() => setOpen(false)}
         className={cn(
           "inline-flex items-center gap-1 rounded-full px-3 py-2 text-[13px] font-medium transition-colors",
-          open ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/10 hover:text-white",
+          open ? (solid ? "bg-ink/5 text-ink" : "bg-white/10 text-white") : linkTone,
         )}
       >
         {group.label}
@@ -128,34 +131,34 @@ function NavDropdown({ group }: { group: NavGroup }) {
       </Link>
       {open ? (
         <div className={cn("absolute top-full z-50 pt-2", group.label === "Product" ? "left-0" : "left-1/2 -translate-x-1/2")}>
-          <div className="w-[620px] max-w-[92vw] overflow-hidden rounded-[20px] border border-white/10 bg-[#0b2a41] shadow-[0_30px_70px_-30px_rgba(0,0,0,0.85)]">
+          <div className="w-[620px] max-w-[92vw] overflow-hidden rounded-2xl border border-border bg-card shadow-[0_30px_70px_-40px_rgba(12,20,17,0.45)]">
             <div className="grid grid-cols-2 gap-1 p-2.5">
               {group.columns.map((column) => (
                 <div key={column.heading} className="p-2">
-                  <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/40">
+                  <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     {column.heading}
                   </p>
                   {column.items.map((item) => (
                     <Link
                       key={item.href}
                       href={item.href}
-                      className="group/item block rounded-xl px-2 py-2 transition-colors hover:bg-white/[0.07]"
+                      className="group/item block rounded-xl px-2 py-2 transition-colors hover:bg-[var(--m-pink-soft)]"
                     >
-                      <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-white">
+                      <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-ink">
                         {item.label}
                         <ArrowRight className="size-3 -translate-x-1 opacity-0 transition-all duration-200 group-hover/item:translate-x-0 group-hover/item:opacity-100" />
                       </span>
                       {item.description ? (
-                        <span className="mt-0.5 block text-[11.5px] leading-4 text-white/50">{item.description}</span>
+                        <span className="mt-0.5 block text-[11.5px] leading-4 text-muted-foreground">{item.description}</span>
                       ) : null}
                     </Link>
                   ))}
                 </div>
               ))}
             </div>
-            <div className="flex items-center justify-between gap-4 border-t border-white/10 bg-white/[0.03] px-4 py-2.5">
-              <span className="text-[11px] text-white/45">One workspace, from the first unit to the whole portfolio.</span>
-              <Link href={group.href} className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#34F5C5] hover:underline">
+            <div className="flex items-center justify-between gap-4 border-t border-border bg-muted/50 px-4 py-2.5">
+              <span className="text-[11px] text-muted-foreground">One workspace, from the first unit to the whole portfolio.</span>
+              <Link href={group.href} className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[var(--m-green)] hover:underline">
                 Explore {group.label} <ArrowRight className="size-3" />
               </Link>
             </div>
@@ -182,31 +185,41 @@ export function MarketingHeader() {
     setMobileOpen(false)
   }, [pathname])
 
+  /* On the home page the header sits over the dark hero and turns solid on
+     scroll — the same move the reference site makes. Every other page
+     starts solid. */
+  const solid = pathname !== "/" || scrolled
+
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
-      {/* A pill, not a bar. It floats on the canvas with its own border,
-          which is what makes the page read as a front door rather than a
-          document header. */}
-      <div
-        className={cn(
-          "m-nav mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-3 pl-4 pr-2 sm:pl-6 sm:pr-3",
-          scrolled && "shadow-[0_18px_40px_-28px_rgba(0,0,0,0.9)]",
-        )}
-      >
+    <header
+      className={cn(
+        "sticky top-0 z-40 transition-[background-color,border-color] duration-300",
+        solid
+          ? "border-b border-border/70 bg-background/85 backdrop-blur-xl"
+          : "-mb-16 border-b border-transparent bg-transparent",
+      )}
+    >
+      <div className="container-x flex h-16 items-center justify-between gap-4">
         <div className="flex items-center gap-8">
-          <BrandWordmark href="/" size="md" inverse />
+          <BrandWordmark href="/" size="md" inverse={!solid} />
           <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
             {navigation.map((group) => (
-              <NavDropdown key={group.label} group={group} />
+              <NavDropdown key={group.label} group={group} solid={solid} />
             ))}
           </nav>
         </div>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <Link href="/auth/login" className="m-cta-ghost h-9 px-4 text-[13px]">
+          <Link
+            href="/auth/login"
+            className={cn(solid ? "m-cta-ghost" : "m-cta-glass", "h-9 px-4 m-small")}
+          >
             Sign in
           </Link>
-          <Link href="/auth/sign-up" className="m-cta h-9 px-4 text-[13px]">
+          <Link
+            href="/auth/sign-up"
+            className={cn(solid ? "m-cta" : "m-cta-light", "h-9 px-4 m-small")}
+          >
             Start free <ArrowUpRight className="size-3.5" />
           </Link>
         </div>
@@ -216,47 +229,52 @@ export function MarketingHeader() {
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
           onClick={() => setMobileOpen((value) => !value)}
-          className="rounded-full p-2 text-white/80 transition-colors hover:bg-white/10 lg:hidden"
+          className={cn(
+            "rounded-full p-2 transition-colors lg:hidden",
+            solid ? "text-ink hover:bg-ink/5" : "text-white hover:bg-white/10",
+          )}
         >
           {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
       </div>
 
       {mobileOpen ? (
-        <div className="mx-auto mt-2 max-w-[1240px] overflow-hidden rounded-[20px] border border-white/10 bg-[#0b2a41] p-2.5 lg:hidden">
-          <div className="space-y-1">
-            {navigation.map((group) => (
-              <div key={group.label}>
-                <Link
-                  href={group.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
-                >
-                  {group.label}
+        <div className="container-x pb-4 lg:hidden">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card p-2.5 shadow-[0_30px_60px_-40px_rgba(12,20,17,0.45)]">
+            <div className="space-y-1">
+              {navigation.map((group) => (
+                <div key={group.label}>
+                  <Link
+                    href={group.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-ink hover:bg-[var(--m-pink-soft)]"
+                  >
+                    {group.label}
+                  </Link>
+                  {group.columns ? (
+                    <div className="mb-2 ml-3 border-l border-border pl-3">
+                      {group.columns.flatMap((column) => column.items).map((item) => (
+                        <Link
+                          key={`${group.label}-${item.href}-${item.label}`}
+                          href={item.href}
+                          onClick={() => setMobileOpen(false)}
+                          className="block rounded-lg px-3 py-2 text-[13px] text-muted-foreground hover:bg-[var(--m-pink-soft)] hover:text-ink"
+                        >
+                          {item.label}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+              <div className="flex items-center gap-2 border-t border-border pt-3">
+                <Link href="/auth/login" className="m-cta-ghost h-10 flex-1 text-[13px]">
+                  Sign in
                 </Link>
-                {group.columns ? (
-                  <div className="mb-2 ml-3 border-l border-white/10 pl-3">
-                    {group.columns.flatMap((column) => column.items).map((item) => (
-                      <Link
-                        key={`${group.label}-${item.href}-${item.label}`}
-                        href={item.href}
-                        onClick={() => setMobileOpen(false)}
-                        className="block rounded-lg px-3 py-2 text-[13px] text-white/60 hover:bg-white/10 hover:text-white"
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                ) : null}
+                <Link href="/auth/sign-up" className="m-cta h-10 flex-1 text-[13px]">
+                  Start free
+                </Link>
               </div>
-            ))}
-            <div className="flex items-center gap-2 border-t border-white/10 pt-3">
-              <Link href="/auth/login" className="m-cta-ghost h-10 flex-1 text-[13px]">
-                Sign in
-              </Link>
-              <Link href="/auth/sign-up" className="m-cta h-10 flex-1 text-[13px]">
-                Start free
-              </Link>
             </div>
           </div>
         </div>
@@ -320,19 +338,22 @@ const footerColumns = [
 
 export function MarketingFooter() {
   return (
-    <footer className="relative overflow-hidden border-t border-white/10 bg-[#051827]">
+    <footer className="relative overflow-hidden border-t border-border/70 bg-white/60 text-ink">
       <div className="container-x relative py-16 lg:py-20">
         <div className="grid gap-10 lg:grid-cols-[1.3fr_repeat(5,minmax(0,1fr))]">
-          <div className="max-w-xs">
-            <BrandWordmark href="/" size="md" inverse />
-            <p className="mt-4 text-[13px] leading-6 text-white/55">
-              A quieter way to run rentals. Rent, tenants, leases and reporting in one calm workspace, built for landlords and agencies across Africa.
+          <div className="max-w-sm">
+            <BrandWordmark href="/" size="md" />
+            <p className="mt-5 max-w-[30ch] text-[19px] leading-[1.4] tracking-[-0.02em] text-ink">
+              A quieter way to run rentals.
             </p>
-            <div className="mt-5 space-y-1.5 text-[12.5px] text-white/45">
+            <p className="mt-4 text-[13px] leading-6 text-muted-foreground">
+              Rent, tenants, leases and reporting in one calm workspace, built for landlords and agencies across Africa.
+            </p>
+            <div className="mt-5 space-y-1.5 text-[12.5px] text-muted-foreground">
               <p>
                 <a
                   href={`mailto:${BRAND.supportEmail}`}
-                  className="transition-colors hover:text-[#34F5C5]"
+                  className="transition-colors hover:text-[var(--m-green)]"
                 >
                   {BRAND.supportEmail}
                 </a>
@@ -340,7 +361,7 @@ export function MarketingFooter() {
               <p>
                 <a
                   href={BRAND.supportPhoneHref}
-                  className="transition-colors hover:text-[#34F5C5]"
+                  className="transition-colors hover:text-[var(--m-green)]"
                 >
                   {BRAND.supportPhone}
                 </a>
@@ -351,7 +372,7 @@ export function MarketingFooter() {
 
           {footerColumns.map((column) => (
             <div key={column.heading}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
                 {column.heading}
               </p>
               <ul className="mt-3.5 space-y-2.5">
@@ -359,7 +380,7 @@ export function MarketingFooter() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-[12.5px] text-white/55 transition-colors hover:text-[#34F5C5]"
+                      className="text-[12.5px] text-muted-foreground transition-colors hover:text-[var(--m-green)]"
                     >
                       {link.label}
                     </Link>
@@ -370,12 +391,12 @@ export function MarketingFooter() {
           ))}
         </div>
 
-        <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-[11.5px] text-white/45 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col gap-3 border-t border-border pt-6 text-[11.5px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Bower. All rights reserved.</p>
           <div className="flex items-center gap-4">
-            <Link href="/legal/cookies" className="transition-colors hover:text-[#34F5C5]">Cookies</Link>
-            <Link href="/legal/acceptable-use" className="transition-colors hover:text-[#34F5C5]">Acceptable use</Link>
-            <Link href="/rss.xml" className="transition-colors hover:text-[#34F5C5]">RSS</Link>
+            <Link href="/legal/cookies" className="transition-colors hover:text-[var(--m-green)]">Cookies</Link>
+            <Link href="/legal/acceptable-use" className="transition-colors hover:text-[var(--m-green)]">Acceptable use</Link>
+            <Link href="/rss.xml" className="transition-colors hover:text-[var(--m-green)]">RSS</Link>
           </div>
         </div>
       </div>

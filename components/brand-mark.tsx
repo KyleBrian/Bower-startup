@@ -2,9 +2,10 @@
  * Bower brand identity.
  *
  * The mark is a bower: two nested arches, a sheltered threshold, with a single
- * clay dot at the centre. It reads as a doorway at 16px and as an arch at 200px.
+ * soft pink dot at the centre. It reads as a doorway at 16px and as an arch
+ * at 200px.
  *
- * Two colours, and only two: Bower forest for the arch, clay for the dot.
+ * Two colours, and only two: Bower forest for the arch, soft pink for the dot.
  * The wordmark is a clean display-serif Bower, without terminal punctuation.
  */
 import Link from "next/link"
@@ -13,7 +14,7 @@ import { cn } from "@/lib/utils"
 interface MarkProps {
   size?: number
   className?: string
-  /** `onInk` is the mark for the navy public site: a white arch, mint dot. */
+  /** `onInk` is the mark for the ink footer and dark bands: a white arch, pink dot. */
   tone?: "default" | "onInk"
 }
 
@@ -28,26 +29,26 @@ export function BrandMark({ size = 32, className, tone = "default" }: MarkProps)
         <defs>
           <linearGradient id="bower-mark-gradient" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor={tone === "onInk" ? "#FFFFFF" : "#226E53"} />
-            <stop offset="100%" stopColor={tone === "onInk" ? "#C9DAE6" : "#0E4030"} />
+            <stop offset="100%" stopColor={tone === "onInk" ? "#E7E2D6" : "#0E4030"} />
           </linearGradient>
         </defs>
         <rect width="40" height="40" rx="12" fill="url(#bower-mark-gradient)" />
         <path
           d="M9.5 31V21.4C9.5 15.5 14.2 10.8 20 10.8s10.5 4.7 10.5 10.6V31"
           fill="none"
-          stroke={tone === "onInk" ? "#071F32" : "#F7F4EC"}
+          stroke={tone === "onInk" ? "#0C1411" : "#F7F4EC"}
           strokeWidth="2.3"
           strokeLinecap="round"
         />
         <path
           d="M14.8 31V22.3c0-2.9 2.3-5.2 5.2-5.2s5.2 2.3 5.2 5.2V31"
           fill="none"
-          stroke={tone === "onInk" ? "#071F32" : "#F7F4EC"}
+          stroke={tone === "onInk" ? "#0C1411" : "#F7F4EC"}
           strokeWidth="1.9"
           strokeLinecap="round"
           opacity="0.7"
         />
-        <circle cx="20" cy="27.4" r="1.7" fill={tone === "onInk" ? "#34F5C5" : "#D9A36A"} />
+        <circle cx="20" cy="27.4" r="1.7" fill="#F6C5D4" />
       </svg>
     </span>
   )
@@ -59,7 +60,7 @@ interface WordmarkProps {
   subtitle?: string
   size?: "sm" | "md" | "lg"
   className?: string
-  /** For the navy public site — the word turns white, the stop to mint. */
+  /** For the ink footer and dark bands — the word turns white, the dot to pink. */
   inverse?: boolean
 }
 

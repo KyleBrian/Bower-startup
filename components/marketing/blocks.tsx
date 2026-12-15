@@ -29,7 +29,7 @@ export function Section({
     <section
       data-band={band === "none" ? undefined : band}
       className={cn(
-        "relative py-16 sm:py-20 lg:py-24",
+        "relative py-20 sm:py-24 lg:py-28",
         band === "none" && muted && "bg-muted/40",
         band === "none" && bordered && "border-y border-border/70",
         band === "sage" && "band-sage",
@@ -47,11 +47,11 @@ export function Pill({ children, className }: { children: React.ReactNode; class
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-[12px] font-medium text-muted-foreground shadow-card",
+        "inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 m-caption font-semibold text-ink",
         className,
       )}
     >
-      <span className="size-1.5 rounded-full bg-brand-clay ring-4 ring-brand-clay/25" />
+      <span className="size-1.5 rounded-full bg-[#e58aa6] ring-4 ring-[#f6c5d4]/50" />
       {children}
     </span>
   )
@@ -88,7 +88,7 @@ export function SectionHeader({
         ) : null}
         <h2
           className={cn(
-            "mt-3 text-[30px] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[38px] lg:text-[42px]",
+            "mt-4 m-h2",
             onBand ? "text-brand-ink" : "text-foreground",
           )}
         >
@@ -97,7 +97,7 @@ export function SectionHeader({
         {intro ? (
           <p
             className={cn(
-              "mt-4 max-w-xl text-[15px] leading-7",
+              "mt-4 max-w-xl m-body leading-7",
               onBand ? "text-brand-ink/70" : "text-muted-foreground",
             )}
           >
@@ -109,7 +109,7 @@ export function SectionHeader({
         <Link
           href={action.href}
           className={cn(
-            "inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold hover:underline",
+            "inline-flex shrink-0 items-center gap-1.5 m-small font-semibold hover:underline",
             onBand ? "text-brand-ink" : "text-primary",
           )}
         >
@@ -139,10 +139,10 @@ export function FeatureCard({
       <span className="grid size-10 place-items-center rounded-xl bg-secondary text-primary">
         <Icon className="size-[19px]" strokeWidth={1.9} />
       </span>
-      <h3 className="mt-5 text-[16px] font-semibold tracking-[-0.01em] text-foreground">{title}</h3>
-      <p className="mt-2 text-[13.5px] leading-6 text-muted-foreground">{body}</p>
+      <h3 className="mt-5 m-h3 font-semibold tracking-[-0.01em] text-foreground">{title}</h3>
+      <p className="mt-2 m-small leading-6 text-muted-foreground">{body}</p>
       {href ? (
-        <span className="mt-4 inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary">
+        <span className="mt-4 inline-flex items-center gap-1 m-caption font-semibold text-primary">
           Learn more <ArrowUpRight className="size-3.5" />
         </span>
       ) : null}
@@ -150,8 +150,8 @@ export function FeatureCard({
   )
 
   const classes = cn(
-    "group block rounded-2xl border border-border/80 bg-card p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200",
-    href && "hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lift",
+    "group block rounded-[18px] border border-border/60 bg-white p-6 transition-colors duration-200",
+    href && "hover:border-primary/40",
     className,
   )
 
@@ -174,10 +174,10 @@ export function MetricStrip({
     <div className="grid grid-cols-2 divide-border/70 border-y border-border/70 sm:grid-cols-4 sm:divide-x">
       {items.map((item) => (
         <div key={item.label} className="px-1 py-6 sm:px-6">
-          <p className="text-[22px] font-semibold tracking-[-0.03em] text-foreground tabular sm:text-[26px]">
+          <p className="m-h4 font-semibold tracking-[-0.03em] text-foreground tabular sm:m-h4">
             {item.value}
           </p>
-          <p className="mt-1 text-[12px] leading-5 text-muted-foreground">{item.label}</p>
+          <p className="mt-1 m-caption leading-5 text-muted-foreground">{item.label}</p>
         </div>
       ))}
     </div>
@@ -202,7 +202,7 @@ export function CheckList({
         <li
           key={item}
           className={cn(
-            "flex items-start gap-2.5 text-[13.5px] leading-6",
+            "flex items-start gap-2.5 m-small leading-6",
             onBand ? "text-brand-ink/80" : "text-muted-foreground",
           )}
         >
@@ -236,18 +236,18 @@ export function CtaBand({
 }) {
   return (
     <Section>
-      <div className="relative overflow-hidden rounded-3xl border border-primary/15 bg-secondary px-6 py-12 sm:px-12 lg:py-16">
-        <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full border border-primary/10" />
-        <div className="pointer-events-none absolute -bottom-28 right-16 size-64 rounded-full border border-primary/10" />
+      <div className="relative overflow-hidden rounded-[24px] bg-[#0c1411] px-6 py-12 text-white sm:px-12 lg:py-16">
+        <div className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full bg-[#f6c5d4]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 left-1/3 size-72 rounded-full bg-[#2fa37a]/20 blur-3xl" />
         <div className="relative max-w-2xl">
-          <h2 className="text-[30px] font-semibold leading-[1.08] tracking-[-0.035em] text-secondary-foreground sm:text-[40px]">
+          <h2 className="m-h4 leading-[1.08] tracking-[-0.04em] text-white sm:m-h2">
             {title}
           </h2>
-          <p className="mt-4 max-w-xl text-[15px] leading-7 text-secondary-foreground/75">{body}</p>
+          <p className="mt-4 max-w-xl m-body leading-7 text-white/65">{body}</p>
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
             <Link
               href={primary.href}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-[13.5px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#f6c5d4] px-5 m-small font-bold text-[#0c1411] transition-transform duration-300 ease-expo hover:-translate-y-0.5"
             >
               {primary.label}
               <ArrowRight className="size-4" />
@@ -255,13 +255,13 @@ export function CtaBand({
             {secondary ? (
               <Link
                 href={secondary.href}
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-secondary-foreground/15 bg-background/60 px-5 text-[13.5px] font-semibold text-secondary-foreground transition-colors hover:bg-background"
+                className="inline-flex h-11 items-center justify-center rounded-full border border-white/25 px-5 m-small font-bold text-white transition-colors hover:bg-white/10"
               >
                 {secondary.label}
               </Link>
             ) : null}
           </div>
-          {note ? <p className="mt-4 text-[11.5px] text-secondary-foreground/60">{note}</p> : null}
+          {note ? <p className="mt-4 m-micro text-white/50">{note}</p> : null}
         </div>
       </div>
     </Section>
@@ -270,17 +270,17 @@ export function CtaBand({
 
 export function FaqList({ items }: { items: Array<{ q: string; a: string }> }) {
   return (
-    <div className="divide-y divide-border rounded-2xl border border-border/80 bg-card">
+    <div className="space-y-2.5">
       {items.map((item) => (
-        <details key={item.q} className="group px-5 py-4 sm:px-6">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[14px] font-medium text-foreground [&::-webkit-details-marker]:hidden">
+        <details key={item.q} className="group rounded-[14px] border border-border/60 bg-white px-5 py-4 sm:px-6">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 m-body font-medium text-foreground [&::-webkit-details-marker]:hidden">
             {item.q}
             <span className="grid size-6 shrink-0 place-items-center rounded-full border border-border text-muted-foreground transition-colors group-open:border-primary/30 group-open:bg-secondary group-open:text-primary">
-              <span className="text-[13px] leading-none group-open:hidden">+</span>
-              <span className="hidden text-[13px] leading-none group-open:block">−</span>
+              <span className="m-small leading-none group-open:hidden">+</span>
+              <span className="hidden m-small leading-none group-open:block">−</span>
             </span>
           </summary>
-          <p className="mt-3 max-w-2xl text-[13.5px] leading-7 text-muted-foreground">{item.a}</p>
+          <p className="mt-3 max-w-2xl m-small leading-7 text-muted-foreground">{item.a}</p>
         </details>
       ))}
     </div>

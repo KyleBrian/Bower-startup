@@ -219,6 +219,9 @@
   --color-brand-ink-accent: var(--brand-ink-accent);
   --color-live: var(--live);
   --color-live-foreground: var(--live-foreground);
+  --color-ink: #0c1411;
+  --color-bone: #f6f4ee;
+  --color-pink-highlight: #f6c5d4;
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -316,7 +319,7 @@
 @layer components {
   /* Marketing page gutter — one measure across every public page. */
   .container-x {
-    @apply mx-auto w-full max-w-[1180px] px-5 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-10;
   }
 
   /* Workspace surface: the off-white canvas behind dashboard cards, with
@@ -460,27 +463,12 @@
     animation: presence-bloom 900ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
   }
 
-  .anim-breathe {
-    animation: presence-breathe 2.8s ease-in-out infinite;
-  }
-
   .anim-pop {
     animation: pop 420ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
   }
 
   .anim-notify-in {
     animation: notify-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  .anim-shimmer {
-    background-image: linear-gradient(
-      100deg,
-      transparent 20%,
-      color-mix(in srgb, var(--foreground) 7%, transparent) 42%,
-      transparent 64%
-    );
-    background-size: 220% 100%;
-    animation: shimmer 1.6s linear infinite;
   }
 
   /* The company band: a deep forest surface with a light sweep across it.
@@ -493,33 +481,33 @@
       linear-gradient(135deg, var(--brand-ink) 0%, var(--brand-ink-soft) 58%, var(--brand-ink) 100%);
   }
 
-  /* The clay band — the warm surface on the public site. One per page. */
+  /* The pink band — the highlight surface of the public site. Used
+     once per page at most. */
   .band-clay {
     background:
-      radial-gradient(70rem 34rem at 84% 10%, color-mix(in srgb, #ffffff 46%, transparent) 0%, transparent 62%),
-      radial-gradient(50rem 28rem at 4% 94%, color-mix(in srgb, var(--brand-clay) 20%, transparent) 0%, transparent 58%),
-      linear-gradient(135deg, #f7eee2 0%, #f0e2cf 52%, #e8d7c1 100%);
+      radial-gradient(70rem 34rem at 84% 10%, rgba(255, 255, 255, 0.5) 0%, transparent 62%),
+      radial-gradient(50rem 28rem at 4% 94%, rgba(229, 138, 166, 0.24) 0%, transparent 58%),
+      linear-gradient(135deg, #fdeef3 0%, #f8d6e0 52%, #f3c4d4 100%);
     color: var(--brand-ink);
   }
 
-  /* The sage band — the cool sibling, used where the section is about
-     something arriving rather than about money. */
+  /* The sage band — green, pale and quiet, for the section that is
+     about something arriving rather than about money. */
   .band-sage {
     background:
-      radial-gradient(64rem 30rem at 12% 6%, color-mix(in srgb, #ffffff 40%, transparent) 0%, transparent 60%),
-      linear-gradient(135deg, #ecf2ec 0%, #dfe9df 52%, #d0ded1 100%);
+      radial-gradient(64rem 30rem at 12% 6%, rgba(255, 255, 255, 0.5) 0%, transparent 60%),
+      linear-gradient(135deg, #eff6f1 0%, #e0efe5 52%, #cfe6d9 100%);
     color: var(--brand-ink);
   }
 
-  /* The marker swipe: a clay highlighter behind one word of a headline.
-     It is the one piece of pure decoration in the system, and it is
-     allowed exactly one use per page — on the word that matters. */
+  /* The marker swipe: a pink highlighter behind one phrase of a
+     headline. One use per page — on the phrase that matters. */
   .marker-clay {
     background-image: linear-gradient(
       to top,
-      color-mix(in srgb, var(--brand-clay) 30%, transparent) 0%,
-      color-mix(in srgb, var(--brand-clay) 30%, transparent) 32%,
-      transparent 32%
+      rgba(246, 197, 212, 0.85) 0%,
+      rgba(246, 197, 212, 0.85) 34%,
+      transparent 34%
     );
     background-repeat: no-repeat;
     padding-inline: 0.06em;
@@ -540,15 +528,14 @@
     background: linear-gradient(to bottom, var(--live), transparent);
   }
 
-  /* The ambient colour field. The public site is warm cream by default;
-     this is a restrained wash of colour behind the hero so the first
-     screen is not a flat sheet. It stays inside the brand palette —
-     forest, clay, live green — and never fights the type. */
+  /* The ambient colour field: a restrained wash of green and pink
+     behind the hero so the first screen is not a flat sheet. It stays
+     inside the brand palette and never fights the type. */
   .field-color {
     background:
-      radial-gradient(30rem 20rem at 84% 16%, color-mix(in srgb, var(--primary) 15%, transparent) 0%, transparent 64%),
-      radial-gradient(26rem 18rem at 70% 70%, color-mix(in srgb, var(--clay) 14%, transparent) 0%, transparent 60%),
-      radial-gradient(24rem 16rem at 4% 22%, color-mix(in srgb, var(--live) 10%, transparent) 0%, transparent 56%);
+      radial-gradient(30rem 20rem at 84% 16%, rgba(20, 99, 71, 0.14) 0%, transparent 64%),
+      radial-gradient(26rem 18rem at 70% 70%, rgba(246, 197, 212, 0.55) 0%, transparent 60%),
+      radial-gradient(24rem 16rem at 4% 22%, rgba(20, 99, 71, 0.08) 0%, transparent 56%);
   }
 
   /* The primary action: forest green with a light source at the top left,
@@ -596,20 +583,6 @@
     );
   }
 
-  .animate-rise {
-    animation: rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 /* A person comes online: the dot blooms once, then breathes quietly. */
@@ -625,16 +598,6 @@
   100% {
     transform: scale(1);
     box-shadow: 0 0 0 0 transparent;
-  }
-}
-
-@keyframes presence-breathe {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
   }
 }
 
@@ -675,16 +638,6 @@
   }
 }
 
-/* A loading skeleton that reads as "working", not as "broken". */
-@keyframes shimmer {
-  from {
-    background-position: -160% 0;
-  }
-  to {
-    background-position: 260% 0;
-  }
-}
-
 /* The ambient field drifts. The cycle is long enough that the movement
    reads as atmosphere rather than as an animation, and short enough
    that a page left open does not feel like a still photograph. */
@@ -714,31 +667,39 @@
 /* ------------------------------------------------------------------
  * The public site
  *
- * The workspace is a calm cream product. The public site is the front
- * door — a different room of the same building, with its own palette:
+ * The workspace is a calm cream product. The public site is its front
+ * door: a light, editorial page in three colours and nothing else:
  *
- *   INK    #071F32   the canvas everything sits on
- *   PANEL  #E4ECF1   the light panels that float on it
- *   MINT   #34F5C5   the one action colour
+ *   BONE   #F6F4EE   the page canvas
+ *   INK    #0C1411   black-green, all type and the footer
+ *   GREEN  #146347   the action colour and the mark
+ *   PINK   #F6C5D4   the highlight: the banner, the marker, the sheet
  *
- * Satoshi (self-hosted from Fontshare) carries the whole site. A single
- * geometric sans at large sizes is what makes the page read as a
- * company that has been around for years rather than one that launched
- * last week.
+ * Satoshi (self-hosted from Fontshare) carries the whole site. One
+ * geometric sans at large sizes, set heavy for headlines, is what makes
+ * the page read as a company that has been around for years rather than
+ * one that launched last week.
  * ------------------------------------------------------------------ */
 .bower-marketing {
-  --m-ink: #071f32;
-  --m-ink-soft: #0b2a41;
-  --m-ink-deep: #051827;
-  --m-line: rgba(255, 255, 255, 0.09);
-  --m-line-strong: rgba(255, 255, 255, 0.16);
-  --m-panel: #e4ecf1;
-  --m-panel-2: #d5e1ea;
-  --m-panel-ink: #0a1c2b;
-  --m-panel-muted: #4d667a;
-  --m-accent: #34f5c5;
-  --m-accent-ink: #042a21;
-  --m-accent-soft: rgba(52, 245, 197, 0.13);
+  --m-bone: #f7f6f5;
+  --m-ink: #0c1411;
+  --m-ink-soft: #14241d;
+  --m-ink-deep: #070d0b;
+  --m-line: rgba(12, 20, 17, 0.1);
+  --m-line-strong: rgba(12, 20, 17, 0.2);
+  --m-panel: #ffffff;
+  --m-panel-2: #ece9e0;
+  --m-panel-ink: #0c1411;
+  --m-panel-muted: #5c6660;
+  --m-green: #146347;
+  --m-green-bright: #2fa37a;
+  --m-pink: #f6c5d4;
+  --m-pink-strong: #e58aa6;
+  --m-pink-soft: #fdeef3;
+  --m-pink-ink: #63203a;
+  --m-accent: #146347;
+  --m-accent-ink: #f7faf6;
+  --m-accent-soft: rgba(20, 99, 71, 0.1);
 
   /* ---------------------------------------------------------------
      The theme tokens, re-pointed at the navy system.
@@ -756,45 +717,51 @@
      workspace, so they re-declare the product tokens under
      .bower-product below.
      --------------------------------------------------------------- */
-  --background: #071f32;
-  --foreground: #ffffff;
+  --background: #f6f4ee;
+  --foreground: #0c1411;
 
-  --card: #0b2a41;
-  --card-foreground: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #0c1411;
 
-  --popover: #0b2a41;
-  --popover-foreground: #ffffff;
+  --popover: #ffffff;
+  --popover-foreground: #0c1411;
 
-  --primary: #34f5c5;
-  --primary-foreground: #042a21;
+  --primary: #146347;
+  --primary-foreground: #f7faf6;
 
-  --secondary: #123049;
-  --secondary-foreground: #d3e5f0;
+  --secondary: #e3efe8;
+  --secondary-foreground: #0e3b2c;
 
-  --muted: #102a41;
-  --muted-foreground: #9fb8c9;
+  --muted: #ece9e0;
+  --muted-foreground: #5c6660;
 
-  --accent: #14344f;
-  --accent-foreground: #d9e8f2;
+  --accent: #f9dce5;
+  --accent-foreground: #63203a;
 
-  --destructive: #e0776c;
-  --destructive-foreground: #2a0a07;
+  --destructive: #b0443b;
+  --destructive-foreground: #ffffff;
 
-  --success: #5fd6a8;
-  --success-foreground: #042a21;
+  --success: #2c7a57;
+  --success-foreground: #ffffff;
 
-  --warning: #e0b25c;
-  --warning-foreground: #2a1d04;
+  --warning: #a86a1d;
+  --warning-foreground: #ffffff;
 
-  --info: #8fbadd;
-  --info-foreground: #06161f;
+  --info: #3f6e8c;
+  --info-foreground: #ffffff;
 
-  --border: rgba(255, 255, 255, 0.13);
-  --input: rgba(255, 255, 255, 0.16);
-  --ring: #34f5c5;
+  --border: #e3e0d9;
+  --input: #ffffff;
+  --ring: #146347;
 
-  background-color: var(--m-ink);
-  color: #ffffff;
+  background-color: var(--m-bone);
+  background-image:
+    radial-gradient(56rem 38rem at 92% 12%, rgba(246, 197, 212, 0.34) 0%, transparent 68%),
+    radial-gradient(60rem 40rem at 4% 34%, rgba(20, 99, 71, 0.09) 0%, transparent 68%),
+    radial-gradient(58rem 38rem at 96% 62%, rgba(246, 197, 212, 0.2) 0%, transparent 68%),
+    radial-gradient(60rem 38rem at 4% 86%, rgba(20, 99, 71, 0.08) 0%, transparent 68%);
+  background-attachment: fixed;
+  color: var(--m-ink);
   font-family: var(--font-bower-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
@@ -846,42 +813,63 @@
   --ring: #17624a;
 }
 
+/* Proxera-style headings: light weight by default, one <strong> word
+   carries the bold. This rule also overrides the heavier utilities the
+   inner pages were written with, so every public page reads the same. */
 .bower-marketing h1,
 .bower-marketing h2,
 .bower-marketing h3 {
   font-family: var(--font-bower-sans), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 500;
-  letter-spacing: -0.035em;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+.bower-marketing h1 strong,
+.bower-marketing h2 strong,
+.bower-marketing h3 strong {
+  font-weight: 700;
 }
 
-/* The announcement bar: the only fully saturated band on the site. */
+/* The public site is flat: inner-page cards lose their drop shadow so
+   every card reads like the white cards on the home page. */
+.bower-marketing .shadow-card {
+  box-shadow: none;
+}
+
+/* The announcement bar: the soft pink band above the navigation. */
 .m-banner {
-  background: var(--m-accent);
-  color: var(--m-accent-ink);
+  background: var(--m-pink);
+  color: var(--m-ink);
 }
 
-/* The floating navigation — a pill, not a bar. It sits on the canvas
-   rather than being part of it. */
+/* A light glass pill — used where the nav floats over a band. */
 .m-nav {
-  background: rgba(10, 32, 51, 0.72);
-  border: 1px solid var(--m-line-strong);
+  background: rgba(246, 244, 238, 0.88);
+  border: 1px solid var(--m-line);
   border-radius: 999px;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
 
-/* A light panel floating on the navy. */
+/* A white panel on the bone canvas. */
 .m-panel {
   background: var(--m-panel);
   color: var(--m-panel-ink);
-  border-radius: 20px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
 }
 
-/* A card on the navy: a border and a radius, never a shadow. */
+/* The same panel as a full-width band. */
+.m-panel-band {
+  background: var(--m-panel);
+  color: var(--m-panel-ink);
+  border-radius: 0;
+}
+
+/* A card on the bone canvas: white, soft 18px radius, hairline border. */
 .m-card {
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid var(--m-line);
-  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid rgba(12, 20, 17, 0.07);
+  border-radius: 18px;
 }
 
 .m-card-hover {
@@ -889,8 +877,8 @@
     border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .m-card-hover:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: var(--m-line-strong);
+  background: var(--m-pink-soft);
+  border-color: var(--m-pink-strong);
 }
 
 /* Firebase UI ships a black primary button; carry the Bower forest brand into it. */
@@ -902,22 +890,22 @@
   background-color: color-mix(in oklab, var(--primary) 88%, black) !important;
 }
 
-/* The action: mint, fully rounded, never squared off. */
+/* The action: forest green, 8px radius, the Proxera button shape. */
 .m-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 999px;
-  background: var(--m-accent);
+  border-radius: 8px;
+  background: var(--m-green);
   color: var(--m-accent-ink);
-  font-weight: 700;
+  font-weight: 600;
   transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .m-cta:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 34px -14px rgba(52, 245, 197, 0.6);
+  transform: translateY(-1px);
+  background: #10553c;
 }
 
 /* The outline action. */
@@ -926,35 +914,215 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--m-line-strong);
-  color: #ffffff;
-  font-weight: 700;
+  border-radius: 8px;
+  border: 1px solid rgba(12, 20, 17, 0.18);
+  color: var(--m-ink);
+  font-weight: 600;
   transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .m-cta-ghost:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(12, 20, 17, 0.05);
+  border-color: rgba(12, 20, 17, 0.34);
 }
 
-/* Hairline rules on the navy. */
+/* The action on the dark hero: white, the way Proxera does it. */
+.m-cta-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0c1411;
+  font-weight: 600;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), background-color 220ms;
+}
+.m-cta-light:hover {
+  transform: translateY(-1px);
+  background: #eceae4;
+}
+
+/* The quiet action on the dark hero: a glass outline. */
+.m-cta-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-weight: 500;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background-color 220ms, border-color 220ms;
+}
+.m-cta-glass:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Hairline rules on the bone canvas. */
 .m-rule {
   border-color: var(--m-line);
 }
 
-/* The quiet body colour on the navy. */
+/* The quiet body colour on the canvas. */
 .m-muted {
-  color: rgba(228, 236, 241, 0.66);
+  color: var(--m-panel-muted);
 }
 
-/* A very soft mint bloom behind the hero product. */
+/* The pink marker: a soft highlighter behind one phrase of a headline. */
+.m-highlight {
+  background-image: linear-gradient(to top, var(--m-pink) 0%, var(--m-pink) 36%, transparent 36%);
+  background-repeat: no-repeat;
+  padding-inline: 0.06em;
+  margin-inline: -0.06em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* The public site's type ladder.
+   Sizes step down hard so a headline and its body never compete, and
+   tracking tightens as the type grows. A display line is set almost a
+   full step tighter than body copy. */
+.m-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--m-green);
+}
+.m-eyebrow::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--m-pink-strong);
+}
+.m-eyebrow-ink {
+  color: var(--m-panel-muted);
+}
+.m-eyebrow-ink::before {
+  background: var(--m-pink-strong);
+}
+
+.m-h1 {
+  font-size: clamp(2.5rem, 4.5vw, 4.1rem);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  font-weight: 400;
+}
+.m-h1 strong {
+  font-weight: 700;
+}
+.m-h2 {
+  font-size: clamp(1.9rem, 3.6vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 400;
+}
+.m-h2 strong {
+  font-weight: 700;
+}
+.m-statement {
+  font-size: clamp(1.75rem, 3.5vw, 2.75rem);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  font-weight: 400;
+}
+.m-statement strong {
+  font-weight: 700;
+}
+.m-lead {
+  font-size: clamp(1rem, 1.15vw, 1.125rem);
+  line-height: 1.65;
+  font-weight: 400;
+}
+.m-figure {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The small end of the ladder: one value for micro labels, captions,
+   small print and body. Nothing in the marketing pages invents a
+   size between these steps. */
+.m-micro {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.m-caption {
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.m-small {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.m-body {
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+.m-h3 {
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+  font-weight: 500;
+}
+.m-h4 {
+  font-size: clamp(1.4rem, 2.3vw, 1.9rem);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  font-weight: 400;
+}
+.m-price {
+  font-size: clamp(2.6rem, 4vw, 3.4rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The hero field: a light wash on the bone canvas. A green breath on
+   the left, soft pink on the right and at the base, and a white top
+   light. The page stays light; the colour is atmosphere, not paint. */
 .m-bloom {
-  background: radial-gradient(
-    60rem 40rem at 70% 18%,
-    rgba(52, 245, 197, 0.16) 0%,
-    transparent 62%
-  );
+  background:
+    radial-gradient(46rem 30rem at 10% 12%, rgba(20, 99, 71, 0.1) 0%, transparent 64%),
+    radial-gradient(44rem 30rem at 88% 4%, rgba(246, 197, 212, 0.38) 0%, transparent 66%),
+    radial-gradient(44rem 28rem at 52% 100%, rgba(246, 197, 212, 0.18) 0%, transparent 70%);
+}
+
+/* The dark hero canvas — the Proxera opening move, in Bower colours.
+   Black-green ground, a green breath top right, soft pink low right. */
+.m-hero-dark {
+  background:
+    radial-gradient(54rem 36rem at 86% 4%, rgba(47, 163, 122, 0.26) 0%, transparent 62%),
+    radial-gradient(44rem 30rem at 100% 96%, rgba(246, 197, 212, 0.2) 0%, transparent 64%),
+    radial-gradient(40rem 28rem at 2% 100%, rgba(20, 99, 71, 0.38) 0%, transparent 64%),
+    linear-gradient(155deg, #080e0c 0%, #0c1411 48%, #10241c 100%);
+  color: #f6f4ee;
+}
+
+/* A faint architectural grid on the dark hero, written from gradients. */
+.m-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(246, 244, 238, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(246, 244, 238, 0.055) 1px, transparent 1px);
+  background-size: 88px 88px;
+  mask-image: radial-gradient(ellipse 90% 70% at 60% 30%, black 20%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 60% 30%, black 20%, transparent 80%);
+}
+
+/* A hairline that fades at both ends, so two light sections part
+   without either of them growing a hard box. */
+.m-hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(12, 20, 17, 0.18), transparent);
 }
 
 /* The gutter a full-bleed track uses so its first and last cards line up
@@ -985,25 +1153,19 @@
   display: none;
 }
 
-/* The full-width light sheet that rises out of the navy. A rounded top
-   edge is what makes it read as a sheet coming up over the page rather
-   than as another block of white. */
+/* The full-width pink sheet. It is the one saturated moment on the
+   page, and the rounded top edge makes it read as a sheet laid over
+   the bone canvas rather than as another block of colour. */
 .m-sheet {
-  background: #ffffff;
-  color: var(--m-panel-ink);
-  border-radius: 28px 28px 0 0;
+  background: var(--m-pink);
+  color: var(--m-ink);
+  border-radius: 32px 32px 0 0;
 }
 
-/* The closing band — white, and deliberately not the blue-grey of the
-   trust panel, so the page has two distinct light moments. */
+/* The closing band — white, a quiet last surface before the ink footer. */
 .m-band-light {
   background: #ffffff;
   color: var(--m-panel-ink);
-}
-
-@keyframes bower-rise {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes bower-fade {
@@ -1011,20 +1173,11 @@
   to { opacity: 1; }
 }
 
-.bower-rise {
-  animation: bower-rise 0.85s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
 .bower-fade {
   animation: bower-fade 0.7s ease both;
 }
 
-.bower-delay-1 { animation-delay: 0.08s; }
-.bower-delay-2 { animation-delay: 0.16s; }
-.bower-delay-3 { animation-delay: 0.24s; }
-
 @media (prefers-reduced-motion: reduce) {
-  .bower-rise,
   .bower-fade {
     animation: none;
   }
