@@ -39,7 +39,7 @@ export default function AppPage() {
         <div className="container-x grid items-center gap-10 pb-14 pt-14 sm:pt-20 lg:grid-cols-[1fr_0.85fr]">
           <div>
             <Pill>On your phone</Pill>
-            <h1 className="mt-6 max-w-[18ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+            <h1 className="m-h1 mt-6 max-w-[18ch]">
               The same workspace, in your pocket.
             </h1>
             <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -72,7 +72,7 @@ export default function AppPage() {
           {facts.map((fact) => (
             <article key={fact.title} className="bg-card p-6">
               <fact.icon className="size-[18px] text-primary" strokeWidth={1.9} />
-              <h2 className="mt-4 text-[14.5px] font-semibold text-foreground">{fact.title}</h2>
+              <h2 className="m-h2 mt-4 text-[14.5px] text-foreground">{fact.title}</h2>
               <p className="mt-1.5 text-[12.5px] leading-6 text-muted-foreground">{fact.body}</p>
             </article>
           ))}

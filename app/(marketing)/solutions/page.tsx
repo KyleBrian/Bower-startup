@@ -17,7 +17,7 @@ export default function SolutionsHub() {
       <section className="border-b border-border/70">
         <div className="container-x pb-14 pt-14 sm:pt-20 lg:pb-20">
           <Pill>Solutions</Pill>
-          <h1 className="mt-6 max-w-[18ch] text-[40px] font-semibold leading-[1.0] tracking-[-0.045em] sm:text-[56px]">
+          <h1 className="m-h1 mt-6 max-w-[18ch]">
             Built for the way you actually work.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground sm:text-[16px]">
@@ -43,7 +43,7 @@ export default function SolutionsHub() {
                 <p className="mt-5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   {solution.audience}
                 </p>
-                <h2 className="mt-2 text-[17px] font-semibold leading-snug tracking-[-0.01em] text-foreground">
+                <h2 className="m-h2 mt-2 text-foreground">
                   {solution.name}
                 </h2>
                 <p className="mt-1 text-[12.5px] font-medium text-primary">{solution.tagline}</p>

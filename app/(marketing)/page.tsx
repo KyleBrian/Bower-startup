@@ -280,7 +280,7 @@ export default function MarketingHome() {
                   <span className="grid size-10 place-items-center rounded-xl bg-[var(--m-clay-soft)] text-[var(--m-clay-strong)]">
                     <Icon className="size-[19px]" strokeWidth={1.9} />
                   </span>
-                  <h3 className="mt-5 m-h3 font-semibold tracking-[-0.01em] text-ink">{cap.title}</h3>
+                  <h3 className="mt-5 m-h3 text-ink">{cap.title}</h3>
                   <p className="mt-2 m-small leading-6 text-muted-foreground">{cap.body}</p>
                   <span className="mt-4 inline-flex items-center gap-1 m-caption font-semibold text-[var(--m-green)] group-hover:underline">
                     Learn more <ArrowRight className="size-3.5" />

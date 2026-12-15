@@ -56,7 +56,7 @@ export default function SecurityPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>Security</Pill>
-          <h1 className="mt-6 max-w-[18ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+          <h1 className="m-h1 mt-6 max-w-[18ch]">
             What we protect, and how.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -71,7 +71,7 @@ export default function SecurityPage() {
           {principles.map((principle) => (
             <article key={principle.title} className="bg-card p-6">
               <principle.icon className="size-[18px] text-primary" strokeWidth={1.9} />
-              <h2 className="mt-5 text-[14.5px] font-semibold text-foreground">{principle.title}</h2>
+              <h2 className="m-h2 mt-5 text-[14.5px] text-foreground">{principle.title}</h2>
               <p className="mt-2 text-[12.5px] leading-6 text-muted-foreground">{principle.body}</p>
             </article>
           ))}
@@ -82,7 +82,7 @@ export default function SecurityPage() {
         <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
           <div>
             <p className="eyebrow">The honest limits</p>
-            <h2 className="mt-3 text-[28px] font-semibold leading-tight tracking-[-0.03em] sm:text-[34px]">
+            <h2 className="m-h2 mt-3">
               What this page does not claim.
             </h2>
             <p className="mt-4 max-w-sm text-[13.5px] leading-7 text-muted-foreground">
@@ -105,7 +105,7 @@ export default function SecurityPage() {
         <div className="flex flex-col gap-6 rounded-3xl border border-border/80 bg-card p-6 shadow-card sm:p-8 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
             <p className="eyebrow">Responsible disclosure</p>
-            <h2 className="mt-3 text-[24px] font-semibold tracking-[-0.02em] text-foreground">
+            <h2 className="m-h2 mt-3 text-foreground">
               Found something? Tell us before telling the internet.
             </h2>
             <p className="mt-2 text-[13px] leading-6 text-muted-foreground">

@@ -30,7 +30,7 @@ export default function PressPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>Press</Pill>
-          <h1 className="mt-6 max-w-[18ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+          <h1 className="m-h1 mt-6 max-w-[18ch]">
             Press &amp; brand assets.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -48,7 +48,7 @@ export default function PressPage() {
         <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
           <div>
             <p className="eyebrow">Boilerplate</p>
-            <h2 className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[32px]">
+            <h2 className="m-h2 mt-3">
               About Bower
             </h2>
             <p className="mt-4 text-[13.5px] leading-7 text-muted-foreground">
@@ -68,7 +68,7 @@ export default function PressPage() {
 
           <div>
             <p className="eyebrow">Assets</p>
-            <h2 className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[32px]">
+            <h2 className="m-h2 mt-3">
               Downloads
             </h2>
             <ul className="mt-5 divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card">

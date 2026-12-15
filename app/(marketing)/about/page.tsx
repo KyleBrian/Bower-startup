@@ -43,7 +43,7 @@ export default function AboutPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-14 pt-14 sm:pt-20 lg:pb-20">
           <Pill>About</Pill>
-          <h1 className="mt-6 max-w-[20ch] text-[40px] font-semibold leading-[1.0] tracking-[-0.045em] sm:text-[58px]">
+          <h1 className="m-h1 mt-6 max-w-[20ch]">
             We build for the people who actually run the buildings.
           </h1>
           <p className="mt-6 max-w-2xl text-[15px] leading-7 text-muted-foreground sm:text-[16.5px]">
@@ -83,7 +83,7 @@ export default function AboutPage() {
               <p className="mt-5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 {principle.eyebrow}
               </p>
-              <h3 className="mt-2.5 text-[17px] font-semibold leading-snug tracking-[-0.01em] text-foreground">
+              <h3 className="m-h3 mt-2.5 text-foreground">
                 {principle.title}
               </h3>
               <p className="mt-2 text-[13px] leading-6 text-muted-foreground">{principle.body}</p>
@@ -96,7 +96,7 @@ export default function AboutPage() {
         <div className="grid gap-8 rounded-3xl border border-border/80 bg-card p-6 shadow-card sm:p-8 lg:grid-cols-[1fr_0.9fr] lg:p-10">
           <div>
             <p className="eyebrow">The team</p>
-            <h2 className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.03em]">{BRAND.creator}</h2>
+            <h2 className="m-h2 mt-3">{BRAND.creator}</h2>
             <p className="mt-1.5 text-[12.5px] text-muted-foreground">Founder · Product &amp; operations</p>
             <p className="mt-4 max-w-md text-[13.5px] leading-7 text-muted-foreground">
               Brian leads the operating model, the financial discipline and the day-to-day execution behind

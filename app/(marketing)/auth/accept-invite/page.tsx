@@ -44,7 +44,7 @@ export default async function AcceptInvitePage({
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 You have been invited
               </p>
-              <h1 className="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground">
+              <h1 className="m-h1 mt-2 text-foreground">
                 Join {state.companyName}
               </h1>
               <p className="mt-1.5 text-[13px] leading-5 text-muted-foreground">
@@ -67,7 +67,7 @@ export default async function AcceptInvitePage({
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 Invitation unavailable
               </p>
-              <h1 className="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground">
+              <h1 className="m-h1 mt-2 text-foreground">
                 {state.title}
               </h1>
               <p className="mt-1.5 text-[13px] leading-5 text-muted-foreground">

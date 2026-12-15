@@ -33,7 +33,7 @@ export default async function StatusPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>System status</Pill>
-          <h1 className="mt-6 max-w-[20ch] text-[38px] font-semibold leading-[1.03] tracking-[-0.04em] sm:text-[48px]">
+          <h1 className="m-h1 mt-6 max-w-[20ch]">
             {operational ? "Everything is responding." : "Something is not responding."}
           </h1>
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -85,7 +85,7 @@ export default async function StatusPage() {
       <Section muted bordered>
         <div className="max-w-3xl">
           <p className="eyebrow">Incident history</p>
-          <h2 className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[32px]">
+          <h2 className="m-h2 mt-3">
             Recent incidents
           </h2>
           {statusIncidents.length === 0 ? (
@@ -104,7 +104,7 @@ export default async function StatusPage() {
                     {" · "}
                     {incident.status}
                   </p>
-                  <h3 className="mt-2 text-[14px] font-semibold text-foreground">{incident.title}</h3>
+                  <h3 className="m-h3 mt-2 text-foreground">{incident.title}</h3>
                   <p className="mt-1.5 text-[12.5px] leading-6 text-muted-foreground">{incident.body}</p>
                 </li>
               ))}

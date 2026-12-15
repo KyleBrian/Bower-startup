@@ -119,7 +119,7 @@ export default function TermsPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-12 sm:pt-16 lg:pb-16 lg:pt-20">
           <Pill>Legal</Pill>
-          <h1 className="mt-6 max-w-[18ch] text-[38px] font-semibold leading-[1.02] tracking-[-0.045em] text-foreground sm:text-[52px]">
+          <h1 className="m-h1 mt-6 max-w-[18ch] text-foreground">
             Terms of service
           </h1>
           <p className="mt-5 max-w-2xl text-[15px] leading-7 text-muted-foreground">
@@ -163,7 +163,7 @@ export default function TermsPage() {
                 id={section.id}
                 className="mt-10 scroll-mt-24 border-t border-border/70 pt-10"
               >
-                <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-foreground">
+                <h2 className="m-h2 text-foreground">
                   {section.title}
                 </h2>
                 <div className="mt-3 space-y-4 text-[13.5px] leading-7 text-muted-foreground">

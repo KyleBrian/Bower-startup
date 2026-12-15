@@ -23,7 +23,7 @@ function renderBody(body: string) {
   return body.split(/\n{2,}/g).map((block, i) => {
     if (block.startsWith("## ")) {
       return (
-        <h2 key={i} className="mt-10 text-[22px] font-semibold tracking-[-0.02em] text-foreground">
+        <h2 key={i} className="mt-10 m-h4 text-foreground">
           {block.replace(/^## /, "")}
         </h2>
       )
@@ -69,7 +69,7 @@ export default async function DocArticlePage({
         <p className="mt-8 text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
           {category?.name ?? "Docs"}
         </p>
-        <h1 className="mt-3 text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[44px]">
+        <h1 className="m-h1 mt-3">
           {article.title}
         </h1>
         <p className="mt-5 text-lg leading-7 text-muted-foreground">{article.excerpt}</p>

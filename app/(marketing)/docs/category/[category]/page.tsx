@@ -36,7 +36,7 @@ export default async function DocsCategoryPage({
           <ArrowLeft className="size-4" /> Back to docs
         </Link>
         <p className="mt-8 text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">Docs · Category</p>
-        <h1 className="mt-3 text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[44px]">
+        <h1 className="m-h1 mt-3">
           {c.name}
         </h1>
         <p className="mt-5 text-lg leading-7 text-muted-foreground">{c.description}</p>

@@ -39,7 +39,7 @@ export default function ComparePage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>Compare</Pill>
-          <h1 className="mt-6 max-w-[20ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+          <h1 className="m-h1 mt-6 max-w-[20ch]">
             A workspace, not another spreadsheet.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -99,7 +99,7 @@ export default function ComparePage() {
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
           <div>
             <p className="eyebrow">Where a workspace wins</p>
-            <h2 className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[32px]">
+            <h2 className="m-h2 mt-3">
               One fact, seen everywhere.
             </h2>
             <p className="mt-4 text-[13.5px] leading-7 text-muted-foreground">
@@ -110,7 +110,7 @@ export default function ComparePage() {
           </div>
           <div>
             <p className="eyebrow">Where we are still early</p>
-            <h2 className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[32px]">
+            <h2 className="m-h2 mt-3">
               Fewer integrations than a mature platform.
             </h2>
             <p className="mt-4 text-[13.5px] leading-7 text-muted-foreground">

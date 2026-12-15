@@ -25,7 +25,7 @@ function renderBody(body: string) {
   return blocks.map((block, index) => {
     if (block.startsWith("## ")) {
       return (
-        <h2 key={index} className="mt-9 text-[21px] font-semibold tracking-[-0.02em] text-foreground">
+        <h2 key={index} className="mt-9 m-h4 text-foreground">
           {block.replace(/^## /, "")}
         </h2>
       )
@@ -81,7 +81,7 @@ export default async function BlogArticlePage({
             <span aria-hidden>·</span>
             <span>{post.readingMinutes} min read</span>
           </p>
-          <h1 className="mt-3 text-[32px] font-semibold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[42px]">
+          <h1 className="m-h1 mt-3 text-foreground">
             {post.title}
           </h1>
           <p className="mt-4 text-[15px] leading-7 text-muted-foreground">{post.excerpt}</p>
@@ -132,7 +132,7 @@ export default async function BlogArticlePage({
                   <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     {item.category} · {item.readingMinutes} min read
                   </p>
-                  <h2 className="mt-2 text-[14.5px] font-semibold leading-snug text-foreground">{item.title}</h2>
+                  <h2 className="m-h2 mt-2 text-[14.5px] text-foreground">{item.title}</h2>
                   <p className="mt-1.5 line-clamp-2 text-[12px] leading-5 text-muted-foreground">{item.excerpt}</p>
                   <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-primary">
                     Read <ArrowUpRight className="size-3.5" />

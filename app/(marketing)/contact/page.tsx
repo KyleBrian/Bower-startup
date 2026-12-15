@@ -48,7 +48,7 @@ export default function ContactPage() {
         <div className="container-x pb-12 pt-14 sm:pb-16 sm:pt-20">
           <div className="max-w-2xl">
             <Pill>Contact</Pill>
-            <h1 className="mt-6 text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] text-foreground sm:text-[54px]">
+            <h1 className="m-h1 mt-6 text-foreground">
               Talk to a person, not a bot.
             </h1>
             <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground sm:text-[16px]">
@@ -61,7 +61,7 @@ export default function ContactPage() {
 
       <section className="container-x grid gap-10 py-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:py-16">
         <div>
-          <h2 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          <h2 className="m-h2 uppercase text-muted-foreground">
             Other ways to reach us
           </h2>
           <ul className="mt-5 divide-y divide-border/70 border-y border-border/70">
@@ -99,7 +99,7 @@ export default function ContactPage() {
         </div>
 
         <div className="rounded-3xl border border-border/80 bg-card p-6 shadow-card sm:p-8">
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-foreground">Send a message</h2>
+          <h2 className="m-h2 text-foreground">Send a message</h2>
           <p className="mt-1.5 text-[12.5px] text-muted-foreground">
             We use this to route your question to the right person.
           </p>

@@ -30,7 +30,7 @@ export default async function ResourcesPage({
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>Resources</Pill>
-          <h1 className="mt-6 max-w-[20ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+          <h1 className="m-h1 mt-6 max-w-[20ch]">
             Field notes for people running property.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -73,7 +73,7 @@ export default async function ResourcesPage({
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-primary">
               {hero.category} · {new Date(hero.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · {hero.readingMinutes} min read
             </p>
-            <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[34px]">
+            <h2 className="m-h2 mt-3 max-w-3xl text-foreground">
               {hero.title}
             </h2>
             <p className="mt-3 max-w-2xl text-[13.5px] leading-7 text-muted-foreground">{hero.excerpt}</p>
@@ -93,7 +93,7 @@ export default async function ResourcesPage({
               <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 {post.category} · {post.readingMinutes} min read
               </p>
-              <h3 className="mt-2.5 text-[16px] font-semibold leading-snug tracking-[-0.01em] text-foreground">
+              <h3 className="m-h3 mt-2.5 text-foreground">
                 {post.title}
               </h3>
               <p className="mt-2 flex-1 text-[12.5px] leading-6 text-muted-foreground">{post.excerpt}</p>
@@ -109,7 +109,7 @@ export default async function ResourcesPage({
         <div className="flex items-end justify-between gap-6">
           <div>
             <p className="eyebrow">All posts</p>
-            <h2 className="mt-2 text-[24px] font-semibold tracking-[-0.025em] sm:text-[28px]">
+            <h2 className="m-h2 mt-2">
               Every article we have published.
             </h2>
           </div>
@@ -144,7 +144,7 @@ export default async function ResourcesPage({
         <div className="grid gap-8 rounded-3xl border border-primary/15 bg-secondary p-6 sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div>
             <p className="eyebrow text-secondary-foreground/60">Newsletter</p>
-            <h2 className="mt-2 text-[26px] font-semibold tracking-[-0.025em] text-secondary-foreground sm:text-[30px]">
+            <h2 className="m-h2 mt-2 text-secondary-foreground">
               One email a month. No fluff.
             </h2>
             <p className="mt-2 max-w-md text-[13px] leading-6 text-secondary-foreground/70">

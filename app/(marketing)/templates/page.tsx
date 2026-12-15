@@ -39,7 +39,7 @@ export default async function TemplatesPage({
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>Templates</Pill>
-          <h1 className="mt-6 max-w-[20ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+          <h1 className="m-h1 mt-6 max-w-[20ch]">
             Real paperwork, not placeholders.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -96,7 +96,7 @@ export default async function TemplatesPage({
                   {template.category}
                 </span>
               </div>
-              <h2 className="mt-4 text-[14px] font-semibold leading-snug text-foreground">{template.title}</h2>
+              <h2 className="m-h2 mt-4 text-foreground">{template.title}</h2>
               <p className="mt-1.5 flex-1 text-[12px] leading-5 text-muted-foreground">{template.description}</p>
               <div className="mt-4 flex items-center justify-between border-t border-border/70 pt-3">
                 <span className="text-[11px] text-muted-foreground">
@@ -146,7 +146,7 @@ export default async function TemplatesPage({
       <Section muted bordered>
         <div className="flex flex-col gap-4 rounded-3xl border border-primary/15 bg-secondary p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
           <div>
-            <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-secondary-foreground">
+            <h2 className="m-h2 text-secondary-foreground">
               Generate from the record instead
             </h2>
             <p className="mt-1.5 max-w-lg text-[13px] leading-6 text-secondary-foreground/70">

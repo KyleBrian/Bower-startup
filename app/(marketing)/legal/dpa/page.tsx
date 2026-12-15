@@ -14,7 +14,7 @@ export default function DPAPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-10 pt-14 sm:pt-16">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">Legal</p>
-          <h1 className="mt-5 text-[36px] font-semibold leading-[1.04] tracking-[-0.035em] sm:text-[46px]">
+          <h1 className="m-h1 mt-5">
             Data Processing Agreement
           </h1>
           <p className="mt-3 text-[12.5px] text-muted-foreground">Last updated 10 November 2026</p>
@@ -143,7 +143,7 @@ export default function DPAPage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-foreground">{title}</h2>
+      <h2 className="m-h2 text-foreground">{title}</h2>
       {children}
     </section>
   )

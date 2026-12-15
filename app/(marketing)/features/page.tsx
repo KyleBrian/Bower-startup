@@ -19,7 +19,7 @@ export default function FeaturesHub() {
         <div className="container-x grid items-center gap-10 pb-14 pt-14 sm:pt-20 lg:grid-cols-[1fr_0.9fr] lg:pb-20">
           <div>
             <Pill>Product</Pill>
-            <h1 className="mt-6 max-w-[18ch] text-[40px] font-semibold leading-[1.0] tracking-[-0.045em] sm:text-[56px]">
+            <h1 className="m-h1 mt-6 max-w-[18ch]">
               Every workflow, one workspace.
             </h1>
             <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground sm:text-[16px]">

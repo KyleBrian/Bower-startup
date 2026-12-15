@@ -34,7 +34,7 @@ export default function CareersPage() {
       <section className="border-b border-border/70">
         <div className="container-x pb-12 pt-14 sm:pt-20">
           <Pill>Careers</Pill>
-          <h1 className="mt-6 max-w-[18ch] text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+          <h1 className="m-h1 mt-6 max-w-[18ch]">
             No open roles right now.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
@@ -52,13 +52,13 @@ export default function CareersPage() {
 
       <Section>
         <p className="eyebrow">How we work</p>
-        <h2 className="mt-3 text-[28px] font-semibold leading-tight tracking-[-0.03em] sm:text-[34px]">
+        <h2 className="m-h2 mt-3">
           The parts that would matter on day one.
         </h2>
         <div className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/70 sm:grid-cols-2">
           {principles.map((principle) => (
             <article key={principle.title} className="bg-card p-6">
-              <h3 className="text-[15px] font-semibold text-foreground">{principle.title}</h3>
+              <h3 className="m-h3 text-foreground">{principle.title}</h3>
               <p className="mt-2 text-[13px] leading-6 text-muted-foreground">{principle.body}</p>
             </article>
           ))}
