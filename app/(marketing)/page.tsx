@@ -25,9 +25,7 @@ import {
   NavyHeading,
   NavyMatrix,
   PrivacySheet,
-  TrustPanel,
 } from "@/components/marketing/letter"
-import { QuoteRail } from "@/components/marketing/quote-rail"
 import {
   DashboardPreview,
   MaintenancePreview,
@@ -38,10 +36,9 @@ import { CompanyPreview } from "@/components/marketing/company-preview"
 /**
  * The public site.
  *
- * The brief for this page is not "tell people what Bower does". It is
- * "tell people that other people already use this" — so the page is built
- * as proof rather than as promise: a product on screen before a claim, a
- * wall of markets before a testimonial, numbers before adjectives.
+ * The page explains what Bower does through real product workflows,
+ * clear product visuals and verifiable capabilities — not manufactured
+ * adoption signals, placeholder testimonials or decorative statistics.
  *
  * The visual system is the navy/panel/mint one; the structure follows the
  * same argument all the way down.
@@ -172,27 +169,6 @@ export default function MarketingHome() {
         </div>
       </section>
 
-      {/* ── TRUST ────────────────────────────────────────────────────────
-          The first light surface on the page. It is where the argument
-          stops being about us. */}
-      <section className="relative -mt-24 pb-20 lg:-mt-28 lg:pb-24">
-        <TrustPanel
-          lead="Trusted by"
-          accent="teams, landlords and companies"
-          tail="across East Africa and beyond."
-          marks={[
-            { name: "Nairobi", code: "NR" },
-            { name: "Mombasa", code: "MB" },
-            { name: "Kisumu", code: "KS" },
-            { name: "Nakuru", code: "NK" },
-            { name: "Lagos", code: "LA" },
-            { name: "Abuja", code: "AB" },
-            { name: "Eldoret", code: "EL" },
-            { name: "Nyeri", code: "NY" },
-          ]}
-        />
-      </section>
-
       {/* ── THE NUMBERS ─────────────────────────────────────────────────
           One sentence at display size with the numbers inside it. Four
           stat cards would say the same thing and look like every other
@@ -200,11 +176,8 @@ export default function MarketingHome() {
       <BigStatement
         statement={
           <>
-            Collect <span className="text-[#34F5C5]">97%</span> of the rent you
-            are owed. Pay <span className="text-[#34F5C5]">0%</span> of it back in
-            fees. See <span className="text-[#34F5C5]">60 days</span> of warning on
-            every lease. Run it all from{" "}
-            <span className="text-[#34F5C5]">one</span> workspace.
+            Bring rent, leases and operations into{" "}
+            <span className="text-[#34F5C5]">one connected workspace.</span>
           </>
         }
         notes={[
@@ -263,39 +236,6 @@ export default function MarketingHome() {
             <CompanyPreview className="relative w-full shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)]" />
           </div>
         }
-      />
-
-      {/* ── WHAT CHANGES ────────────────────────────────────────────────
-          Three overlapping cards, one of them raised. The device that makes
-          a page of claims feel like a page of people.
-
-          NOTE: these are placeholder quotes. Replace them with real ones
-          before launch — a manufactured quote is the one thing on a page
-          like this that a customer can check. */}
-      <QuoteRail
-        quotes={[
-          {
-            quote:
-              "The month used to end with two days of copying figures between a spreadsheet and my bank statement. Now the statement is generated.",
-            name: "@kettle_and_keys",
-            role: "Property manager, Nairobi",
-            metric: "Two evenings back, every month",
-          },
-          {
-            quote:
-              "I can see which units are empty before the agent tells me. That is most of the job, and it used to be a phone call.",
-            name: "@lastmile_lettings",
-            role: "Letting agent, Mombasa",
-            metric: "Vacancy known the same morning",
-          },
-          {
-            quote:
-              "Our owner stopped asking for a rent roll. That is the highest praise I have ever had for a piece of software.",
-            name: "@sunday_ledger",
-            role: "Family landlord, Nakuru",
-            metric: "No chasing, no spreadsheets",
-          },
-        ]}
       />
 
       {/* ── MONEY ─────────────────────────────────────────────────────── */}
