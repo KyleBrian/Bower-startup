@@ -1,11 +1,18 @@
 import {
   ArrowRight,
+  BarChart3,
+  CalendarClock,
   Check,
   EyeOff,
+  FileText,
+  GitMerge,
   KeyRound,
   ShieldCheck,
   UserCheck,
+  Wallet,
+  Wrench,
 } from "lucide-react"
+import Link from "next/link"
 import { PLANS, TRIAL_DAYS, formatPrice } from "@/lib/pricing"
 import {
   BigStatement,
@@ -68,6 +75,45 @@ const faqs = [
   {
     q: "How do you keep my portfolio private?",
     a: "Every query is scoped to your company, and row-level security in the database enforces the same rule independently. A document is opened through a short-lived signed link, never a permanent public URL.",
+  },
+]
+
+const capabilities = [
+  {
+    icon: Wallet,
+    title: "Rent collection",
+    body: "Paybill and STK prompts. Every payment matched to its tenancy before it reaches the ledger.",
+    href: "/features/rent-collection",
+  },
+  {
+    icon: GitMerge,
+    title: "Reconciliation",
+    body: "One queue for the payments that need a human, with the receipt, the amount and the payer.",
+    href: "/features/paybill-integration",
+  },
+  {
+    icon: Wrench,
+    title: "Maintenance",
+    body: "Request, priority, contractor and completion date on the same record.",
+    href: "/features/maintenance",
+  },
+  {
+    icon: CalendarClock,
+    title: "Leases and expiry",
+    body: "Every lease ending in the next 60 days, surfaced before it becomes a vacancy.",
+    href: "/features/tenant-records",
+  },
+  {
+    icon: FileText,
+    title: "Documents",
+    body: "Leases, IDs and certificates with expiry alerts and short-lived signed links.",
+    href: "/features/documents",
+  },
+  {
+    icon: BarChart3,
+    title: "Reports",
+    body: "Arrears, occupancy and net position, ready for the owner without a spreadsheet.",
+    href: "/features/reports",
   },
 ]
 
@@ -197,6 +243,42 @@ export default function MarketingHome() {
           },
         ]}
       />
+
+      {/* ── CAPABILITIES ───────────────────────────────────────────────── */}
+      <section className="relative">
+        <div className="container-x py-20 lg:py-28">
+          <SectionIntro
+            eyebrow="Capabilities"
+            title={
+              <>
+                Six things Bower does. <strong>Nothing it does not need.</strong>
+              </>
+            }
+            intro="Each capability exists because it moves rent, a tenancy or a service record forward."
+          />
+          <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {capabilities.map((cap) => {
+              const Icon = cap.icon
+              return (
+                <Link
+                  key={cap.title}
+                  href={cap.href}
+                  className="group block rounded-[18px] border border-border/60 bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-20px_rgba(12,20,17,0.22)]"
+                >
+                  <span className="grid size-10 place-items-center rounded-xl bg-[var(--m-clay-soft)] text-[var(--m-clay-strong)]">
+                    <Icon className="size-[19px]" strokeWidth={1.9} />
+                  </span>
+                  <h3 className="mt-5 m-h3 font-semibold tracking-[-0.01em] text-ink">{cap.title}</h3>
+                  <p className="mt-2 m-small leading-6 text-muted-foreground">{cap.body}</p>
+                  <span className="mt-4 inline-flex items-center gap-1 m-caption font-semibold text-[var(--m-green)] group-hover:underline">
+                    Learn more <ArrowRight className="size-3.5" />
+                  </span>
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      </section>
 
       {/* ── FOUR THINGS EVERY LANDLORD NEEDS ───────────────────────────── */}
       <section className="relative">
